@@ -17,16 +17,16 @@ subtitle:
   en: "A personal writing project spanning training, model serving and cloud infrastructure"
   zh: "覆盖训练、模型推理与云基础设施的个人写作项目"
 summary:
-  en: I designed and built a personal-writing LoRA platform, connecting the product API and data model to queued GPU
+  en: A personal-writing LoRA platform connecting the product API and data model to queued GPU
     training, versioned adapters and vLLM serving on AWS.
-  zh: 我设计并开发个人写作 LoRA 平台，将产品 API 与数据模型连接到队列驱动的 GPU 训练、版本化适配器和 AWS 上的 vLLM 推理。
+  zh: 个人写作 LoRA 平台，将产品 API 与数据模型连接到队列驱动的 GPU 训练、版本化适配器和 AWS 上的 vLLM 推理。
 focus: { primary: backend-cloud, also: [ ai-research, planning-delivery ] }
 status: in-development
 team: { size: 1 }
 role:
-  en: Personal project. I designed the product, component contracts, data model and cloud infrastructure, and integrated
-    the training worker, adapter manager and chat workflow.
-  zh: 个人项目。我设计产品、组件契约、数据模型与云基础设施，并集成训练 worker、适配器管理服务和对话流程。
+  en: Personal project covering product workflow, component contracts, data model, cloud infrastructure,
+    training worker, adapter manager and chat integration.
+  zh: 个人项目，负责产品流程、组件契约、数据模型与云基础设施设计，以及训练 worker、适配器管理服务和对话流程集成。
 context: { en: "AI training and serving infrastructure", zh: "AI 训练与推理基础设施" }
 period: { start: "2026-06", end: null }
 stack:
@@ -65,12 +65,12 @@ related: kk-knock
 
 card:
   intro:
-    en: I built a platform that trains LoRA adapters from personal writing and loads them through vLLM for chat generation.
-    zh: 我开发了一个用个人写作语料训练 LoRA、并通过 vLLM 加载适配器生成对话的平台。
+    en: A platform that trains LoRA adapters from personal writing and loads them through vLLM for chat generation.
+    zh: 用个人写作语料训练 LoRA 适配器、并通过 vLLM 加载生成对话的平台。
   highlight:
-    en: I connected transactional job dispatch, queue-driven GPU capacity and versioned adapter storage to a serving cache
+    en: Connects transactional job dispatch, queue-driven GPU capacity and versioned adapter storage to a serving cache
       that protects adapters in use.
-    zh: 我将事务内任务分发、队列驱动的 GPU 容量和版本化适配器存储，连接到保护使用中适配器的推理缓存。
+    zh: 将事务内任务分发、队列驱动的 GPU 容量和版本化适配器存储，连接到保护使用中适配器的推理缓存。
   tech: [ vLLM, SQS · Auto Scaling, Terraform ]
   cta: { en: My design and integration work, zh: 查看设计与集成工作 }
   anchor: planning

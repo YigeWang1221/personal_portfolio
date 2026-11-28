@@ -20,8 +20,8 @@
 Public pages focus directly on **purpose, functionality, responsibilities, core mechanisms, technology, and documented design choices**.
 
 ### 2.1 Required Framing
-- **Lead with work and responsibility:** Explain what the project does, what I built/owned, and how core mechanisms work.
-- **Named actors & stable perspective:** Keep the actor clear in every paragraph ("I designed…", "The worker processes…", "In a team of N, we…"). Use declarative headings and concrete actions/results.
+- **Lead with work and responsibility:** Explain what the project does, what the system owns, and how core mechanisms work using crisp declarative statements (`陈述句`). State personal vs. team scope concisely in `role` (and once where team vs. owned scope must be distinguished on team projects) instead of starting paragraphs repeatedly with `"我……"` or `"I …"`.
+- **Named actors & stable perspective:** Keep the actor clear in every paragraph using concrete system/component subjects ("The worker processes…", "The Safety Gateway enforces…") or `"we"` / `"团队"` for shared team results. Use declarative headings and concrete actions/results.
 - **Concrete design choices:** Use the decision pattern below rather than listing abstract principles:
   - **Context:** What problem or constraint forced a decision?
   - **Options:** What alternatives were considered?
@@ -74,7 +74,7 @@ Team course projects count fully toward demonstrated skills when framed accurate
 ## 5. Language-Specific Conventions
 
 ### 5.1 English
-- Active voice, concise sentences; first person (`"I designed…"`) for owned work, `"we"` for shared team work with team size stated.
+- Declarative statements and active voice with concise sentences; prefer concrete component/system subjects (`"The gateway enforces…"`), reserving `"I"` for `role` or solo-ownership distinction in team projects and `"we"` for shared team work with team size stated.
 - Prefer concrete mechanism verbs: *designed, implemented, measured, replaced, reduced, automated, partitioned, verified*.
 - **Numbers:** `value + unit + condition` (via `{{fact:key}}`), e.g., `"p95 latency 120 ms at 50 requests/s (single load test)"`. Keep source precision or round conventionally—never round in the flattering direction. A percentage improvement requires a stated baseline; otherwise describe the mechanism.
 - **Dates:** `"Dec 2026"`; ranges as `"Mar–Apr 2026"`.

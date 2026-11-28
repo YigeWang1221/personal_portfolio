@@ -1,0 +1,56 @@
+---
+// Standalone interactive technical specification portals for fx-quant-trading (EN & ZH).
+import { LOCALES, localeParam } from '../../../lib/i18n';
+
+const SPEC_ASSETS = import.meta.glob('/content/projects/fx-quant-trading/specs/assets/*.{png,svg}', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+export function getStaticPaths() {
+  const specHtml = import.meta.glob('/content/projects/fx-quant-trading/specs/{en,zh}/*.html', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>;
+
+  const paths: Array<{ params: { locale: string | undefined; spec: string }; props: { rawHtml: string } }> = [];
+  for (const locale of LOCALES) {
+    const prefix = `/content/projects/fx-quant-trading/specs/${locale}/`;
+    for (const [filePath, rawHtml] of Object.entries(specHtml)) {
+      if (!filePath.startsWith(prefix)) continue;
+      const spec = filePath.slice(prefix.length).replace(/\.html$/, '');
+      paths.push({
+        params: { locale: localeParam(locale), spec },
+        props: { rawHtml },
+      });
+    }
+  }
+  return paths;
+}
+
+const { rawHtml } = Astro.props as { rawHtml: string };
+
+const assetMap = new Map<string, string>();
+for (const [assetPath, url] of Object.entries(SPEC_ASSETS)) {
+  const filename = assetPath.split('/').pop();
+  if (filename) assetMap.set(filename, url);
+}
+
+let html = rawHtml.replace(/assets\/([A-Za-z0-9_.-]+\.(?:png|svg))/g, (_, filename: string) => {
+  const resolved = assetMap.get(filename);
+  if (!resolved) throw new Error(`fx-quant-trading-details: missing spec asset "assets/${filename}"`);
+  return resolved;
+});
+
+if (!import.meta.env.DEV) {
+  const cspMeta =
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; font-src \'self\'; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
+  html = html.replace(
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<meta name="viewport" content="width=device-width, initial-scale=1">\n${cspMeta}`,
+  );
+}
+---
+<Fragment set:html={html} />

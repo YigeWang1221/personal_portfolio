@@ -6,16 +6,16 @@ subtitle:
   en: An Android app that turns a spoken sentence into a todo or a researched note
   zh: 说一句话，就整理成待办或查资料写成笔记的 Android App
 summary:
-  en: I designed and built an Android voice-capture app, its FastAPI backend and React admin console. On-device
+  en: An Android voice-capture app paired with a FastAPI backend and React admin console. On-device
     transcription connects to intent classification and research, producing todos and notes stored on the phone.
-  zh: 我设计并实现 Android 语音采集应用、FastAPI 后端与 React 管理端，将端侧转写接入意图识别和资料研究，生成保存在手机上的待办与笔记。
+  zh: Android 语音采集应用、FastAPI 后端与 React 管理端，将端侧转写接入意图识别和资料研究，生成保存在手机上的待办与笔记。
 focus: { primary: planning-delivery, also: [ backend-cloud ] }
 status: released
 team: { size: 1 }
 role:
-  en: I developed the product concept, interaction prototypes and system architecture, and implemented the Android app,
+  en: Solo project covering product concept, interaction prototypes, system architecture, Android app,
     backend, admin console and self-hosted deployment.
-  zh: 我提出产品构想、设计交互原型与系统架构，并实现 Android 应用、后端、管理端和自托管部署。
+  zh: 个人项目，负责产品构想、交互原型与系统架构设计，以及 Android 应用、后端、管理端和自托管部署实现。
 context: { en: "Voice capture and information organization", zh: "语音采集与信息整理" }
 period: { start: "2026-08", end: null }
 stack:
@@ -49,14 +49,14 @@ related: cloud-native
 
 card:
   intro:
-    en: I designed and built an Android voice-capture app, its FastAPI backend and React admin console. On-device
+    en: An Android voice-capture app paired with a FastAPI backend and React admin console. On-device
       transcription connects to intent classification and research, producing todos and notes stored on the phone.
-    zh: 我设计并实现 Android 语音采集应用、FastAPI 后端与 React 管理端，将端侧转写接入意图识别和资料研究，生成保存在手机上的待办与笔记。
+    zh: Android 语音采集应用、FastAPI 后端与 React 管理端，将端侧转写接入意图识别和资料研究，生成保存在手机上的待办与笔记。
   highlight:
-    en: "I connected on-device transcription, intent classification and research into a voice workflow: a spoken reminder
-      becomes a todo with a due time, while an idea becomes a note with sources. The goal is to reduce typing and manual
-      organizing so everyday thoughts can turn into useful next steps at work or in life."
-    zh: "我把端侧转写、意图识别和资料研究接成语音工作流：随口说出的安排变成带截止时间的待办，零碎想法则整理成附来源的研究笔记。希望减少打字和手动整理，让生活、工作中的念头更容易变成下一步行动。"
+    en: "On-device transcription, intent classification and research form an end-to-end voice workflow: a spoken
+      reminder becomes a todo with a due time, while an idea becomes a note with sources, reducing typing and manual
+      organizing."
+    zh: "端侧转写、意图识别和资料研究串联为完整的语音工作流：随口说出的安排变成带截止时间的待办，零碎想法则整理成附来源的研究笔记，减少日常打字和手动整理。"
   tech: [ Kotlin Multiplatform, FastAPI, whisper.cpp ]
   figure: screens
 

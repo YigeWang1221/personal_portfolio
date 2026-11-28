@@ -1,0 +1,71 @@
+---
+import type { Locale } from '../lib/i18n';
+import type { Fact } from '../lib/content/schema';
+import { termText } from '../lib/content/load';
+
+interface Props {
+  facts: Record<string, Fact>;
+  locale: Locale;
+}
+
+const { facts, locale } = Astro.props;
+const zh = locale === 'zh';
+const val = (key: string) => termText(facts[key].value, locale);
+---
+
+<section class="key-facts" aria-labelledby="facts-title">
+  <h2 id="facts-title" class="section-label">{zh ? '项目成果' : 'Key results'}</h2>
+  <div class="outcome-lines">
+    <p class="outcome-line">
+      <strong class="outcome-tag">{zh ? 'Adaptive Kalman 去噪效果：' : 'Adaptive Kalman denoising:'}</strong>
+      {zh ? (
+        <>
+          在 2016–2026 年 <span class="fact">{val('wf_folds')}</span>-fold walk-forward 样本外测试中，引入 Adaptive Kalman 后 60 日预测的日内方向反转减少 <span class="fact">{val('t60_flip_red')}</span>（10 日预测减少 <span class="fact">{val('t10_flip_red')}</span>），样本外 Spearman IC 由 <span class="fact">{val('raw_t60_ic')}</span> 提升至 <span class="fact">{val('t60_ic')}</span>。
+        </>
+      ) : (
+        <>
+          Across <span class="fact">{val('wf_folds')}</span> walk-forward folds (2016–2026), Adaptive Kalman filtering cut 60-day daily direction flips by <span class="fact">{val('t60_flip_red')}</span> (10-day flips by <span class="fact">{val('t10_flip_red')}</span>) and lifted 60-day out-of-sample Spearman IC from <span class="fact">{val('raw_t60_ic')}</span> to <span class="fact">{val('t60_ic')}</span>.
+        </>
+      )}
+    </p>
+
+    <p class="outcome-line">
+      <strong class="outcome-tag">{zh ? '15 倍杠杆与 8% 日风险上限：' : '15× leverage with 8% daily risk cap:'}</strong>
+      {zh ? (
+        <>
+          计入单边 1.0 bp 点差与年化 0.30% 融资成本后，2016–2026 年累计净收益 <span class="fact">{val('ret_15x')}</span>，年化收益 <span class="fact">{val('cagr_15x')}</span>，净夏普比率 <span class="fact">{val('sharpe_15x')}</span>，最大回撤 <span class="fact">{val('mdd_15x')}</span>（11 个自然年中 10 年正收益）。
+        </>
+      ) : (
+        <>
+          Net of 1.0 bp one-way spread and 0.30% p.a. financing, 2016–2026 cumulative return reached <span class="fact">{val('ret_15x')}</span> (<span class="fact">{val('cagr_15x')}</span> CAGR), net Sharpe <span class="fact">{val('sharpe_15x')}</span>, and max drawdown <span class="fact">{val('mdd_15x')}</span> (10 of 11 calendar years positive).
+        </>
+      )}
+    </p>
+
+    <p class="outcome-line">
+      <strong class="outcome-tag">{zh ? '25 倍杠杆与 10% 日风险上限：' : '25× leverage with 10% daily risk cap:'}</strong>
+      {zh ? (
+        <>
+          同一成本与样本外区间下，累计净收益 <span class="fact">{val('ret_25x')}</span>，年化收益 <span class="fact">{val('cagr_25x')}</span>，净夏普比率 <span class="fact">{val('sharpe_25x')}</span>，最大回撤 <span class="fact">{val('mdd_25x')}</span>（11 个自然年中 10 年正收益）。
+        </>
+      ) : (
+        <>
+          Under the same transaction-cost assumptions, cumulative return reached <span class="fact">{val('ret_25x')}</span> (<span class="fact">{val('cagr_25x')}</span> CAGR), net Sharpe <span class="fact">{val('sharpe_25x')}</span>, and max drawdown <span class="fact">{val('mdd_25x')}</span> (10 of 11 calendar years positive).
+        </>
+      )}
+    </p>
+
+    <p class="outcome-line">
+      <strong class="outcome-tag">{zh ? '防数据泄漏验证：' : 'Zero look-ahead verification:'}</strong>
+      {zh ? (
+        <>
+          对历史任意交易日截断后重新运行仓位计算与 Safety Gateway，截断前后的历史仓位输出最大绝对差异为 <span class="fact">{val('causality_diff')}</span>，确认回测无未来数据泄漏。
+        </>
+      ) : (
+        <>
+          Truncating historical inputs at arbitrary dates and re-running position sizing and the Safety Gateway produces a maximum absolute output difference of <span class="fact">{val('causality_diff')}</span>, confirming zero look-ahead leakage.
+        </>
+      )}
+    </p>
+  </div>
+</section>

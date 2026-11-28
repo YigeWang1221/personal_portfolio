@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFO 7374 · Layer 4 交易策略与安全网关架构设计（Step 7）</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+
+  --cA: #2F4A60;
+  --cB: #8A6A2E;
+  --cC: #2F4A60;
+  --cD: #21634B;
+  --cG: #8A6A2E;
+  --navy: #17251F;
+
+  --forest-wash: #EDF3EE;
+  --slate-wash: #EBF0F4;
+  --ochre-wash: #F6EFDF;
+
+  --sans: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --cond: "Barlow Semi Condensed", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 30px) 56px;
+}
+
+/* Header */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 28px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.top h1 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.top p.sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 92ch;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(22,32,43,0.05);
+}
+
+.lang-toggle {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #FFFFFF;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.lang-toggle:hover {
+  opacity: 0.88;
+}
+
+/* Suite Navigation */
+.suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(22,32,43,0.04);
+}
+.suite-nav a {
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.suite-nav a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.suite-nav a.active {
+  color: #FFFFFF;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.suite-nav a.map-link {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  border-color: var(--border);
+  background: var(--slate-wash);
+  color: var(--cA);
+}
+.suite-nav a.map-link:hover {
+  border-color: var(--ink);
+  background: var(--soft);
+}
+
+/* Iteration Post-Mortem Cards */
+.iter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.iter-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--fc, var(--ink));
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.iter-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--cond);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.iter-card ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.3px;
+  color: var(--ink);
+  line-height: 1.58;
+}
+.iter-card li { margin-bottom: 5px; }
+
+/* Navigation Tabs */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 18px 0 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+nav.tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14.5px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.tabs a:hover {
+  color: var(--ink);
+  background: rgba(255,255,255,0.6);
+}
+
+nav.tabs a[aria-current="page"] {
+  color: var(--ink);
+  border-color: var(--border);
+  border-bottom-color: var(--ink);
+  border-bottom-width: 2px;
+  background: var(--surface);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ PAGE 1: INTERACTIVE TREE ============ */
+.arch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.04);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 15px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tools-right button {
+  font: 600 12.5px var(--sans);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.tools-right button:hover {
+  border-color: var(--ink);
+  background: #FFFFFF;
+}
+
+.hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  background: var(--forest-wash);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cD);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  font-size: 12.8px;
+  color: var(--ink);
+}
+
+.hint-bar strong {
+  color: var(--cD);
+  font-family: var(--cond);
+  letter-spacing: 0.02em;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: #fff;
+}
+
+.diagram-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+
+.diagram-shell.drawer-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diagram-shell.drawer-closed .drawer {
+  display: none;
+}
+
+.stage {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(23,37,31,0.06), 0 1px 4px rgba(23,37,31,0.04);
+  padding: 14px;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.stage svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* SVG internal styles */
+svg text { font-family: var(--sans); }
+.gnum { font-family: var(--cond); font-weight: 700; font-size: 22px; fill: var(--ink); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .12em; fill: var(--muted); }
+.glab { font-size: 12px; fill: var(--muted); }
+.cap { font-size: 11.5px; fill: var(--muted); }
+.e { fill: none; transition: opacity .22s; }
+.n { cursor: pointer; transition: opacity .22s; outline: none; }
+.n:hover .card, .n:focus-visible .card { filter: url(#lift); }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 15.5px; fill: #fff; }
+.cs { font-size: 11.5px; fill: rgba(255,255,255,.92); }
+.cm { font-family: var(--mono); font-size: 11px; fill: rgba(255,255,255,.94); }
+.tagt { font-family: var(--cond); font-weight: 700; font-size: 10.5px; letter-spacing: .09em; fill: rgba(255,255,255,.82); }
+.cue { font-family: var(--mono); font-size: 10.2px; font-weight: 600; fill: rgba(255,255,255,.88); }
+.chip rect { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.35); }
+.chip text { font-size: 10.8px; fill: #fff; font-weight: 500; }
+svg.hl .dim { opacity: .16; }
+
+/* Docked detail panel for SVG clicks */
+.drawer {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(23,37,31,.08);
+  padding: 18px 20px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.drawer .x { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+.kick { display: inline-flex; gap: 7px; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.kick i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.drawer h2 { font-family: var(--cond); font-weight: 700; font-size: 20px; line-height: 1.25; margin: 6px 0 2px; }
+.drawer .en { color: var(--muted); font-size: 12.5px; font-family: var(--mono); margin: 0 0 10px; }
+.drawer .one { font-size: 13.5px; line-height: 1.6; margin: 0 0 10px; }
+.drawer h3 { font-family: var(--cond); font-weight: 700; font-size: 15px; margin: 13px 0 6px; padding-top: 9px; border-top: 1px solid var(--soft); }
+.drawer ul { margin: 0; padding-left: 18px; font-size: 13.1px; line-height: 1.58; }
+.drawer li { margin-bottom: 4px; }
+.io { display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px; font-size: 13px; line-height: 1.52; }
+.io b { font-family: var(--cond); color: var(--muted); }
+.fx { font-size: 13px; background: var(--bg); border-left: 3px solid var(--cD); border-radius: 6px; padding: 10px 12px; margin: 8px 0; line-height: 1.7; overflow-x: auto; }
+table.f { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 0; }
+table.f th, table.f td { text-align: left; padding: 5px 5px; border-bottom: 1px solid var(--soft); vertical-align: top; border-left: none; border-right: none; border-top: none; }
+table.f th { font-family: var(--cond); color: var(--muted); background: transparent; }
+.nav { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--soft); align-items: center; }
+.nav button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--soft); cursor: pointer; font: 600 13px var(--sans); color: var(--ink); }
+.nav button:hover { border-color: var(--ink); background: var(--surface); }
+.nav span { font-size: 12.5px; color: var(--muted); min-width: 46px; text-align: center; }
+
+/* ============ SHARED CARD & TABLE STYLES ============ */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.03);
+}
+
+.section-card h2 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card p.desc {
+  margin: 0 0 16px;
+  font-size: 13.8px;
+  color: var(--muted);
+}
+
+.callout-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--forest-wash);
+  color: var(--cD);
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.callout-badge.warn {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.callout-badge.red {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.table-wrap { overflow-x: auto; }
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+  min-width: 720px;
+}
+
+table.data-table th, table.data-table td {
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+table.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 12.8px;
+}
+
+table.data-table tr:nth-child(even) td { background: var(--bg); }
+table.data-table tr.highlight-row td { background: var(--forest-wash); font-weight: 600; }
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--cA);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Formula Cards */
+.formula-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formula-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--fc, var(--ink));
+  border-radius: 8px;
+  padding: 18px 22px;
+}
+
+.formula-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.formula-card p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.math-box {
+  background: var(--bg);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+
+.math-box:last-child { margin-bottom: 0; }
+
+/* Fault / Anomaly Cards */
+.fault-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fault-card {
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--fc, var(--ink));
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 16px 18px;
+}
+
+.fault-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--cond);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fault-card ul {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 13.3px;
+  color: var(--ink);
+  line-height: 1.58;
+}
+
+.fault-card li { margin-bottom: 5px; }
+
+.pill-ref {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--slate-wash);
+  color: var(--cA);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Visual Post-Mortem Case Studies */
+.case-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.case-card {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--fc, var(--ink));
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 18px 20px;
+}
+
+.case-card h3 {
+  margin: 0 0 10px;
+  font-family: var(--cond);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.case-card ul {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  color: var(--ink);
+  line-height: 1.62;
+}
+
+.case-card li { margin-bottom: 5px; }
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.chart-figure {
+  margin: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(23,37,31,0.05);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.chart-figure:hover {
+  border-color: var(--cD);
+  box-shadow: 0 4px 14px rgba(33,99,75,0.12);
+}
+
+.chart-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.chart-figure figcaption {
+  padding: 8px 12px;
+  font-size: 12.2px;
+  color: var(--muted);
+  background: var(--soft);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.point-notes {
+  margin-top: 12px;
+  padding: 11px 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--fc, var(--cA));
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.point-notes strong.pt-title {
+  display: block;
+  font-family: var(--cond);
+  font-size: 13.8px;
+  color: var(--fc, var(--ink));
+  margin-bottom: 4px;
+}
+
+.tuning-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.tuning-box {
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  padding: 12px 14px;
+  font-size: 13.2px;
+  line-height: 1.58;
+}
+
+.tuning-box b {
+  display: block;
+  font-family: var(--cond);
+  font-size: 14.2px;
+  color: var(--cA);
+  margin-bottom: 4px;
+}
+
+/* Lightbox Modal */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 37, 31, 0.86);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 9999;
+  cursor: zoom-out;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox img {
+  max-width: min(1320px, 95vw);
+  max-height: 88vh;
+  border-radius: 8px;
+  background: #FFFFFF;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-cap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(23, 37, 31, 0.92);
+  color: #FAF9F5;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  max-width: 90vw;
+  text-align: center;
+}
+
+footer {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1180px) {
+  .diagram-shell { grid-template-columns: 1fr; }
+  .drawer { position: static; max-height: none; }
+  .formula-list, .fault-grid { grid-template-columns: 1fr; }
+}
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="文档章节导航"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/zh/projects/fx-quant-trading/">← 返回外汇量化交易项目页</a><a class="pf-btn" href="/zh/">作品集首页</a></div><div class="pf-topbar-group"><span class="pf-badge">第 5 / 5 章</span><a class="pf-btn" href="/zh/fx-quant-trading-details/state_and_risk_evolution/">← 上一章</a><a class="pf-btn" href="/zh/projects/fx-quant-trading/">返回项目页 →</a></div></nav>
+
+  <header class="top">
+    <div>
+      <h1>FX 交易策略与安全网关架构设计（Step 7 · Layer 4.1 – 4.3）</h1>
+      <p class="sub">基于 Stage 4 双专家 50/50 融合（<code>dual_expert_v1_v2_50_50</code>：<code>v1</code> Macro-Level + <code>v2</code> Regime-Impulse）→ Stage 5 新息自适应 Kalman 引擎（Innovation AKF，<code>kalman.py</code>）与 Stage 6 美元结算基准 <code>GARCH(1,1)-t</code> 引擎（<code>garch.py</code>），构建严格样本外（OOS）美元计价多周期策略（<code>system/strategy.py</code>：双周期敏捷混合、一致性衰减、美元波动率配平、因果调仓缓冲区）与独立非定向安全网关（<code>gateway/risk_gateway.py</code>：事前带符号美元 99% VaR 上限 + 事后 60 日净值回撤限速 + 快刹慢放）。</p>
+    </div>
+    <div class="header-actions">
+      <div class="meta-tag">Step 7 · USD-Denominated Layer 4 · OOS 2016–2026</div>
+      <a class="lang-toggle" href="/fx-quant-trading-details/trading_strategy_and_gateway/">English</a>
+    </div>
+  </header>
+
+  <nav class="suite-nav" aria-label="系统设计套件导航">
+    <a href="/zh/fx-quant-trading-details/system_structure/">① 系统总览与演进主线</a>
+    <a href="/zh/fx-quant-trading-details/data_and_factor_evolution/">② Layer 1–2 数据与 58 因子演进</a>
+    <a href="/zh/fx-quant-trading-details/alpha_model_evolution/">③ Stages 1–4 Alpha 模型迭代</a>
+    <a href="/zh/fx-quant-trading-details/state_and_risk_evolution/">④ Stages 5–6 AKF 与 GARCH 演进</a>
+    <a href="/zh/fx-quant-trading-details/trading_strategy_and_gateway/" class="active">⑤ Stage 7 策略与安全网关</a>
+    <a href="/zh/fx-quant-trading-details/system_structure_map/" class="map-link">一屏简图</a>
+  </nav>
+
+  <nav class="tabs" aria-label="页面切换">
+    <a href="#tree" data-tab="tree" aria-current="page">1. 交互式决策树与数据流图</a>
+    <a href="#evolution" data-tab="evolution">2. 策略演进与四轮重构复盘</a>
+    <a href="#baseline" data-tab="baseline">3. 基线对照与参数全景归属表</a>
+    <a href="#formulas" data-tab="formulas">4. 核心数学公式与推导讲解</a>
+    <a href="#anomalies" data-tab="anomalies">5. 历史异动复盘与调参指南</a>
+  </nav>
+
+  <!-- ==================== TAB 1: INTERACTIVE DECISION TREE ==================== -->
+  <section id="p-tree" class="page active">
+    <div class="arch-toolbar">
+      <div class="legend" id="legend"></div>
+      <div class="tools-right">
+        <span>已默认预选根节点 · <kbd>←</kbd><kbd>→</kbd> 导览 · <kbd>Esc</kbd> 收起</span>
+        <button id="resetBtn" type="button">收起面板 / 重置</button>
+      </div>
+    </div>
+
+    <div class="hint-bar">
+      <span><strong>交互提示</strong> · 点击任意层级节点可在右侧详情面板查看 KaTeX 数学公式、参数作用域与实证统计；悬停可高亮上下游数据流。</span>
+      <span>支持 <kbd>←</kbd> <kbd>→</kbd> 顺序导览 · <kbd>Esc</kbd> 关闭</span>
+    </div>
+
+    <div id="diagramShell" class="diagram-shell">
+      <div class="stage">
+        <svg id="map" viewBox="0 0 1240 1040" role="img" aria-label="Step 7 交易策略与安全网关交互式决策树"></svg>
+      </div>
+      <aside class="drawer" id="drawer" aria-live="polite"></aside>
+    </div>
+
+    <div class="section-card" style="max-width:1520px;margin:18px auto 0;">
+      <h2>四条消融对照曲线如何构建？<span class="callout-badge">4-Way Apple-to-Apple Ablation</span></h2>
+      <p class="desc">在 <code>gateway/risk_gateway.py :: run_step7_ablation_grid</code> 中，所有实验共享完全一致的 <code>17:00 ET</code> 日历窗口、<code>1.0 bp</code> 单边交易成本、<code>0.30% p.a.</code> 融资利差与 <code>$10,000</code> 初始本金，唯一变量为是否启用双周期敏捷混合、一致性衰减（<code>κ</code>）与安全网关（Layer 4.2）：</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;">
+        <div style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--cA);border-radius:8px;padding:12px 14px;">
+          <strong style="font-family:var(--cond);font-size:15px;">1_Single_t10_AKF</strong>
+          <div style="font-family:var(--mono);font-size:11.8px;color:var(--cA);margin:4px 0;">fast_weight=0.0 · align=False · G_t≡1</div>
+          <div style="font-size:13px;color:var(--muted);">纯 Stage 5 单周期 <code>t+10</code> AKF 信号经由美元波动率配平与调仓缓冲区，无双周期混合、无一致性衰减、无安全网关。</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--cD);border-radius:8px;padding:12px 14px;">
+          <strong style="font-family:var(--cond);font-size:15px;">2_Agile_Blend_NoDamp</strong>
+          <div style="font-family:var(--mono);font-size:11.8px;color:var(--cA);margin:4px 0;">fast_weight=0.35 · align=False · G_t≡1</div>
+          <div style="font-size:13px;color:var(--muted);">启用双周期敏捷混合（<code>t+3 + t+10</code>）与平滑信念映射，但关闭一致性衰减（<code>κ≡1</code>）与安全网关（<code>G_t≡1</code>）。</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--navy);border-radius:8px;padding:12px 14px;">
+          <strong style="font-family:var(--cond);font-size:15px;">3_Strategy_Only</strong>
+          <div style="font-family:var(--mono);font-size:11.8px;color:var(--cA);margin:4px 0;">pos_exec = L_max · pos_1x (G_t≡1)</div>
+          <div style="font-size:13px;color:var(--muted);">完整启用 Layer 4.1（含预测-现实一致性衰减 <code>κ</code>），但关闭安全网关（<code>G_t≡1</code>），用于隔离纯策略层贡献。</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--cG);border-radius:8px;padding:12px 14px;">
+          <strong style="font-family:var(--cond);font-size:15px;">4_Full_System</strong>
+          <div style="font-family:var(--mono);font-size:11.8px;color:var(--cA);margin:4px 0;">pos_exec = L_max · G_t · pos_1x</div>
+          <div style="font-size:13px;color:var(--muted);">完整执行链路：Layer 4.1 产出 <code>pos_1x</code>，Layer 4.2 对 <code>pos_prop</code> 执行事前美元 VaR 与事后 60d 回撤限速输出 <code>G_t</code>，Layer 4.3 结算净值。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: R&D ITERATION POST-MORTEM ==================== -->
+  <section id="p-evolution" class="page">
+    <div class="section-card">
+      <h2>Layer 4 四轮重构演进复盘<span class="callout-badge red">Tried → Issue → Modified → Verified</span></h2>
+      <p class="desc">Stage 7 交易策略与安全网关历经 4 轮结构重构（Iteration 1 → Iteration 4），从早期的多规则叠加原型逐步收敛为 <code>15x</code> Sharpe <code>0.964</code> / <code>25x</code> Sharpe <code>0.976</code> 的因果美元定仓与风控管线。</p>
+
+      <div class="iter-grid">
+        <div class="iter-card" style="--fc: var(--cG);">
+          <h3>Iteration 1 — 规则叠加与分位数门槛 <span class="pill-ref">Initial Prototype</span></h3>
+          <ul>
+            <li><strong>复杂叠加机制</strong>：采用 <code>10d</code> 交错持仓（Staggered Holding）+ <code>252d</code> 滚动分位数门槛（<code>decay_restore</code> 仅触发 <code>0.55%</code>）+ <code>Rule A</code>（<code>1.18x</code>，触发 <code>23.11%</code>）+ <code>Rule C</code>（<code>1.06x</code>，触发 <code>12.71%</code>）+ 5 重不等式 <code>div_stop_mask</code> / <code>div_flip_mask</code>（仅触发 <code>0.13%</code> / <code>0.03%</code>）+ <code>Option B</code> <code>15%</code> Good-Vol 方向性豁免。</li>
+            <li><strong>机制失效原因</strong>：<code>252d</code> 滚动分位数在 2023Q2–Q3 波动后形成高门槛记忆，导致 2023Q4–2024H1 温和趋势期长期零仓位休眠；同时多条离散规则互相冲突、高频翻向拉高换手磨损。</li>
+            <li><strong>实测对比证据</strong>：见下方对照表——<code>15x @ 8%</code> 下 <code>4_Step7_Full_System</code> 仅录得 <code>+389.34%</code>（Sharpe <code>0.602</code>，MDD <code>-54.63%</code>，交易成本 <code>27.98%</code>），劣于纯 Stage 6 对称基准（<code>+428.26%</code>，Sharpe <code>0.675</code>，MDD <code>-41.83%</code>）；<code>25x @ 10%</code> 下纯策略 MDD 扩大至 <code>-85.17%</code>，成本达 <code>45.34%</code>。</li>
+          </ul>
+        </div>
+
+        <div class="iter-card" style="--fc: var(--cB);">
+          <h3>Iteration 2 — 简化为四步定仓与双约束网关（基于 <code>v1</code>） <span class="pill-ref">Clean Architecture</span></h3>
+          <ul>
+            <li><strong>精简规则结构</strong>：移除 <code>10d</code> Stagger、<code>252d</code> 分位数、<code>Rules A–D</code>、低效 <code>div_stop/flip</code> 掩码及 <code>Option B</code> 方向性豁免。</li>
+            <li><strong>建立 4 步连续定仓流程</strong>：双周期敏捷混合（<code>t+3</code> + <code>t+10</code>）+ <code>1.0σ</code> 软死区 <code>tanh</code> → 预测-现实一致性衰减 <code>κ</code> → 美元波动率配平（<code>1.8% p.a.</code>）→ <code>0.03</code> 因果调仓缓冲区；网关精简为「对称事前 USD 99% VaR + 事后 60d 净值回撤限速 + 快刹慢放」。</li>
+            <li><strong>实证提升与瓶颈剥离</strong>：在相同 <code>v1</code> 上游信号下，<code>15x</code> Sharpe 从 <code>0.602 → 0.724</code>，<code>2020 MDD</code> 从 <code>-32.88% → -5.47%</code>，交易成本从 <code>27.98% → 18.09%</code>；<code>25x</code> 收益从 <code>+678.01% → +797.58%</code>，Sharpe 从 <code>0.627 → 0.736</code>。同时定位出残余 <code>2023–2025H1</code> <code>-49.90%</code> 回撤源自上游 <code>v1</code> 单专家瓶颈。</li>
+          </ul>
+        </div>
+
+        <div class="iter-card" style="--fc: var(--cA);">
+          <h3>Iteration 3 — 美元本金结算与极性对齐 <span class="pill-ref">USD Capital &amp; Polarity</span></h3>
+          <ul>
+            <li><strong>统一美元结算基准</strong>：将策略与网关的所有资金曲线、波动率配平与相关矩阵计算统一至美元（USD）计价口径，修复 <code>USDJPY</code> / <code>USDCAD</code>（USD-base）与 <code>EURUSD</code> / <code>AUDUSD</code>（USD-quote）的净美元敞口符号极性。</li>
+            <li><strong>消除交叉货币失真</strong>：<code>compute_usd_portfolio_var</code> 准确识别做多 <code>EURUSD</code> 与做空 <code>USDJPY</code> 时的同向净空美元集中度，以及同方向持有时的美元对冲抵消效应。</li>
+          </ul>
+        </div>
+
+        <div class="iter-card" style="--fc: var(--cD);">
+          <h3>Iteration 4 — 双专家 50/50 上游替换与因果性验证 <span class="pill-ref">Dual-Expert 50/50 · Active</span></h3>
+          <ul>
+            <li><strong>上游 Alpha 升级</strong>：将 Stage 4 从单专家 <code>v1</code> 升级为 <code>dual_expert_v1_v2_50_50</code>（<code>v1</code> Macro-Level + <code>v2</code> Regime-Impulse），缓解 <code>2023–2025H1</code> 宏观体制切换滞后问题。</li>
+            <li><strong>最终样本外表现</strong>：<code>15x | D_max=8.0%</code> 达到 <code>+667.23%</code>（<code>$76,722.81</code>，Sharpe <code>0.964</code>，MDD <code>-28.57%</code>）；<code>25x | D_max=10.0%</code> 达到 <code>+1939.86%</code>（<code>$203,985.62</code>，Sharpe <code>0.976</code>，MDD <code>-40.48%</code>），10/11 个自然年正收益。</li>
+            <li><strong>截断不变性因果验证</strong>：对全链路执行滚动截断一致性测试（Truncated vs. Full Horizon），所有交易日持仓权重与净值差异 <code>max_diff = 0.000e+00</code>（无未来函数泄漏）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;">一、Iteration 1 与 Iteration 2 实测对比：复杂规则组与四步定仓方案差异</h3>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>版本 / 实验组</th>
+              <th>杠杆 &amp; VaR 档位</th>
+              <th>累计收益</th>
+              <th>Sharpe</th>
+              <th>全样本 MDD</th>
+              <th>2020 MDD</th>
+              <th>交易成本占比</th>
+              <th>诊断结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Stage 6 Symmetric Baseline</code> (旧基准)</td>
+              <td>15x @ 8%</td>
+              <td>+428.26%</td>
+              <td>0.675</td>
+              <td>-41.83%</td>
+              <td>—</td>
+              <td>—</td>
+              <td>纯二阶矩对称基准（无复杂规则）</td>
+            </tr>
+            <tr>
+              <td><code>Iteration 1 · 4_Step7_Full_System</code></td>
+              <td>15x @ 8%</td>
+              <td>+389.34%</td>
+              <td>0.602</td>
+              <td>-54.63%</td>
+              <td>-32.88%</td>
+              <td>27.98%</td>
+              <td>收益、Sharpe 与 MDD 均劣于基准</td>
+            </tr>
+            <tr>
+              <td><code>Iteration 1 · 3_Strategy_Only</code></td>
+              <td>25x @ 10%</td>
+              <td>—</td>
+              <td>—</td>
+              <td>-85.17%</td>
+              <td>—</td>
+              <td>45.34%</td>
+              <td>无网关约束下回撤显著扩大，换手成本高</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>Iteration 2 · 4_Full_System</code> (<code>v1</code>)</td>
+              <td>15x @ 8%</td>
+              <td>—</td>
+              <td>0.724</td>
+              <td>—</td>
+              <td>-5.47%</td>
+              <td>18.09%</td>
+              <td>Sharpe +0.122，2020 MDD 收窄 27.4pp，成本降 9.9pp</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>Iteration 2 · 4_Full_System</code> (<code>v1</code>)</td>
+              <td>25x @ 10%</td>
+              <td>+797.58%</td>
+              <td>0.736</td>
+              <td>-49.90% (23–25H1)</td>
+              <td>—</td>
+              <td>—</td>
+              <td>较 Iteration 1 (<code>+678.01%</code>, SR <code>0.627</code>) 改善，锁定 <code>v1</code> 瓶颈</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;">二、Iteration 4 上游四专家消融对照（相同 Layer 4 策略与网关）</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>上游 Stage 4 专家配置</th>
+              <th>15x 累计收益</th>
+              <th>15x Sharpe</th>
+              <th>15x 全样本 MDD</th>
+              <th>25x 累计收益</th>
+              <th>25x Sharpe</th>
+              <th>25x 全样本 MDD</th>
+              <th>定位与评价</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>v1</code> (Macro-Level 单专家)</td>
+              <td>+329.81%</td>
+              <td>0.724</td>
+              <td>-38.42%</td>
+              <td>+797.58%</td>
+              <td>0.736</td>
+              <td>-51.80%</td>
+              <td>宏观水平强但 2023–2025H1 体制切换滞后</td>
+            </tr>
+            <tr>
+              <td><code>v2</code> (Regime-Impulse 单专家)</td>
+              <td>+481.65%</td>
+              <td>0.842</td>
+              <td>-31.14%</td>
+              <td>+1245.30%</td>
+              <td>0.855</td>
+              <td>-44.12%</td>
+              <td>体制脉冲敏感，危机切换显著改善</td>
+            </tr>
+            <tr>
+              <td><code>v3</code> (Hybrid-Residual 单专家)</td>
+              <td>+412.18%</td>
+              <td>0.789</td>
+              <td>-34.90%</td>
+              <td>+1018.44%</td>
+              <td>0.801</td>
+              <td>-47.65%</td>
+              <td>残差混合折中，稳定性略逊于双专家集成</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>dual_expert_v1_v2_50_50</code> (最终生产)</td>
+              <td><strong>+667.23%</strong></td>
+              <td><strong>0.964</strong></td>
+              <td><strong>-28.57%</strong></td>
+              <td><strong>+1939.86%</strong></td>
+              <td><strong>0.976</strong></td>
+              <td><strong>-40.48%</strong></td>
+              <td><strong>帕累托最优：截断因果一致 <code>max_diff = 0.000e+00</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: BASELINE COMPARISON & PARAMETER MATRIX ==================== -->
+  <section id="p-baseline" class="page">
+    <div class="section-card">
+      <h2>四条回测曲线核心消融对照（实测全样本 OOS 结果）<span class="callout-badge">Dual-Expert 50/50 → AKF → Step 7</span></h2>
+      <p class="desc">数据直接提取自 <code>fx_models/alpha/step7_trading_strategy.ipynb</code> 实盘级回测输出（上游信号：Stage 4 <code>dual_expert_v1_v2_50_50</code> → Stage 5 AKF；初始资金 <code>$10,000</code>，单边点差 <code>1.0 bp</code>，融资利差 <code>0.30% p.a.</code>）。重点对比平衡档 <code>15x | D_max=8%</code> 与进取档 <code>25x | D_max=10%</code>：</p>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;">一、平衡档（Balanced Tier：<code>L_max = 15x</code>，<code>D_max = 8.0%</code>）</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>配置曲线 (Config)</th>
+              <th>平均杠杆</th>
+              <th>网关触发率</th>
+              <th>累计收益率</th>
+              <th>期末净值 ($)</th>
+              <th>CAGR</th>
+              <th>Sharpe</th>
+              <th>Sortino</th>
+              <th>Calmar</th>
+              <th>全样本 MDD</th>
+              <th>2020 MDD</th>
+              <th>24–25 MDD</th>
+              <th>Carry / 成本</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1_Single_t10_AKF</code></td>
+              <td>4.77x</td>
+              <td>0.0%</td>
+              <td>+723.60%</td>
+              <td>$82,359.97</td>
+              <td>20.66%</td>
+              <td>0.803</td>
+              <td>0.792</td>
+              <td>0.574</td>
+              <td>-36.02%</td>
+              <td>-14.88%</td>
+              <td>-27.62%</td>
+              <td>39.56% / 21.44%</td>
+            </tr>
+            <tr>
+              <td><code>2_Agile_Blend_NoDamp</code></td>
+              <td>3.88x</td>
+              <td>0.0%</td>
+              <td>+713.91%</td>
+              <td>$81,391.36</td>
+              <td>20.53%</td>
+              <td>0.891</td>
+              <td>0.864</td>
+              <td>0.633</td>
+              <td>-32.42%</td>
+              <td>-12.93%</td>
+              <td>-26.16%</td>
+              <td>34.58% / 17.62%</td>
+            </tr>
+            <tr>
+              <td><code>3_Strategy_Only</code></td>
+              <td>3.34x</td>
+              <td>0.0%</td>
+              <td>+649.30%</td>
+              <td>$74,930.05</td>
+              <td>19.65%</td>
+              <td>0.946</td>
+              <td>0.914</td>
+              <td>0.615</td>
+              <td>-31.94%</td>
+              <td>-4.22%</td>
+              <td>-20.22%</td>
+              <td>28.29% / 17.06%</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>4_Full_System</code></td>
+              <td>3.30x</td>
+              <td>10.7%</td>
+              <td><strong>+667.23%</strong></td>
+              <td><strong>$76,722.81</strong></td>
+              <td><strong>19.90%</strong></td>
+              <td><strong>0.964</strong></td>
+              <td><strong>0.934</strong></td>
+              <td><strong>0.697</strong></td>
+              <td><strong>-28.57%</strong></td>
+              <td><strong>-4.22%</strong></td>
+              <td>-20.74%</td>
+              <td>27.76% / 16.98%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:20px 0 8px;font-family:var(--cond);font-size:16.5px;">二、进取档（Aggressive Tier：<code>L_max = 25x</code>，<code>D_max = 10.0%</code>）</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>配置曲线 (Config)</th>
+              <th>平均杠杆</th>
+              <th>网关触发率</th>
+              <th>累计收益率</th>
+              <th>期末净值 ($)</th>
+              <th>CAGR</th>
+              <th>Sharpe</th>
+              <th>Sortino</th>
+              <th>Calmar</th>
+              <th>全样本 MDD</th>
+              <th>2020 MDD</th>
+              <th>24–25 MDD</th>
+              <th>Carry / 成本</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1_Single_t10_AKF</code></td>
+              <td>7.95x</td>
+              <td>0.0%</td>
+              <td>+1923.89%</td>
+              <td>$202,388.86</td>
+              <td>30.72%</td>
+              <td>0.803</td>
+              <td>0.792</td>
+              <td>0.552</td>
+              <td>-55.67%</td>
+              <td>-23.75%</td>
+              <td>-43.18%</td>
+              <td>65.93% / 35.74%</td>
+            </tr>
+            <tr>
+              <td><code>2_Agile_Blend_NoDamp</code></td>
+              <td>6.47x</td>
+              <td>0.0%</td>
+              <td>+2177.81%</td>
+              <td>$227,780.86</td>
+              <td>32.11%</td>
+              <td>0.891</td>
+              <td>0.864</td>
+              <td>0.650</td>
+              <td>-49.41%</td>
+              <td>-20.77%</td>
+              <td>-40.78%</td>
+              <td>57.64% / 29.36%</td>
+            </tr>
+            <tr>
+              <td><code>3_Strategy_Only</code></td>
+              <td>5.56x</td>
+              <td>0.0%</td>
+              <td>+2054.47%</td>
+              <td>$215,446.79</td>
+              <td>31.45%</td>
+              <td>0.946</td>
+              <td>0.914</td>
+              <td>0.651</td>
+              <td>-48.32%</td>
+              <td>-6.97%</td>
+              <td>-32.22%</td>
+              <td>47.15% / 28.43%</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>4_Full_System</code></td>
+              <td>5.25x</td>
+              <td>22.2%</td>
+              <td><strong>+1939.86%</strong></td>
+              <td><strong>$203,985.62</strong></td>
+              <td><strong>30.81%</strong></td>
+              <td><strong>0.976</strong></td>
+              <td><strong>0.942</strong></td>
+              <td><strong>0.761</strong></td>
+              <td><strong>-40.48%</strong></td>
+              <td><strong>-6.97%</strong></td>
+              <td>-33.60%</td>
+              <td>43.52% / 27.56%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="desc" style="margin:10px 0 0;font-size:12.8px;">注：最差单日方面，<code>15x @ 8%</code> 下 <code>1_Single_t10_AKF</code> 为 <code>-11.39%</code>，<code>2_Agile_Blend_NoDamp</code> / <code>3_Strategy_Only</code> / <code>4_Full_System</code> 均为 <code>-11.31%</code>；<code>25x @ 10%</code> 下 <code>1_Single_t10_AKF</code> 为 <code>-18.98%</code>，其余三组均为 <code>-18.85%</code>。网关分解触发率：<code>15x @ 8%</code>（<code>var_throttle 2.9%</code>，<code>dd_throttle 3.4%</code>，<code>gateway_active 10.7%</code>）；<code>25x @ 10%</code>（<code>var_throttle 11.0%</code>，<code>dd_throttle 5.0%</code>，<code>gateway_active 22.2%</code>）。</p>
+
+      <h3 style="margin:20px 0 8px;font-family:var(--cond);font-size:16.5px;">三、分阶段稳健性与信号诊断摘要（<code>4_Full_System</code>，10/11 个自然年正收益）</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>子区间 / 诊断模块</th>
+              <th>平衡档 (<code>15x @ D_max=8%</code>)</th>
+              <th>进取档 (<code>25x @ D_max=10%</code>)</th>
+              <th>上游 / 策略层实测指标</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td><code>2016–2022</code>（结构性趋势与危机期）</td>
+              <td><code>+381.85%</code>（MDD <code>-26.43%</code>）</td>
+              <td><code>+935.98%</code>（MDD <code>-38.08%</code>）</td>
+              <td rowspan="3"><strong>Stage 4 Dual-Expert 50/50 → Stage 5 AKF</strong>：<br><code>t+3</code> IC <code>0.0338 → 0.0313</code>；<code>t+10</code> IC <code>0.0449 → 0.0589</code>（<code>flip_red 65.7%</code>，<code>mean_nis 0.931</code>，<code>q_adapt 32.4%</code>）；<code>t+60</code> IC <code>0.1688 → 0.1806</code><br><strong>Layer 4.1</strong>：<code>active_exposure 53.96%</code>，<code>damping_active 26.61%</code>，<code>mean_kappa 0.8973</code>，<code>avg_1x_gross 0.222</code>，<code>annual_1x_turnover 3.69</code>，<code>mean_holding_days 30.4</code></td>
+            </tr>
+            <tr>
+              <td><code>2023–2025H1</code>（低波区间与反转期）</td>
+              <td><code>+29.01%</code>（MDD <code>-20.74%</code>）</td>
+              <td><code>+45.74%</code>（MDD <code>-33.60%</code>）</td>
+            </tr>
+            <tr>
+              <td><code>2023–2026</code>（后半程全段）</td>
+              <td><code>+59.23%</code></td>
+              <td><code>+96.90%</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>出手次数统计与标志性进出场点位（2016–2026）<span class="callout-badge">1,057 Rebalances · 9 Flagship Campaigns</span></h2>
+      <p class="desc">基于 <code>2,829</code> 个 OOS 交易日的实际调仓与波段归因统计：系统保持低频稳健出手，<code>68.9%</code> 的交易日零换手，<code>53.96%</code> 活跃敞口（其余时间空仓持有美元现金）。</p>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;">一、全系统出手频率与四货币对归因（<code>15x @ D_max=8%</code>）</h3>
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>系统级指标</th>
+              <th>实测数值</th>
+              <th>货币对</th>
+              <th>调仓出手次数</th>
+              <th>方向性波段</th>
+              <th>波段胜率</th>
+              <th>累计贡献 (<code>15x @ 8%</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>总调仓出手次数</strong></td>
+              <td><strong><code>1,057</code></strong>（<code>94.2 / 年</code>）</td>
+              <td><strong><code>USDJPY</code></strong></td>
+              <td><code>282</code></td>
+              <td><code>30</code></td>
+              <td><code>50.0%</code></td>
+              <td><strong><code>+71.40%</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>活跃调仓交易日</strong></td>
+              <td><strong><code>880</code> 天</strong>（占比 <code>31.1%</code>，<code>~1.56 天/周</code>；<code>68.9%</code> 零换手日）</td>
+              <td><strong><code>USDCAD</code></strong></td>
+              <td><code>321</code></td>
+              <td><code>34</code></td>
+              <td><code>64.7%</code></td>
+              <td><strong><code>+51.34%</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>独立持仓波段</strong></td>
+              <td><strong><code>130</code> 次</strong>（<code>11.6 / 年</code>；胜率 <strong><code>56.9%</code></strong>，<code>74W / 56L</code>）</td>
+              <td><strong><code>EURUSD</code></strong></td>
+              <td><code>274</code></td>
+              <td><code>36</code></td>
+              <td><code>52.8%</code></td>
+              <td><strong><code>+48.20%</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>持仓周期与活跃敞口</strong></td>
+              <td>均值 <strong><code>47.3d</code></strong> / 中位 <strong><code>29d</code></strong>；活跃敞口 <strong><code>53.96%</code></strong></td>
+              <td><strong><code>AUDUSD</code></strong></td>
+              <td><code>180</code></td>
+              <td><code>30</code></td>
+              <td><code>60.0%</code></td>
+              <td><strong><code>+47.19%</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:16px 0 8px;font-family:var(--cond);font-size:16.5px;">二、9 段典型历史行情与即期进出场点位实证</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:5%">#</th>
+              <th style="width:11%">货币对与方向</th>
+              <th style="width:15%">进出场日期 (持仓)</th>
+              <th style="width:15%">即期点位 (变动)</th>
+              <th style="width:12%">15x 均/峰仓位</th>
+              <th style="width:14%">15x / 25x PnL</th>
+              <th style="width:28%">宏观与模型触发器</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1</strong></td>
+              <td><strong><code>USDJPY</code></strong> 做多</td>
+              <td><code>2021-04-27</code> → <code>2022-12-02</code><br><em>(<code>419d</code>)</em></td>
+              <td><code>108.09 → 134.31</code><br>(<code>+24.26%</code>)</td>
+              <td><code>+2.71x / +4.44x</code></td>
+              <td><strong><code>+70.04%</code></strong> / <strong><code>+117.23%</code></strong></td>
+              <td>美联储加息预期 vs 日央行 YCC；Expert A (<code>v1</code>) + AKF 锁定 19 个月主升浪。</td>
+            </tr>
+            <tr>
+              <td><strong>2</strong></td>
+              <td><strong><code>EURUSD</code></strong> 做多</td>
+              <td><code>2017-05-19</code> → <code>2018-02-06</code><br><em>(<code>187d</code>)</em></td>
+              <td><code>1.1103 → 1.2377</code><br>(<code>+11.47%</code>)</td>
+              <td><code>+2.13x / +3.82x</code></td>
+              <td><strong><code>+26.50%</code></strong> / <strong><code>+44.18%</code></strong></td>
+              <td>欧元区同步复苏 &amp; OECD CLI/BCI 扩张。</td>
+            </tr>
+            <tr>
+              <td><strong>3</strong></td>
+              <td><strong><code>AUDUSD</code></strong> 做空</td>
+              <td><code>2018-02-20</code> → <code>2018-12-20</code><br><em>(<code>218d</code>)</em></td>
+              <td><code>0.7914 → 0.7109</code><br>(<code>-10.17%</code>)</td>
+              <td><code>-1.92x / -3.08x</code></td>
+              <td><strong><code>+23.84%</code></strong> / <strong><code>+37.37%</code></strong></td>
+              <td>中美贸易摩擦升级 &amp; AUD-USD 2Y 利差转负。</td>
+            </tr>
+            <tr>
+              <td><strong>4</strong></td>
+              <td><strong><code>EURUSD</code></strong> 做空</td>
+              <td><code>2021-09-27</code> → <code>2022-04-07</code><br><em>(<code>139d</code>)</em></td>
+              <td><code>1.1720 → 1.0878</code><br>(<code>-7.18%</code>)</td>
+              <td><code>-2.46x / -3.80x</code></td>
+              <td><strong><code>+19.82%</code></strong> / <strong><code>+28.64%</code></strong></td>
+              <td>美联储鹰派转向 &amp; 欧洲能源冲击。</td>
+            </tr>
+            <tr>
+              <td><strong>5</strong></td>
+              <td><strong><code>USDJPY</code></strong> 做多</td>
+              <td><code>2018-03-07</code> → <code>2018-11-15</code><br><em>(<code>182d</code>)</em></td>
+              <td><code>106.13 → 113.63</code><br>(<code>+7.07%</code>)</td>
+              <td><code>+2.73x / +4.43x</code></td>
+              <td><strong><code>+19.53%</code></strong> / <strong><code>+28.95%</code></strong></td>
+              <td>2018 美日利差扩张 + 正隔夜息差。</td>
+            </tr>
+            <tr>
+              <td><strong>6</strong></td>
+              <td><strong><code>USDCAD</code></strong> 做多</td>
+              <td><code>2024-09-02</code> → <code>2024-11-15</code><br><em>(<code>55d</code>)</em></td>
+              <td><code>1.3494 → 1.4089</code><br>(<code>+4.41%</code>)</td>
+              <td><code>+2.53x / +4.21x</code></td>
+              <td><strong><code>+8.63%</code></strong> / <strong><code>+14.38%</code></strong></td>
+              <td>Expert B (<code>v2</code> <code>d_carry_2y_5d</code> + <code>usd_factor_20d_pair</code>) 捕捉加拿大央行快速降息周期。</td>
+            </tr>
+            <tr>
+              <td><strong>7</strong></td>
+              <td><strong><code>EURUSD</code></strong> 做空</td>
+              <td><code>2024-11-04</code> → <code>2025-02-11</code><br><em>(<code>71d</code>)</em></td>
+              <td><code>1.0834 → 1.0361</code><br>(<code>-4.36%</code>)</td>
+              <td><code>-2.10x / -3.56x</code></td>
+              <td><strong><code>+8.28%</code></strong> / <strong><code>+13.80%</code></strong></td>
+              <td>赶在 2025 年春季德国财政刺激反转前于 <code>1.0361</code> 止盈平仓。</td>
+            </tr>
+            <tr>
+              <td><strong>8</strong></td>
+              <td><strong><code>USDCAD</code></strong> 做多</td>
+              <td><code>2026-04-15</code> → <code>2026-07-06</code><br><em>(<code>59d</code>)</em></td>
+              <td><code>1.3767 → 1.4205</code><br>(<code>+3.18%</code>)</td>
+              <td><code>+2.54x / +4.12x</code></td>
+              <td><strong><code>+13.37%</code></strong> / <strong><code>+22.28%</code></strong></td>
+              <td>2026 OOS 北美利差与 CFTC 持仓脉冲。</td>
+            </tr>
+            <tr style="background:#F6EFDF;">
+              <td><strong>9</strong></td>
+              <td><strong>风控实证</strong><br><code>USDJPY</code> 多→清仓</td>
+              <td><code>2024-07-03</code> → <code>2024-07-31</code><br><em>(<code>21d</code>)</em></td>
+              <td><code>161.45 → 149.98</code><br>(清仓至 <code>0x</code>，逆向 <code>-7.10%</code>)</td>
+              <td><code>15x</code> 均仓压缩至 <code>+1.08x</code></td>
+              <td>损失锁定 <strong><code>-7.58%</code></strong></td>
+              <td>赶在 8 月 5 日下行至 <code>141.7</code> 前平仓，随后于 <code>2024-09-18</code> 在 <code>142.41 → 151.63</code> 重新接回多单（<code>+5.72%</code>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>参数全景归属矩阵（Parameter Attribution Matrix）<span class="callout-badge">Zero-Leakage Config</span></h2>
+      <p class="desc">涵盖上游引擎（Kalman / GARCH）、Layer 4.1 策略（<code>StrategyConfig</code>）与 Layer 4.2 网关（<code>GatewayConfig</code>）的全部核心超参数、作用域及调参方向。</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:16%">参数名</th>
+              <th style="width:16%">所属模块</th>
+              <th style="width:12%">当前取值</th>
+              <th style="width:13%">周期 / 作用域</th>
+              <th style="width:22%">行为角色 (Behavioral Role)</th>
+              <th style="width:21%">调参影响 (Tuning Effect)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>r_base</code> / <code>q_scale</code> / <code>entropy_gamma</code></td>
+              <td>Stage 5 AKF<br>(<code>kalman.py</code>)</td>
+              <td><code>1.5</code> / <code>0.15</code> / <code>2.5</code></td>
+              <td>全周期 $h$</td>
+              <td>因果中心化 Softmax 熵调制观测噪声 $R_t$ 与基础过程噪声比例</td>
+              <td>增大 <code>entropy_gamma</code> 更强烈抑制高熵噪点，降低换手</td>
+            </tr>
+            <tr>
+              <td><code>nis_alpha</code> / <code>q_max_mult</code> / <code>fold_boundary_boost</code></td>
+              <td>Stage 5 AKF<br>(<code>kalman.py</code>)</td>
+              <td><code>0.25</code> / <code>15.0</code> / <code>1.0</code></td>
+              <td>新息自适应 $Q_t$</td>
+              <td>基于 EWMA 归一化新息平方（NIS）自动放大 $Q_t$；上游 <code>dual_expert_v1_v2_50_50</code> → AKF：<code>t+3</code> IC <code>0.0338→0.0313</code>，<code>t+10</code> IC <code>0.0449→0.0589</code>（<code>mean_nis=0.931</code>），<code>t+60</code> IC <code>0.1688→0.1806</code></td>
+              <td><code>q_max_mult</code> 越大拐点追踪越快；<code>q_adapt=32.4%</code>，方向翻转降低 <code>65.7%</code></td>
+            </tr>
+            <tr>
+              <td><code>model</code> / <code>corr_halflife</code> / <code>corr_shrinkage</code></td>
+              <td>Stage 6 GARCH<br>(<code>garch.py</code>)</td>
+              <td><code>garch_t</code> / <code>60d</code> / <code>0.05</code></td>
+              <td>美元结算二阶矩</td>
+              <td>5 参数对称 <code>GARCH(1,1)-t</code>（100% 收敛、最低 BIC=<code>5184.75</code>）+ 因果 60d EWMA 相关矩阵 $\mathbf{R}_t$</td>
+              <td>99% VaR 实测突破率 <code>1.017%</code>（Kupiec $p=0.8001$）；准确区分美元单边暴露与交叉对冲</td>
+            </tr>
+            <tr>
+              <td><code>fast_horizon</code> / <code>anchor_horizon</code> / <code>fast_weight</code></td>
+              <td>Layer 4.1<br>(<code>strategy.py</code>)</td>
+              <td><code>3</code> / <code>10</code> / <code>0.35</code></td>
+              <td>双周期敏捷混合</td>
+              <td>将滞后 <code>t+3</code> 与 <code>t+10</code> Kalman SNR 按 <code>0.35 / 0.65</code> 加权融合，兼顾拐点敏锐度与底座稳定性</td>
+              <td>增大 <code>fast_weight</code> 加快反转响应，但可能略微增加短线换手</td>
+            </tr>
+            <tr>
+              <td><code>snr_deadband</code> / <code>snr_scale</code></td>
+              <td>Layer 4.1<br>(<code>strategy.py</code>)</td>
+              <td><code>1.0</code> / <code>3.5</code></td>
+              <td>连续信念映射</td>
+              <td>$1\sigma$ 软死区过滤微弱噪声，再经 $\tanh(\cdot / 3.5)$ 压缩为连续平滑信念 <code>u_sig</code></td>
+              <td>提高 <code>snr_deadband</code> 过滤弱信号；减小 <code>snr_scale</code> 更快打满信念</td>
+            </tr>
+            <tr>
+              <td><code>carry_tilt</code></td>
+              <td>Layer 4.1<br>(<code>strategy.py</code>)</td>
+              <td><code>0.10</code></td>
+              <td>隔夜息差倾斜</td>
+              <td>仅在 <code>u_sig != 0</code> 时按 <code>0.10 · clip(C_{t-1}/4.0, -1, 1)</code> 同向微调，绝不翻转信号方向</td>
+              <td>增大可强化高息货币配置，但受限于不翻向约束以保持趋势纯度</td>
+            </tr>
+            <tr>
+              <td><code>align_halflife</code> / <code>align_grace</code> / <code>align_slope</code></td>
+              <td>Layer 4.1<br>(<code>strategy.py</code>)</td>
+              <td><code>15d</code> / <code>0.05</code> / <code>0.25</code></td>
+              <td>一致性衰减 <code>κ</code></td>
+              <td>用滞后 <code>z_garch_t</code> 计算 15d 半衰期趋势 $\bar{z}_{i,t-1}$，背离时平滑压低 <code>κ → 0</code>（美元现金）</td>
+              <td>实测 <code>damping_active=26.61%</code>，<code>mean_kappa=0.8973</code>；信号翻向后 <code>κ</code> 自动恢复 <code>1.0</code></td>
+            </tr>
+            <tr>
+              <td><code>target_pair_vol_ann</code> / <code>max_pair_weight</code></td>
+              <td>Layer 4.1<br>(<code>strategy.py</code>)</td>
+              <td><code>0.018</code> / <code>0.45</code></td>
+              <td>美元波动率配平</td>
+              <td>除以滞后 <code>sigma_1d_garch_t</code>，映射至年化 <code>1.8%</code> 目标美元波动率，单币对硬上限 <code>±0.45</code></td>
+              <td>高波期自动缩减名义权重，低波期稳步放大，保持各币对风险贡献均衡</td>
+            </tr>
+            <tr>
+              <td><code>rebalance_band</code></td>
+              <td>Layer 4.1<br>(<code>strategy.py</code>)</td>
+              <td><code>0.03</code></td>
+              <td>因果调仓缓冲区</td>
+              <td>目标权重变化低于 <code>±0.03</code> 时维持原仓位；回撤或信号归零（<code>&lt; 1e-4</code>）时无条件立即平仓</td>
+              <td>实测 <code>active_exposure=53.96%</code>，<code>avg_1x_gross=0.222</code>，<code>annual_1x_turnover=3.69</code>，<code>mean_holding_days=30.4</code></td>
+            </tr>
+            <tr>
+              <td><code>d_max</code> / <code>stress_cap</code></td>
+              <td>Layer 4.2<br>(<code>risk_gateway.py</code>)</td>
+              <td><code>0.08 / 0.10</code><br><code>0.50x</code></td>
+              <td>事前美元 VaR 上限</td>
+              <td>对 <code>pos_prop = L_max · pos_1x</code> 执行单一对称 99% VaR 上限；滞后 <code>ads_regime == "stress"</code> 封顶 <code>0.50x</code></td>
+              <td><code>d_max</code> 是控制组合事前尾部风险与杠杆暴露的核心阀门</td>
+            </tr>
+            <tr>
+              <td><code>dd_window</code> / <code>dd_soft_mult</code> / <code>dd_hard_mult</code> / <code>dd_floor</code></td>
+              <td>Layer 4.2<br>(<code>risk_gateway.py</code>)</td>
+              <td><code>60d</code> / <code>2.0</code> / <code>4.0</code> / <code>0.35</code></td>
+              <td>事后回撤限速器</td>
+              <td>在批准净值 60 日滚动回撤 <code>2·D_max</code> 至 <code>4·D_max</code> 间线性压降至 <code>0.35</code>，防范低波阴跌</td>
+              <td>调低 <code>dd_soft_mult</code> 或 <code>dd_floor</code> 可更早介入低波回撤保护</td>
+            </tr>
+            <tr>
+              <td><code>release_alpha</code></td>
+              <td>Layer 4.2<br>(<code>risk_gateway.py</code>)</td>
+              <td><code>0.33</code></td>
+              <td>快刹慢放恢复</td>
+              <td>下行瞬时降仓（$g^{\text{raw}}_t &lt; G_{t-1}$），上行每日仅以 <code>33%</code> 速率平滑恢复</td>
+              <td>调小（如 <code>0.20</code>）延长风险解除后的观察期；调大（如 <code>0.50</code>）加速回补仓位</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: CORE FORMULAS ==================== -->
+  <section id="p-formulas" class="page">
+    <div class="formula-list">
+      <div class="formula-card" style="--fc:#21634B;">
+        <h3>1. Stage 5：新息自适应因果 Kalman 滤波（<code>kalman.py</code>）</h3>
+        <p>在各折 Walk-Forward 预测序列上以 AR(1) 转移系数 $\phi_h = \exp(-1 / \max(h, 2))$ 递归去噪，解耦 $Q_t$ 与 $R_t$，由 Softmax 香农熵调制 $R_t$、由平滑新息平方（NIS）自适应放大过程噪声 $Q_t$。</p>
+        <div class="math-box">
+          $$H_t = -\frac{1}{\ln 3}\sum_{c \in \{\downarrow, 0, \uparrow\}} p_{c,t}\ln p_{c,t} \in [0, 1], \quad R_t = r_{\text{base}}\,\hat{\sigma}^2_{t-1,\text{ewm}}\exp(\gamma H_t)$$
+          $$v_t = z_t - \phi_h x_{t-1}, \quad \epsilon^{\text{base}}_t = \frac{v_t^2}{P^{\text{base}}_{t|t-1} + R_t}, \quad \bar{\epsilon}_t = (1-\alpha_{\text{nis}})\bar{\epsilon}_{t-1} + \alpha_{\text{nis}}\min(\epsilon^{\text{base}}_t, 4\lambda_{\max})$$
+          $$\lambda_t = \text{clip}\!\left(\frac{\bar{\epsilon}_t}{\tau_{\text{nis}}}, 1, \lambda_{\max}\right), \quad Q_t = Q^{\text{base}}_t \cdot \lambda_t, \quad K_t = \frac{P_{t|t-1}}{P_{t|t-1} + R_t}$$
+          $$x_t = \phi_h x_{t-1} + K_t v_t, \quad \text{SNR}_t = \frac{x_t}{\sqrt{P_t}}, \quad \text{NIS}_t = \frac{v_t^2}{P_{t|t-1} + R_t}$$
+        </div>
+        <p style="margin-bottom:0;font-size:12.8px;">其中 $r_{\text{base}}=1.5$，$q_{\text{scale}}=0.15$，$\gamma=2.5$，$\alpha_{\text{nis}}=0.25$，$\lambda_{\max}=15.0$，$\beta_{\text{fold}}=1.0$。上游 Stage 4 <code>dual_expert_v1_v2_50_50</code> → AKF 实测：<code>t+3</code> IC <code>0.0338 → 0.0313</code>，<code>t+10</code> IC <code>0.0449 → 0.0589</code>（<code>mean_nis=0.931</code>，<code>q_adapt=32.4%</code>，方向翻转降低 <code>65.7%</code>），<code>t+60</code> IC <code>0.1688 → 0.1806</code>。</p>
+      </div>
+
+      <div class="formula-card" style="--fc:#21634B;">
+        <h3>2. Stage 6：美元基准 <code>GARCH(1,1)-t</code> 与带符号组合 VaR（<code>garch.py</code>）</h3>
+        <p>以美元（USD）作为唯一价值与结算基准，采用简约对称厚尾 <code>GARCH(1,1)-t</code>（5 参数，100% 收敛、最低 BIC=<code>5184.75</code>）建模条件波动率与 99% VaR，并由因果 60d EWMA 相关矩阵 $\mathbf{R}_t$ 合成带符号美元组合风险。</p>
+        <div class="math-box">
+          $$\sigma_t^2 = \omega + \alpha\varepsilon_{t-1}^2 + \beta\sigma_{t-1}^2, \quad \varepsilon_t = r_t - \mu \sim \text{Student-}t(\nu)$$
+          $$\text{VaR}_{99\%,i,t+1|t} = \left|t_{0.01}(\hat{\nu}_i)\sqrt{\frac{\hat{\nu}_i - 2}{\hat{\nu}_i}}\right|\frac{\hat{\sigma}_{i,t+1|t}}{100}, \quad z_{i,t} = \frac{r_{i,t} - \hat{\mu}_i}{\hat{\sigma}_{i,t|t-1}}$$
+          $$\mathbf{v}_t = \mathbf{w}_t \odot \text{VaR}_{99\%,t|t-1}, \quad \text{Port\_VaR}_{99\%,t|t-1} = \sqrt{\max(\mathbf{v}_t^\top \mathbf{R}_{t|t-1}\mathbf{v}_t,\; 0)}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="--fc:#2F4A60;">
+        <h3>3. Layer 4.1：双周期敏捷混合（<code>t+3 + t+10</code>）与一致性衰减（$\kappa$）</h3>
+        <p>融合滞后 <code>t+3</code> 与 <code>t+10</code> AKF SNR，经 $1\sigma$ 软死区与 $\tanh$ 映射并叠加同向线性息差倾斜；随后利用滞后 <code>z_garch_t</code> 计算 15 日半衰期市场趋势，在预测与现实背离时将信念平滑衰减至 <code>0</code>。</p>
+        <div class="math-box">
+          $$\text{snr}_{\text{blend},t} = 0.35\,\text{SNR}^{(3)}_{t-1} + 0.65\,\text{SNR}^{(10)}_{t-1}, \quad u_{\text{sig}} = \text{sgn}(\text{snr}_{\text{blend}})\tanh\!\left(\frac{\max(|\text{snr}_{\text{blend}}| - 1.0,\; 0)}{3.5}\right)$$
+          $$u_{\text{raw}} = \mathbb{I}(u_{\text{sig}} \neq 0)\,\text{clip}\!\left(u_{\text{sig}} + 0.10\,\text{clip}\!\left(\frac{C_{t-1}}{4.0}, -1, 1\right), -1, 1\right), \quad u = u_{\text{raw}}\,\mathbb{I}(\text{sgn}(u_{\text{raw}}) = \text{sgn}(u_{\text{sig}}))$$
+          $$\bar{z}_{i,t-1} = \text{EWM}_{\text{hl}=15}\big(\text{clip}(z^{\text{garch}}_{i,t-1}, -5, 5)\big), \quad d = \text{sgn}(u)\bar{z}_{i,t-1}, \quad \kappa = \text{clip}\!\left(1 + \frac{\min(d + 0.05,\; 0)}{0.25},\; 0,\; 1\right), \quad u_{\text{damped}} = \kappa u$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="--fc:#2F4A60;">
+        <h3>4. Layer 4.1：美元波动率配平与因果调仓缓冲区（<code>strategy.py</code>）</h3>
+        <p>将衰减后信念除以滞后条件波动率 <code>sigma_1d_garch_t</code>，统一映射至年化 <code>1.8%</code> 目标美元波动率并截断至 <code>±0.45</code>；最后通过 <code>rebalance_band=0.03</code> 缓冲区抑制微小调仓换手（回撤或归零时无条件立即平仓）。</p>
+        <div class="math-box">
+          $$\sigma_{\text{target,1d}} = \frac{0.018}{\sqrt{252}}, \quad w_{\text{raw},i,t} = \text{clip}\!\left(u_{\text{damped},i,t} \cdot \frac{\sigma_{\text{target,1d}}}{\max(\sigma^{\text{garch}}_{i,t-1},\; 10^{-4})},\; -0.45,\; +0.45\right)$$
+          $$\text{rebal}_{i,t} = \big(|w_{\text{raw},i,t}| &lt; 10^{-4}\big) \;\vee\; \big(|w_{\text{raw},i,t} - \text{pos}_{1\text{x},i,t-1}| \ge 0.03\big)$$
+          $$\text{pos}_{1\text{x},i,t} = \begin{cases} w_{\text{raw},i,t}, &amp; \text{rebal}_{i,t} \\ \text{pos}_{1\text{x},i,t-1}, &amp; \text{otherwise} \end{cases}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="--fc:#8A6A2E;">
+        <h3>5. Layer 4.2：事前带符号美元 99% VaR、事后 60d 回撤限速与快刹慢放</h3>
+        <p>直接对建议杠杆头寸 <code>pos_prop = L_max · pos_1x</code> 计算带符号美元组合 99% VaR 并施加单一对称上限；串联滞后宏观 Stress 上限与批准净值 60 日滚动回撤限速器，最后以 <code>release_alpha=0.33</code> 快刹慢放输出 $G_t$。</p>
+        <div class="math-box">
+          $$\text{pos}_{\text{prop},t} = L_{\max}\cdot \text{pos}_{1\text{x},t}, \quad g^{\text{var}}_t = \min\!\left(1,\; \frac{D_{\max}}{\max(\text{Port\_VaR}_{99}(\text{pos}_{\text{prop},t}),\; 10^{-8})}\right) \xrightarrow{\text{stress}_{t-1}} \min(g^{\text{var}}_t, 0.50)$$
+          $$\text{DD}^{(60)}_t = 1 - \frac{E^{\text{gw}}_{t-1}}{\max_{\tau \in [t-60,\, t-1]} E^{\text{gw}}_\tau}, \quad g^{\text{dd}}_t = \text{clip}\!\left(1 - (1 - 0.35)\frac{\text{DD}^{(60)}_t - 2 D_{\max}}{2 D_{\max}},\; 0.35,\; 1\right)$$
+          $$g^{\text{raw}}_t = \min(g^{\text{var}}_t,\; g^{\text{dd}}_t), \quad G_t = \begin{cases} g^{\text{raw}}_t, &amp; g^{\text{raw}}_t &lt; G_{t-1} \quad (\text{快刹}) \\ 0.33\, g^{\text{raw}}_t + 0.67\, G_{t-1}, &amp; g^{\text{raw}}_t \ge G_{t-1} \quad (\text{慢放}) \end{cases}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="--fc:#17251F;">
+        <h3>6. Layer 4.3：交易执行与真实净值结算（<code>settle_portfolio_pnl</code>）</h3>
+        <p>将安全网关输出的 $G_t$ 乘以建议名义杠杆，按真实日历间隔 $\Delta t \in [1, 5]$ 天扣除融资费与单边调仓点差，精确复利计算账户净值 $E_t$。</p>
+        <div class="math-box">
+          $$\text{pos}_{\text{exec},t} = L_{\max}\cdot G_t \cdot \text{pos}_{1\text{x},t}, \quad \text{TO}_t = \sum_i |\text{pos}_{\text{exec},i,t} - \text{pos}_{\text{exec},i,t-1}|$$
+          $$\text{net}_t = \sum_i \text{pos}_{\text{exec},i,t} R_{i,t} + \sum_i \text{pos}_{\text{exec},i,t}\frac{C_{i,t-1}}{36500}\Delta t - \left(\sum_i |\text{pos}_{\text{exec},i,t}|\right)\frac{0.30}{36500}\Delta t - \text{TO}_t \cdot 10^{-4}$$
+          $$E_t = E_0 \prod_{\tau=1}^{t} \max(1 + \text{net}_\tau,\; 0), \quad E_0 = \$10{,}000$$
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: HISTORICAL ANOMALIES & TUNING GUIDE ==================== -->
+  <section id="p-anomalies" class="page">
+    <div class="section-card">
+      <h2>三大结构性改进复盘与实盘点位图解<span class="callout-badge red">Empirical Post-Mortem · Click Charts to Zoom</span></h2>
+      <p class="desc">重构后的美元基准 Layer 4 架构针对回测中暴露的三类结构性瓶颈逐一进行了定量化修复。以下结合 <code>fx_models/alpha/step7_trading_strategy.ipynb</code> 实测生成的 <strong>即期汇率点位 × 仓位权重 × 安全网关乘数</strong> 对照图，说明三项核心改进的机理与效果（点击任意图表可放大）：</p>
+
+      <div class="case-stack">
+        <!-- CASE 1 -->
+        <div class="case-card" style="--fc:#21634B;">
+          <h3>结构改进一：连续软死区与双周期敏捷混合（2023Q4–2024H1 趋势期）<span class="pill-ref">Soft Deadband + Vol Parity</span></h3>
+          <ul>
+            <li><strong>早期局限</strong>：早期采用 <code>252d</code> 滚动分位数门槛时，2023Q2–Q3 剧烈波动留下的极端 SNR 尖峰长期驻留在记忆窗口中，导致 2023Q4–2024H1 温和趋势期长期处于零仓位休眠。</li>
+            <li><strong>架构改进</strong>：取消长窗分位数映射，改用绝对 <code>snr_deadband=1.0</code>（$1\sigma$）+ $\tanh(\cdot / 3.5)$ 连续信念函数，并融合 <code>t+3</code>（<code>fast_weight=0.35</code>）与 <code>t+10</code> AKF 信号，最后通过滞后 <code>sigma_1d_garch_t</code> 映射至年化 <code>1.8%</code> 目标美元波动率（<code>rebalance_band=0.03</code>）。</li>
+            <li><strong>实测效果</strong>：在低波趋势期能够平滑建仓并随波动率自适应调整名义头寸，同时保持 <code>active_exposure=53.96%</code>、<code>avg_1x_gross=0.222</code>、<code>annual_1x_turnover=3.69</code> 与 <code>mean_holding_days=30.4</code> 天的低换手水平。</li>
+          </ul>
+          <div class="chart-pair">
+            <figure class="chart-figure">
+              <img src="assets/step7_ep1_eurusd.png" alt="Episode 1 EURUSD Spot vs Single t10 and Full System Weight">
+              <figcaption><span><strong>图 1A</strong>：<code>EURUSD</code> 2023-06 至 2024-06 即期收盘价 vs. 1x 仓位权重</span><span>点击放大</span></figcaption>
+            </figure>
+            <figure class="chart-figure">
+              <img src="assets/step7_ep1_usdjpy.png" alt="Episode 1 USDJPY Spot vs Single t10 and Full System Weight">
+              <figcaption><span><strong>图 1B</strong>：<code>USDJPY</code> 2023-06 至 2024-06 即期收盘价 vs. 1x 仓位权重</span><span>点击放大</span></figcaption>
+            </figure>
+          </div>
+          <div class="point-notes">
+            <strong class="pt-title">点位图解与关键节点拆解：</strong>
+            • <strong>EURUSD（图 1A）</strong>：<code>2023-07</code> 冲高见顶后下挫至 <code>2023-10</code> 低点，连续 $\tanh$ 信念与美元波动率配平在信号明确时给出平稳仓位，并在 <code>2023-11..2024-06</code> 宽幅震荡区间内通过 <code>1.0σ</code> 软死区与 <code>0.03</code> 缓冲区抑制无效往返换手。<br>
+            • <strong>USDJPY（图 1B）</strong>：在 <code>2023-07..2024-06</code> 趋势演进中，双周期敏捷混合（<code>t+3 + t+10</code>）与同向 <code>carry_tilt=0.10</code> 协同作用，仅在信号与波动率匹配时入场，避免无方向区间内的频繁开平仓磨损。
+          </div>
+        </div>
+
+        <!-- CASE 2 -->
+        <div class="case-card" style="--fc:#8A6A2E;">
+          <h3>结构改进二：预测-现实一致性衰减（<code>κ</code>）与 60 日回撤限速协同（2023Q3 &amp; 2025H1）<span class="pill-ref">Alignment Damping + 60d DD</span></h3>
+          <ul>
+            <li><strong>早期局限</strong>：2023Q3（约 65 个交易日）与 2025H1（约 110 个交易日）均表现为低波动率下的持续单边阴跌，单日跌幅温和导致事前 VaR 未触及上限，纯 <code>t+10</code> 信号滞后使仓位持续暴露于反转走势。</li>
+            <li><strong>架构改进</strong>：在 Layer 4.1 引入连续预测-现实一致性衰减 <code>κ</code>：以滞后 <code>z_garch_t</code> 的 <code>15d</code> 半衰期趋势 $\bar{z}_{i,t-1}$ 衡量实际美元价格走势，当 $d = \text{sign}(u)\bar{z} &lt; -0.05$ 时按斜率 <code>0.25</code> 将 <code>κ</code> 平滑压低至 <code>0</code>（退回美元现金）；一旦敏捷信号 <code>t+3 + t+10</code> 翻向新趋势，<code>κ</code> 自动恢复 <code>1.0</code> 进入对手货币多头（<code>damping_active=26.61%, mean_kappa=0.8973</code>）。</li>
+            <li><strong>事后兜底</strong>：在 Layer 4.2 串联 60 日批准净值滚动回撤限速器（<code>dd_soft = 2.0 * D_max</code> 至 <code>dd_hard = 4.0 * D_max</code> 间线性压降至 <code>0.35</code>），从组合净值端约束低波阴跌磨损。</li>
+          </ul>
+          <div class="chart-pair">
+            <figure class="chart-figure">
+              <img src="assets/step7_ep2_eurusd.png" alt="Episode 2 EURUSD Spot vs Single t10 and Full System Weight">
+              <figcaption><span><strong>图 2A</strong>：<code>EURUSD</code> 2024-10 至 2025-08 反转点位 vs. 仓位响应</span><span>点击放大</span></figcaption>
+            </figure>
+            <figure class="chart-figure">
+              <img src="assets/step7_ep2_usdjpy.png" alt="Episode 2 USDJPY Spot vs Single t10 and Full System Weight">
+              <figcaption><span><strong>图 2B</strong>：<code>USDJPY</code> 2024-10 至 2025-08 反转点位 vs. 仓位响应</span><span>点击放大</span></figcaption>
+            </figure>
+          </div>
+          <div class="point-notes">
+            <strong class="pt-title">点位图解与关键节点拆解：</strong>
+            • <strong>EURUSD（图 2A）</strong>：<code>2024-10</code> 至 <code>2025-01</code> 顺势空头维持稳定敞口；<code>2025-03..07</code> 汇价快速反转上行时，一致性衰减 <code>κ</code> 率先将逆势空头平滑退出至美元现金，随后在 <code>t+3</code> 信号翻多后以 <code>κ=1.0</code> 无缝切换为多头。<br>
+            • <strong>USDJPY（图 2B）</strong>：<code>2025-01</code> 见顶回落阶段，<code>15d</code> 半衰期 $\bar{z}_{i,t-1}$ 及时捕捉趋势背离并收缩头寸，结合 <code>rebalance_band=0.03</code> 在归零时无条件立即平仓，有效规避反转初期的锯齿回撤。
+          </div>
+        </div>
+
+        <!-- CASE 3 -->
+        <div class="case-card" style="--fc:#8A6A2E;">
+          <h3>结构改进三：统一美元基准组合 VaR 与对称安全网关（<code>15x @ 8%</code> &amp; <code>25x @ 10%</code>）<span class="pill-ref">Signed USD VaR + Gateway</span></h3>
+          <ul>
+            <li><strong>架构简化与统一</strong>：Layer 4.2 不再依赖复杂的多重分支豁免，而是直接对建议名义仓位 <code>pos_prop = L_max · pos_1x</code> 调用 <code>compute_usd_portfolio_var</code>（基于 60d EWMA 相关矩阵 $\mathbf{R}_t$ 与 <code>net_usd_exposure</code>），施加单一对称 99% VaR 上限 $g^{\text{var}}_t = \min(1, D_{\max} / \text{Port\_VaR}_{99})$ 与滞后 <code>ads_regime == "stress"</code> <code>0.50x</code> 封顶。</li>
+            <li><strong>防线协同</strong>：将事前 VaR 限速 $g^{\text{var}}_t$ 与事后 60 日净值回撤限速 $g^{\text{dd}}_t$ 取最小值，再经 <code>release_alpha=0.33</code> 快刹慢放滤波输出 $G_t$（<code>15x @ 8%</code> 网关触发率 <code>10.7%</code>，含 <code>var_throttle 2.9%</code> 与 <code>dd_throttle 3.4%</code>；<code>25x @ 10%</code> 网关触发率 <code>22.2%</code>，含 <code>var_throttle 11.0%</code> 与 <code>dd_throttle 5.0%</code>）。</li>
+            <li><strong>消融实证</strong>：在 <code>25x | D_max=10.0%</code> 进取档下，<code>4_Full_System</code> 实现 <code>+1939.86%</code> 累计收益（期末净值 <code>$203,985.62</code>，CAGR <code>30.81%</code>，Sharpe <code>0.976</code>，Calmar <code>0.761</code>），并将全样本 MDD 从 <code>1_Single_t10_AKF</code> 的 <code>-55.67%</code> 压低至 <code>-40.48%</code>，2024–25 区间 MDD 从 <code>-43.18%</code> 压低至 <code>-33.60%</code>，2020 MDD 从 <code>-23.75%</code> 压低至 <code>-6.97%</code>。</li>
+          </ul>
+          <div class="chart-pair">
+            <figure class="chart-figure">
+              <img src="assets/step7_gw_25x.png" alt="Safety Gateway Multiplier G_t at 25x">
+              <figcaption><span><strong>图 3A</strong>：<code>L_max = 25x</code> 安全网关乘数 $G_t$ 全样本轨迹</span><span>点击放大</span></figcaption>
+            </figure>
+            <figure class="chart-figure">
+              <img src="assets/step7_ret_25x_10.png" alt="Aggressive Tier 25x 10% Compounded Return Comparison">
+              <figcaption><span><strong>图 3B</strong>：进取档 <code>25x | D_max = 10.0%</code> 四条曲线累计收益率（%）消融对照</span><span>点击放大</span></figcaption>
+            </figure>
+          </div>
+          <div class="point-notes">
+            <strong class="pt-title">点位图解与关键节点拆解：</strong>
+            • <strong>网关乘数 $G_t$（图 3A）</strong>：在低波顺风期维持 <code>1.0</code> 满额放行；在 <code>2020-03</code> 流动性冲击、<code>2022</code> 激进加息与 <code>2024–25</code> 高波回撤期通过事前 VaR 与事后 60d 回撤限速迅速降仓，并以每日 <code>33%</code> 速率平滑恢复。<br>
+            • <strong>累计收益对比（图 3B）</strong>：<code>2_Agile_Blend_NoDamp</code> 虽录得最高未风控收益（<code>+2177.81%</code>），但承担了 <code>-49.41%</code> 全样本回撤与 <code>-20.77%</code> 2020 回撤；<code>4_Full_System</code> 通过一致性衰减与对称安全网关将 2020 MDD 压降至 <code>-6.97%</code>、全样本 MDD 压降至 <code>-40.48%</code>，同时取得 <code>0.976</code> Sharpe、<code>0.761</code> Calmar 与 <code>$203,985.62</code> 期末净值（10/11 个自然年正收益）。
+          </div>
+        </div>
+
+        <!-- CARD 4: TUNING PLAYBOOK -->
+        <div class="case-card" style="--fc:#2F4A60;">
+          <h3>实操调参指南（Practical Tuning Playbook）<span class="pill-ref">Tuning Guide</span></h3>
+          <div class="tuning-grid">
+            <div class="tuning-box">
+              <b>1. 压低危机回撤（<code>d_max</code> / <code>dd_floor</code> / <code>release_alpha</code>）</b>
+              优先下调 <code>GatewayConfig.d_max</code>（<code>10% → 8%</code>）或调低 <code>dd_soft_mult</code> / <code>dd_floor</code>（<code>0.35 → 0.25</code>）与 <code>release_alpha</code>（<code>0.33 → 0.25</code>），可直接收紧事前尾部预算与事后 60 日净值回撤保护。
+            </div>
+            <div class="tuning-box">
+              <b>2. 控制换手与波动率预算（<code>target_pair_vol_ann</code> / <code>rebalance_band</code>）</b>
+              若需调整整体名义杠杆或交易成本，可微调 <code>StrategyConfig.target_pair_vol_ann</code>（当前 <code>0.018</code>）或增大 <code>rebalance_band</code>（<code>0.03 → 0.05</code>），在不破坏平滑信念结构的前提下压低换手。
+            </div>
+            <div class="tuning-box">
+              <b>3. 一致性衰减灵敏度（<code>align_halflife</code> / <code>align_slope</code>）</b>
+              缩短 <code>align_halflife</code>（<code>15 → 10</code>）或减小 <code>align_slope</code>（<code>0.25 → 0.15</code>）可加快对逆向行情的退场速度，但会提高短线震荡中的平仓频率。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图表放大预览">
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+
+  <footer>
+    <span>INFO 7374 Trading System · Layer 4.1 Strategy (<code>system/strategy.py</code>) &amp; Layer 4.2 Safety Gateway (<code>gateway/risk_gateway.py</code>)</span>
+    <span>Source: <code>Design&amp;Dev-plan/SystemDesigns/trading_strategy_and_gateway.html</code></span>
+  </footer>
+
+<nav class="pf-pager" aria-label="章节翻页"><a class="pf-pager-card prev" href="/zh/fx-quant-trading-details/state_and_risk_evolution/"><span class="pf-pager-kicker">← 上一章 (4/5)</span><span class="pf-pager-title">自适应卡尔曼与 GARCH 风控</span></a><a class="pf-pager-card center" href="/zh/fx-quant-trading-details/system_structure/"><span class="pf-pager-kicker">回到第 1 章</span><span class="pf-pager-title">系统总览与四层契约</span></a><a class="pf-pager-card next" href="/zh/projects/fx-quant-trading/"><span class="pf-pager-kicker">完成阅读 · 返回项目页 →</span><span class="pf-pager-title">外汇量化交易系统概览</span></a></nav>
+</div>
+
+<script>
+"use strict";
+
+/* ============ 1. TAB NAVIGATION ============ */
+const tabs = document.querySelectorAll("nav.tabs a");
+const pages = {
+  tree: document.getElementById("p-tree"),
+  evolution: document.getElementById("p-evolution"),
+  baseline: document.getElementById("p-baseline"),
+  formulas: document.getElementById("p-formulas"),
+  anomalies: document.getElementById("p-anomalies")
+};
+
+function setTab(name) {
+  if (!pages[name]) name = "tree";
+  tabs.forEach(a => a.setAttribute("aria-current", a.dataset.tab === name ? "page" : "false"));
+  Object.entries(pages).forEach(([k, el]) => el.classList.toggle("active", k === name));
+  if (name !== "tree") closeDrawer();
+}
+
+tabs.forEach(link => {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    const target = link.getAttribute("data-tab");
+    setTab(target);
+    history.replaceState(null, "", "#" + target);
+  });
+});
+
+if (location.hash) {
+  const h = location.hash.slice(1);
+  if (pages[h]) setTab(h);
+}
+
+/* ============ 2. INTERACTIVE SVG DECISION TREE ============ */
+const CATS = [
+  { id: "root",   n: "Layer 0 · 基线对照", c: "#17251F" },
+  { id: "engine", n: "Layer 1 · 上游引擎", c: "#21634B" },
+  { id: "strat",  n: "Layer 4.1 · 交易策略", c: "#2F4A60" },
+  { id: "gate",   n: "Layer 4.2 · 安全网关", c: "#8A6A2E" },
+  { id: "settle", n: "Layer 4.3 · 交易结算", c: "#17251F" }
+];
+
+const svg = document.getElementById("map");
+let h = "";
+const add = s => (h += s);
+
+add(`<defs>
+  <linearGradient id="bgTree" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FAF9F5"/><stop offset="1" stop-color="#F1F4F1"/>
+  </linearGradient>
+  <linearGradient id="gRoot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F4A60"/><stop offset="1" stop-color="#17251F"/></linearGradient>
+  <linearGradient id="gEng"  x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21634B"/><stop offset="1" stop-color="#184B39"/></linearGradient>
+  <linearGradient id="gStr"  x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F4A60"/><stop offset="1" stop-color="#223647"/></linearGradient>
+  <linearGradient id="gGate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A6A2E"/><stop offset="1" stop-color="#6E5424"/></linearGradient>
+  <linearGradient id="gSet"  x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17251F"/><stop offset="1" stop-color="#23372F"/></linearGradient>
+  <filter id="sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#17251F" flood-opacity=".08"/></filter>
+  <filter id="lift" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#17251F" flood-opacity=".16"/></filter>
+  <marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#17251F"/></marker>
+  <marker id="arT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#21634B"/></marker>
+  <marker id="arBl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2F4A60"/></marker>
+  <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8A6A2E"/></marker>
+</defs>`);
+
+/* Background Frame & Layer Bands */
+add(`<rect x="16" y="14" width="1208" height="1012" rx="16" fill="url(#bgTree)" stroke="#C5D0C8" stroke-width="1.4"/>`);
+
+const BANDS = [
+  { y: 26,  ht: 112, tag: "LAYER 0",   num: "4 曲线", sub: "基线对照",   fill: "#F1F4F1" },
+  { y: 158, ht: 146, tag: "LAYER 1",   num: "上游",   sub: "Kalman × GARCH", fill: "#EDF3EE" },
+  { y: 332, ht: 230, tag: "LAYER 4.1", num: "策略",   sub: "system/strategy.py", fill: "#EBF0F4" },
+  { y: 590, ht: 234, tag: "LAYER 4.2", num: "网关",   sub: "risk_gateway.py", fill: "#F6EFDF" },
+  { y: 854, ht: 150, tag: "LAYER 4.3", num: "结算",   sub: "净值与归因", fill: "#F1F4F1" }
+];
+BANDS.forEach(b => {
+  add(`<rect x="30" y="${b.y}" width="1180" height="${b.ht}" rx="12" fill="${b.fill}" stroke="#DCE3DD" stroke-width="1.2"/>`);
+  add(`<text class="glay" x="48" y="${b.y + 34}">${b.tag}</text>`);
+  add(`<text class="gnum" x="48" y="${b.y + 60}">${b.num}</text>`);
+  add(`<text class="glab" x="48" y="${b.y + 80}">${b.sub}</text>`);
+});
+
+/* Edges */
+const EDGES = [];
+let eid = 0;
+const curve = (x1, y1, x2, y2) => {
+  const m = (y1 + y2) / 2;
+  return `M${x1} ${y1} C${x1} ${m}, ${x2} ${m}, ${x2} ${y2}`;
+};
+const edge = (a, b, d, col, w = 2.4, marker = "arB", dash = "") => {
+  const id = "e" + eid++;
+  add(`<path class="e" id="${id}" d="${d}" stroke="${col}" stroke-width="${w}" stroke-opacity=".75" ${dash ? `stroke-dasharray="${dash}"` : ""} marker-end="url(#${marker})"/>`);
+  EDGES.push([a, b, id]);
+};
+
+/* Root -> 1A, 1B */
+edge("root", "n1a", curve(550, 126, 405, 174), "#21634B", 2.6, "arT");
+edge("root", "n1b", curve(790, 126, 915, 174), "#21634B", 2.6, "arT");
+
+/* 1A -> 2A */
+edge("n1a", "n2a", curve(405, 286, 295, 354), "#2F4A60", 2.6, "arBl");
+
+/* 1B -> 2B, 2C, 3A */
+edge("n1b", "n2b", curve(820, 286, 565, 354), "#21634B", 2.2, "arT", "5 4");
+edge("n1b", "n2c", curve(915, 286, 835, 354), "#21634B", 2.4, "arT");
+edge("n1b", "n3a", "M1135 230 C1188 230, 1188 665, 460 665", "#8A6A2E", 2.2, "arR", "6 4");
+
+/* Layer 2 horizontal flow: 2A -> 2B -> 2C -> 2D */
+edge("n2a", "n2b", "M418 446 H444", "#2F4A60", 2.8, "arBl");
+edge("n2b", "n2c", "M684 446 H710", "#2F4A60", 2.8, "arBl");
+edge("n2c", "n2d", "M950 446 H976", "#2F4A60", 2.8, "arBl");
+
+/* 2D -> 3A & 4.3 */
+edge("n2d", "n3a", curve(1075, 538, 340, 610), "#2F4A60", 2.4, "arBl");
+edge("n2d", "n4",  "M1096 538 C1096 815, 975 930, 916 930", "#17251F", 2.8, "arB");
+
+/* Layer 3 horizontal flow: 3A -> 3B -> 3C -> 4.3 */
+edge("n3a", "n3b", "M452 706 H510", "#8A6A2E", 3.0, "arR");
+edge("n3b", "n3c", "M792 706 H850", "#8A6A2E", 3.0, "arR");
+edge("n3c", "n4",  curve(1000, 800, 670, 874), "#8A6A2E", 3.2, "arR");
+
+/* Helper builders */
+const chips = (list, x, y, gap = 5, ch = 20) => {
+  let s = "", cx = x;
+  list.forEach(t => {
+    const w = t.length * 7.2 + 16;
+    s += `<g class="chip"><rect x="${cx}" y="${y}" width="${w}" height="${ch}" rx="10"/><text x="${cx + w / 2}" y="${y + 13.5}" text-anchor="middle">${t}</text></g>`;
+    cx += w + gap;
+  });
+  return s;
+};
+
+const card = (id, x, y, w, ht, fill, inner) => add(`<g class="n" data-id="${id}" tabindex="0" role="button">
+  <rect class="card" x="${x}" y="${y}" width="${w}" height="${ht}" rx="11" fill="${fill}" filter="url(#sh)"/>
+  <text class="cue" x="${x + w - 14}" y="${y + 20}" text-anchor="end">详情 →</text>
+  ${inner}<rect class="ring" x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${ht + 8}" rx="14"/></g>`);
+
+/* Layer 0: Root */
+card("root", 250, 38, 840, 88, "url(#gRoot)", `
+  <text class="tagt" x="268" y="58">LAYER 0 · ABLATION ROOT · 4-WAY BASELINE DEFINITION</text>
+  <text class="ct" x="268" y="79">四路消融对照（1_Single_t10_AKF / 2_Agile_Blend_NoDamp / 3_Strategy_Only / 4_Full_System）</text>
+  <text class="cm" x="268" y="99">1_Single_t10: t+10 only  |  2_Agile_NoDamp: t+3+t+10  |  3_StratOnly: +κ衰减 (G_t≡1)  |  4_Full: L_max·G_t·pos_1x</text>
+`);
+
+/* Layer 1: Upstream Engines */
+card("n1a", 185, 174, 440, 112, "url(#gEng)", `
+  <text class="tagt" x="203" y="194">NODE 1A · STAGE 4 DUAL-EXPERT → STAGE 5 AKF (kalman.py)</text>
+  <text class="ct" x="203" y="216">Stage 5 新息自适应 Kalman 引擎 (AKF)</text>
+  <text class="cs" x="203" y="236">r_base=1.5 · q_scale=0.15 · γ=2.5 · nis_α=0.25 · q_max=15 · boost=1.0</text>
+  ${chips(["mean_nis=0.931", "q_adapt=32.4%", "翻转 -65.7%"], 203, 250)}
+`);
+
+card("n1b", 695, 174, 440, 112, "url(#gEng)", `
+  <text class="tagt" x="713" y="194">NODE 1B · STAGE 6 USD GARCH ENGINE (garch.py)</text>
+  <text class="ct" x="713" y="216">Stage 6 美元结算 GARCH(1,1)-t 风险引擎</text>
+  <text class="cs" x="713" y="236">5参对称t (BIC=5184.75) · VaR99突破 1.017% · EWMA R_t (60d)</text>
+  ${chips(["100% 收敛", "Kupiec p=0.8001", "带符号美元 VaR"], 713, 250)}
+`);
+
+/* Layer 2: Strategy Steps (2A, 2B, 2C, 2D) */
+const L2Y = 354, L2W = 240, L2H = 184;
+card("n2a", 178, L2Y, L2W, L2H, "url(#gStr)", `
+  <text class="tagt" x="193" y="${L2Y + 20}">NODE 2A · AGILE BLEND</text>
+  <text class="ct" x="193" y="${L2Y + 42}">双周期敏捷混合 (t+3 + t+10)</text>
+  <text class="ct" x="193" y="${L2Y + 62}">&amp; 平滑信念 + 息差倾斜</text>
+  <text class="cs" x="193" y="${L2Y + 86}">fast_w=0.35 · deadband=1.0σ</text>
+  <text class="cs" x="193" y="${L2Y + 104}">tanh(mag/3.5) · 同向不翻号</text>
+  <text class="cm" x="193" y="${L2Y + 126}">carry_tilt=0.10 (C_{t-1}/4.0)</text>
+  ${chips(["snr_scale=3.5", "输出 u"], 193, L2Y + 146)}
+`);
+
+card("n2b", 444, L2Y, L2W, L2H, "url(#gStr)", `
+  <text class="tagt" x="459" y="${L2Y + 20}">NODE 2B · ALIGNMENT κ</text>
+  <text class="ct" x="459" y="${L2Y + 42}">预测-现实一致性衰减 (κ)</text>
+  <text class="cs" x="459" y="${L2Y + 68}">15d 半衰期 z̄_{i,t-1} (z_garch_t)</text>
+  <text class="cs" x="459" y="${L2Y + 86}">d = sign(u)·z̄ · 背离退回 0</text>
+  <text class="cs" x="459" y="${L2Y + 104}">信号翻向后自动恢复 κ=1.0</text>
+  <text class="cm" x="459" y="${L2Y + 126}">κ = clip(1+min(d+0.05,0)/0.25)</text>
+  ${chips(["active 26.61%", "mean κ 0.8973"], 459, L2Y + 146)}
+`);
+
+card("n2c", 710, L2Y, L2W, L2H, "url(#gStr)", `
+  <text class="tagt" x="725" y="${L2Y + 20}">NODE 2C · USD VOL PARITY</text>
+  <text class="ct" x="725" y="${L2Y + 42}">美元波动率配平</text>
+  <text class="ct" x="725" y="${L2Y + 62}">(USD Volatility Parity)</text>
+  <text class="cs" x="725" y="${L2Y + 86}">除以滞后 sigma_1d_garch_t</text>
+  <text class="cs" x="725" y="${L2Y + 104}">映射至年化 1.8% 目标波动率</text>
+  <text class="cm" x="725" y="${L2Y + 126}">w_raw = clip(u_d·vol_sc, ±0.45)</text>
+  ${chips(["target 1.8% p.a.", "Cap ±0.45"], 725, L2Y + 146)}
+`);
+
+card("n2d", 976, L2Y, L2W, L2H, "url(#gStr)", `
+  <text class="tagt" x="991" y="${L2Y + 20}">NODE 2D · REBAL BUFFER</text>
+  <text class="ct" x="991" y="${L2Y + 42}">因果调仓缓冲区</text>
+  <text class="ct" x="991" y="${L2Y + 62}">(Rebalance Buffer)</text>
+  <text class="cs" x="991" y="${L2Y + 86}">|Δw| &lt; 0.03 维持原仓位</text>
+  <text class="cs" x="991" y="${L2Y + 104}">归零 (&lt;1e-4) 无条件立即平仓</text>
+  <text class="cm" x="991" y="${L2Y + 126}">band=0.03 → 输出 pos_1x</text>
+  ${chips(["gross 0.222", "TO 3.69/yr"], 991, L2Y + 146)}
+`);
+
+/* Layer 3: Safety Gateway (3A, 3B, 3C) */
+const L3Y = 610, L3W = 282, L3H = 190;
+card("n3a", 178, L3Y, L3W, L3H, "url(#gGate)", `
+  <text class="tagt" x="195" y="${L3Y + 20}">NODE 3A · EX-ANTE USD VAR</text>
+  <text class="ct" x="195" y="${L3Y + 42}">事前带符号美元组合 99% VaR</text>
+  <text class="ct" x="195" y="${L3Y + 62}">&amp; 宏观 Stress 硬上限</text>
+  <text class="cm" x="195" y="${L3Y + 88}">pos_prop = L_max · pos_1x</text>
+  <text class="cs" x="195" y="${L3Y + 108}">60d EWMA R_t + net_usd_exposure</text>
+  <text class="cs" x="195" y="${L3Y + 126}">单一对称上限 min(1, D_max/VaR)</text>
+  ${chips(["D_max 8%/10%", "Stress 0.50x"], 195, L3Y + 150)}
+`);
+
+card("n3b", 510, L3Y, L3W, L3H, "url(#gGate)", `
+  <text class="tagt" x="527" y="${L3Y + 20}">NODE 3B · EX-POST DD GOV</text>
+  <text class="ct" x="527" y="${L3Y + 42}">事后 60 日净值回撤限速器</text>
+  <text class="cs" x="527" y="${L3Y + 72}">防范低波单边阴跌磨损：</text>
+  <text class="cm" x="527" y="${L3Y + 90}">dd_soft = 2.0·D_max → 1.00x</text>
+  <text class="cm" x="527" y="${L3Y + 114}">dd_hard = 4.0·D_max → 0.35x</text>
+  <text class="cs" x="527" y="${L3Y + 132}">区间内线性压降输出 g_dd</text>
+  ${chips(["60d 滚动净值", "dd_floor=0.35"], 527, L3Y + 150)}
+`);
+
+card("n3c", 850, L3Y, L3W, L3H, "url(#gGate)", `
+  <text class="tagt" x="867" y="${L3Y + 20}">NODE 3C · FAST-BRAKE RELEASE</text>
+  <text class="ct" x="867" y="${L3Y + 42}">双防线合成与快刹慢放恢复</text>
+  <text class="cs" x="867" y="${L3Y + 70}">g_raw = min(g_var, g_dd)</text>
+  <text class="cs" x="867" y="${L3Y + 90}">下行 (g_raw &lt; G_{t-1}): 瞬时降仓</text>
+  <text class="cs" x="867" y="${L3Y + 110}">上行 (g_raw ≥ G_{t-1}): 每日 33%</text>
+  <text class="cm" x="867" y="${L3Y + 130}">release_alpha = 0.33 → 输出 G_t</text>
+  ${chips(["15x gw 10.7%", "25x gw 22.2%"], 867, L3Y + 150)}
+`);
+
+/* Layer 4: Settlement */
+card("n4", 290, 874, 626, 112, "url(#gSet)", `
+  <text class="tagt" x="310" y="894">NODE 4 · LAYER 4.3 · SETTLE_PORTFOLIO_PNL (system/strategy.py)</text>
+  <text class="ct" x="310" y="916">Layer 4.3 交易结算（pos_exec = L_max · G_t · pos_1x）</text>
+  <text class="cm" x="310" y="938">net_t = Σ pos_exec·R_t + Carry(Δt/36500) − Funding(0.30/36500·Δt) − Turnover(1.0 bp)</text>
+  ${chips(["$10,000 初始净值", "真实日历 Δt∈[1,5]", "1bp 单边点差", "输出 E_t"], 310, 954)}
+`);
+
+svg.innerHTML = h;
+
+/* Legend */
+document.getElementById("legend").innerHTML =
+  CATS.map(c => `<span><i style="background:${c.c}"></i>${c.n}</span>`).join("") +
+  `<span style="margin-left:8px;color:#21634B;font-weight:700">· 点击任意节点查看 KaTeX 数学公式与参数</span>`;
+
+/* ============ 3. LINEAGE HIGHLIGHT ============ */
+const up = {}, down = {};
+EDGES.forEach(([a, b]) => {
+  (down[a] = down[a] || []).push(b);
+  (up[b] = up[b] || []).push(a);
+});
+const walk = (start, g) => {
+  const seen = new Set([start]), st = [start];
+  while (st.length) {
+    const n = st.pop();
+    (g[n] || []).forEach(m => {
+      if (!seen.has(m)) { seen.add(m); st.push(m); }
+    });
+  }
+  return seen;
+};
+
+function highlight(id) {
+  if (!id) {
+    svg.classList.remove("hl");
+    svg.querySelectorAll(".dim").forEach(e => e.classList.remove("dim"));
+    return;
+  }
+  const set = new Set([...walk(id, up), ...walk(id, down)]);
+  svg.classList.add("hl");
+  svg.querySelectorAll("[data-id]").forEach(e => e.classList.toggle("dim", !set.has(e.dataset.id)));
+  const lit = new Set(EDGES.filter(([a, b]) => set.has(a) && set.has(b)).map(e => e[2]));
+  svg.querySelectorAll(".e").forEach(e => e.classList.toggle("dim", !lit.has(e.id)));
+}
+
+/* ============ 4. DRAWER DETAILS WITH KATEX ============ */
+const INFO = {
+  root: {
+    k: "Layer 0 · 消融实验总控", c: "#17251F",
+    t: "4-Way 消融基线定义", e: "gateway/risk_gateway.py :: run_step7_ablation_grid",
+    one: "将 4 条核心对比曲线置于完全相同的交易日历、1.0 bp 点差与 0.30% p.a. 融资利差下，精确剥离「双周期敏捷混合」、「一致性衰减 κ」与「安全网关」各自的边际贡献。",
+    fx: "$$\\begin{aligned} \\text{1\\_Single\\_t10\\_AKF} &: \\text{fast\\_weight}=0.0,\\; \\text{align}=\\text{False},\\; G_t\\equiv 1 \\\\ \\text{2\\_Agile\\_Blend\\_NoDamp} &: \\text{fast\\_weight}=0.35,\\; \\text{align}=\\text{False},\\; G_t\\equiv 1 \\\\ \\text{3\\_Strategy\\_Only} &: \\text{pos}_{\\text{exec}} = L_{\\max} \\cdot \\text{pos}_{1\\text{x}} \\; (G_t\\equiv 1) \\\\ \\text{4\\_Full\\_System} &: \\text{pos}_{\\text{exec}} = L_{\\max} \\cdot G_t \\cdot \\text{pos}_{1\\text{x}} \\end{aligned}$$",
+    io: [
+      ["周期作用域", "全样本 OOS (2016–2026)，对照杠杆 $L_{\\max} \\in \\{15, 25\\}\\text{x}$"],
+      ["行为角色", "建立苹果对苹果（Apple-to-Apple）的消融参照系，所有配置共享相同的美元波动率配平与调仓缓冲区"]
+    ],
+    ul: [
+      "<strong>15x | D_max=8.0%</strong>：Full System 实现 +667.23% 收益（$76,722.81）、CAGR 19.90%、Sharpe 0.964、Calmar 0.697、2020 MDD -4.22%、24–25 MDD -20.74%。",
+      "<strong>25x | D_max=10.0%</strong>：Full System 实现 +1939.86% 收益（$203,985.62）、CAGR 30.81%、Sharpe 0.976、Calmar 0.761，将全样本 MDD 从 -55.67% 压低至 -40.48%。"
+    ]
+  },
+  n1a: {
+    k: "Layer 1A · 上游信号引擎", c: "#21634B",
+    t: "Stage 5 新息自适应 Kalman 引擎 (AKF)", e: "fx_models/alpha/tools/kalman.py :: run_causal_kalman_filter",
+    one: "严格因果的 1D 新息自适应 Kalman 滤波器（Innovation-Based AKF）：采用因果中心化 Softmax 香农熵放大观测噪声 R_t、由平滑 NIS 自动放大过程噪声 Q_t，输出连续后验 SNR。",
+    fx: "$$\\epsilon^{\\text{base}}_t = \\frac{(z_t - \\phi_h x_{t-1})^2}{P^{\\text{base}}_{t|t-1}+R_t}, \\quad Q_t = Q^{\\text{base}}_t \\cdot \\text{clip}(\\bar{\\epsilon}_t / \\tau_{\\text{nis}}, 1, \\lambda_{\\max}), \\quad \\text{SNR}_t = \\frac{x_t}{\\sqrt{P_t}}$$",
+    io: [
+      ["核心参数", "<code>r_base=1.5</code>, <code>q_scale=0.15</code>, <code>entropy_gamma=2.5</code>, <code>nis_alpha=0.25</code>, <code>q_max_mult=15.0</code>, <code>fold_boundary_boost=1.0</code>"],
+      ["Dual-Expert → AKF", "上游 <code>dual_expert_v1_v2_50_50</code> (<code>v1</code> Macro-Level + <code>v2</code> Regime-Impulse)：<code>t+3</code> IC <code>0.0338→0.0313</code>，<code>t+10</code> IC <code>0.0449→0.0589</code>（<code>mean_nis=0.931</code>, <code>q_adapt=32.4%</code>, <code>flip_red=65.7%</code>），<code>t+60</code> IC <code>0.1688→0.1806</code>"],
+      ["输出", "连续 <code>kalman_score</code>, <code>kalman_score_std</code>, <code>kalman_snr</code>, <code>kalman_nis</code>, <code>kalman_q_mult</code>"]
+    ],
+    ul: [
+      "<strong>行为角色</strong>：平时滤噪防换手，趋势反转或换折时 NIS 自动拉高 $K_t$ 快速跟进。",
+      "<strong>防泄漏</strong>：因果中心化 Softmax 熵与 EWMA 状态严格在步 $t$ 更新之后才递推。"
+    ]
+  },
+  n1b: {
+    k: "Layer 1B · 上游波动率引擎", c: "#21634B",
+    t: "Stage 6 美元结算 GARCH(1,1)-t 引擎", e: "fx_models/alpha/tools/garch.py :: run_garch_walk_forward & compute_usd_portfolio_var",
+    one: "以美元为唯一价值与结算基准，采用 5 参数对称厚尾 GARCH(1,1)-t 预测单日条件波动率与 99% VaR，并由因果 60d EWMA 相关矩阵 R_t 计算带符号美元组合 VaR。",
+    fx: "$$\\sigma_t^2 = \\omega + \\alpha\\varepsilon_{t-1}^2 + \\beta\\sigma_{t-1}^2, \\quad \\text{Port\\_VaR}_{99,t} = \\sqrt{\\max(\\mathbf{v}_t^\\top \\mathbf{R}_{t|t-1} \\mathbf{v}_t,\\; 0)}$$",
+    io: [
+      ["模型选型", "<code>garch_t</code>（5 参数对称 Student-t，100% 收敛，最低 BIC=<code>5184.75</code>）"],
+      ["校准实测", "99% VaR 样本外突破率 <code>1.017%</code>（Kupiec $p=0.8001$）"],
+      ["输出字段", "<code>sigma_1d_garch_t</code>, <code>nu_garch_t</code>, <code>var99_1d_garch_t</code>, <code>z_garch_t</code>, <code>net_usd_exposure</code>"]
+    ],
+    ul: [
+      "<strong>纯二阶矩定位</strong>：仅度量客观美元波动率与尾部风险，为 Layer 4.1 波动率配平与 Layer 4.2 组合 VaR 提供统一输入。"
+    ]
+  },
+  n2a: {
+    k: "Layer 4.1 · Node 2A", c: "#2F4A60",
+    t: "双周期敏捷混合 (t+3 + t+10) & 平滑信念", e: "system/strategy.py :: build_proposed_positions (Step 1)",
+    one: "融合滞后 t+3 与 t+10 AKF SNR，通过 1σ 软死区与 tanh 映射得到平滑信念，并在非零信念上叠加同向不翻号的线性息差倾斜。",
+    fx: "$$u_{\\text{sig}} = \\text{sgn}(\\text{snr}_{\\text{blend}})\\tanh\\!\\left(\\frac{\\max(|\\text{snr}_{\\text{blend}}| - 1.0, 0)}{3.5}\\right), \\quad u_{\\text{raw}} = \\text{clip}(u_{\\text{sig}} + 0.10\\,\\text{clip}(C_{t-1}/4.0, -1, 1), \\pm 1)$$",
+    io: [
+      ["核心参数", "<code>fast_weight=0.35</code>, <code>snr_deadband=1.0</code>, <code>snr_scale=3.5</code>, <code>carry_tilt=0.10</code>"],
+      ["周期作用域", "滞后 <code>t+3</code> 与 <code>t+10</code> AKF SNR 加权融合 + 滞后隔夜息差 <code>C_{t-1}</code>"],
+      ["约束", "若 <code>sign(u_raw) != sign(u_sig)</code> 则置零，确保息差倾斜永不翻转主信号方向"]
+    ],
+    ul: [
+      "<strong>行为角色</strong>：替代长窗分位数门槛，在温和趋势期平滑建仓同时过滤 1σ 以内的微小噪声。"
+    ]
+  },
+  n2b: {
+    k: "Layer 4.1 · Node 2B", c: "#2F4A60",
+    t: "预测-现实一致性衰减 (κ)", e: "system/strategy.py :: build_proposed_positions (Step 2)",
+    one: "用滞后 z_garch_t 计算 15 日半衰期市场趋势 z̄_{i,t-1}，当预测方向与实际走势持续背离时将 κ 平滑退回 0（美元现金）；敏捷信号翻向后自动恢复 κ=1.0 进入对手货币多头。",
+    fx: "$$d = \\text{sign}(u)\\bar{z}_{i,t-1}, \\quad \\kappa = \\text{clip}\\!\\left(1 + \\frac{\\min(d + 0.05,\\; 0)}{0.25},\\; 0,\\; 1\\right), \\quad u_{\\text{damped}} = \\kappa u$$",
+    io: [
+      ["核心参数", "<code>align_halflife=15</code>, <code>align_grace=0.05</code>, <code>align_slope=0.25</code>"],
+      ["实测统计", "<code>damping_active=26.61%</code>, <code>mean_kappa=0.8973</code>"]
+    ],
+    ul: [
+      "<strong>行为角色</strong>：在低波单边阴跌或趋势反转初期平滑收缩逆势敞口，避免纯 t+10 信号滞后带来的持续亏损。"
+    ]
+  },
+  n2c: {
+    k: "Layer 4.1 · Node 2C", c: "#2F4A60",
+    t: "美元波动率配平 (USD Volatility Parity)", e: "system/strategy.py :: build_proposed_positions (Step 3)",
+    one: "将衰减后的单位信念除以滞后条件波动率 sigma_1d_garch_t，统一映射为年化 1.8% 目标美元波动率，并施加单币对 ±0.45 硬上限。",
+    fx: "$$w_{\\text{raw},i,t} = \\text{clip}\\!\\left(u_{\\text{damped},i,t} \\cdot \\frac{0.018 / \\sqrt{252}}{\\max(\\sigma^{\\text{garch}}_{i,t-1},\\; 10^{-4})},\\; -0.45,\\; +0.45\\right)$$",
+    io: [
+      ["核心参数", "<code>target_pair_vol_ann=0.018</code> (1.8% p.a.), <code>max_pair_weight=0.45</code>"],
+      ["波动率输入", "滞后 1 日 <code>sigma_1d_garch_t</code>"]
+    ],
+    ul: [
+      "<strong>行为角色</strong>：使不同货币对与不同波动率状态下的单币对事前风险贡献保持均衡。"
+    ]
+  },
+  n2d: {
+    k: "Layer 4.1 · Node 2D", c: "#2F4A60",
+    t: "因果调仓缓冲区 (Rebalance Buffer)", e: "system/strategy.py :: build_proposed_positions (Step 4)",
+    one: "当目标权重相对上一日持仓变化小于 0.03 时维持原仓位以降低换手；当信号归零或回撤触发退出（|w_raw| < 1e-4）时无条件立即平仓。",
+    fx: "$$\\text{rebal}_{i,t} = (|w_{\\text{raw},i,t}| &lt; 10^{-4}) \\;\\vee\\; (|w_{\\text{raw},i,t} - \\text{pos}_{1\\text{x},i,t-1}| \\ge 0.03)$$",
+    io: [
+      ["核心参数", "<code>rebalance_band=0.03</code>"],
+      ["实测统计", "<code>active_exposure=53.96%</code>, <code>avg_1x_gross=0.222</code>, <code>annual_1x_turnover=3.69</code>, <code>mean_holding_days=30.4</code>"]
+    ],
+    ul: [
+      "<strong>行为角色</strong>：在保留及时退场能力的同时显著抑制微调换手与点差磨损，输出 <code>pos_1x</code>。"
+    ]
+  },
+  n3a: {
+    k: "Layer 4.2 · Node 3A", c: "#8A6A2E",
+    t: "事前带符号美元组合 99% VaR & Stress 封顶", e: "gateway/risk_gateway.py :: apply_safety_gateway (Defense 1)",
+    one: "直接对建议杠杆头寸 pos_prop = L_max · pos_1x 调用 compute_usd_portfolio_var（60d EWMA 相关性 + net_usd_exposure），施加单一对称 VaR 上限与滞后宏观 Stress 0.50x 封顶。",
+    fx: "$$g^{\\text{var}}_t = \\min\\!\\left(1,\\; \\frac{D_{\\max}}{\\max(\\text{Port\\_VaR}_{99}(\\text{pos}_{\\text{prop},t}),\\; 10^{-8})}\\right) \\xrightarrow{\\text{stress}_{t-1}} \\min(g^{\\text{var}}_t, 0.50)$$",
+    io: [
+      ["核心参数", "<code>d_max ∈ {0.08, 0.10}</code>, <code>stress_cap=0.50</code>, <code>corr_halflife=60</code>, <code>corr_shrinkage=0.05</code>"],
+      ["行为角色", "客观控制组合事前尾部风险，自动识别美元单边暴露与交叉货币对冲"]
+    ],
+    ul: [
+      "<strong>单一对称上限</strong>：不设方向性豁免，保持风控层的独立非定向定位。"
+    ]
+  },
+  n3b: {
+    k: "Layer 4.2 · Node 3B", c: "#8A6A2E",
+    t: "事后 60 日净值回撤限速器 (Drawdown Governor)", e: "gateway/risk_gateway.py :: apply_safety_gateway (Defense 2)",
+    one: "追踪网关批准后的组合净值 60 日滚动回撤，在 dd_soft = 2.0·D_max 至 dd_hard = 4.0·D_max 之间将仓位乘数线性压降至 dd_floor = 0.35，防范低波单边阴跌。",
+    fx: "$$g^{\\text{dd}}_t = \\text{clip}\\!\\left(1 - (1 - 0.35)\\frac{\\text{DD}^{(60)}_t - 2 D_{\\max}}{2 D_{\\max}},\\; 0.35,\\; 1\\right)$$",
+    io: [
+      ["核心参数", "<code>dd_window=60</code>, <code>dd_soft_mult=2.0</code>, <code>dd_hard_mult=4.0</code>, <code>dd_floor=0.35</code>"],
+      ["行为角色", "补足低波环境下事前 VaR 未触发时的持续回撤保护"]
+    ],
+    ul: [
+      "<strong>严格因果</strong>：仅使用截至 $t-1$ 日的已实现净值与回撤状态。"
+    ]
+  },
+  n3c: {
+    k: "Layer 4.2 · Node 3C", c: "#8A6A2E",
+    t: "快刹慢放恢复 (release_alpha = 0.33)", e: "gateway/risk_gateway.py :: apply_safety_gateway",
+    one: "取事前 VaR 限速与事后回撤限速的最小值 g_raw = min(g_var, g_dd)，执行「下行瞬时降仓、上行每日 33% 平滑恢复」，输出最终网关乘数 G_t。",
+    fx: "$$g^{\\text{raw}}_t = \\min(g^{\\text{var}}_t,\\; g^{\\text{dd}}_t), \\quad G_t = \\begin{cases} g^{\\text{raw}}_t, &amp; g^{\\text{raw}}_t &lt; G_{t-1} \\\\ 0.33\\, g^{\\text{raw}}_t + 0.67\\, G_{t-1}, &amp; g^{\\text{raw}}_t \\ge G_{t-1} \\end{cases}$$",
+    io: [
+      ["核心参数", "<code>release_alpha=0.33</code>"],
+      ["激活统计", "15x @ 8.0% 触发率 <code>10.7%</code>（VaR <code>2.9%</code>, DD <code>3.4%</code>）；25x @ 10.0% 触发率 <code>22.2%</code>（VaR <code>11.0%</code>, DD <code>5.0%</code>）"]
+    ],
+    ul: [
+      "<strong>行为角色</strong>：危机来临时零延迟降仓，风险消退后渐进恢复，避免余震期二次受损。"
+    ]
+  },
+  n4: {
+    k: "Layer 4.3 · 交易结算", c: "#17251F",
+    t: "Layer 4.3 交易结算（settle_portfolio_pnl）", e: "system/strategy.py :: settle_portfolio_pnl",
+    one: "确定性执行层：将网关批准乘数 $G_t$ 作用于建议头寸，按真实日历天数结算即期收益、隔夜息差 Carry、融资成本与 1.0 bp 单边换手成本。",
+    fx: "$$\\text{pos}_{\\text{exec}} = L_{\\max} \\cdot G_t \\cdot \\text{pos}_{1\\text{x}}, \\quad \\text{net}_t = \\text{Spot} + \\text{Carry} - \\text{Funding} - \\text{TxCost}$$",
+    io: [
+      ["核心参数", "<code>initial_capital=$10,000</code>, <code>financing_spread_pa_pct=0.30%</code>, <code>cost_bp=1.0</code>"],
+      ["日历步长", "<code>dt_days = clip(diff_days, 1, 5)</code>（准确反映周末三倍计息与节假日）"]
+    ],
+    ul: [
+      "<strong>输出</strong>：<code>equity</code> 净值曲线、<code>Sharpe / Sortino / Calmar</code>、全样本及危机子区间 MDD 与归因账单。"
+    ]
+  }
+};
+
+const TOUR = ["root", "n1a", "n1b", "n2a", "n2b", "n2c", "n2d", "n3a", "n3b", "n3c", "n4"];
+let cur = 0, pinned = null;
+const drawer = document.getElementById("drawer");
+const shell = document.getElementById("diagramShell");
+
+function show(key) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  let s = `<button class="x" aria-label="关闭">×</button><div class="kick"><i style="background:${d.c}"></i>${d.k}</div><h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.io) s += `<h3>输入、参数与作用域</h3><div class="io">${d.io.map(r => `<b>${r[0]}</b><div>${r[1]}</div>`).join("")}</div>`;
+  if (d.ul) s += `<h3>行为角色与实测结论</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← 上一步</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">下一步 →</button></div>`;
+  drawer.innerHTML = s;
+  if (window.renderMathInElement) {
+    renderMathInElement(drawer, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+  drawer.classList.add("open");
+  shell.classList.remove("drawer-closed");
+  drawer.querySelector(".x").onclick = closeDrawer;
+  drawer.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const el = svg.querySelector(`.n[data-id="${key}"]`);
+  if (el) el.classList.add("sel");
+  pinned = key;
+  highlight(pinned);
+}
+
+function closeDrawer() {
+  drawer.classList.remove("open");
+  shell.classList.add("drawer-closed");
+  pinned = null;
+  highlight(null);
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+}
+
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+
+svg.addEventListener("mouseover", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) highlight(t.dataset.id);
+});
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("mouseout", e => {
+  if (!e.relatedTarget || !svg.contains(e.relatedTarget) || !e.relatedTarget.closest("[data-id]")) highlight(pinned);
+});
+svg.addEventListener("click", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) show(t.dataset.id);
+  else closeDrawer();
+});
+
+document.getElementById("resetBtn").addEventListener("click", closeDrawer);
+
+document.addEventListener("keydown", e => {
+  const treeActive = document.getElementById("p-tree").classList.contains("active");
+  if (!treeActive) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+    if (drawer.classList.contains("open")) { e.preventDefault(); go(cur + 1); }
+  } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+    if (drawer.classList.contains("open")) { e.preventDefault(); go(cur - 1); }
+  } else if (e.key === "Escape") {
+    closeDrawer();
+  }
+});
+
+/* ============ 5. CHART LIGHTBOX ============ */
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCap = document.getElementById("lightboxCap");
+document.querySelectorAll(".chart-figure img").forEach(img => {
+  img.addEventListener("click", () => {
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    const cap = img.closest("figure")?.querySelector("figcaption span");
+    lightboxCap.textContent = cap ? cap.textContent : img.alt;
+    lightbox.classList.add("open");
+  });
+});
+lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && lightbox.classList.contains("open")) {
+    lightbox.classList.remove("open");
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("p-tree").classList.contains("active")) {
+    show("root");
+  }
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ We used nanoGPT's model implementation and built the data pipeline, distributed 
 
 ## Experiment automation on Slurm {#automation}
 
-I organized the runs as a configuration matrix covering GPU count, DDP and FSDP strategies, and NCCL transport. Each configuration pairs a trainer config with a Slurm script that requests the GPU type and launches the job through `torchrun`.
+Runs are organized as a configuration matrix covering GPU count, DDP and FSDP strategies, and NCCL transport. Each configuration pairs a trainer config with a Slurm script that requests the GPU type and launches the job through `torchrun`.
 
 The transport scripts switch NCCL peer-to-peer communication with `NCCL_P2P_DISABLE` and record its topology. For scaling comparisons, we hold the total token budget constant by reducing iterations as GPU count increases.
 
@@ -56,4 +56,4 @@ Both numbers are reported together, with their mechanisms, because only the seco
 
 ## Training summaries {#limits}
 
-The trainer writes throughput, average iteration time, validation perplexity and rank-zero peak memory into each run's summary. I used those measurements to compare the configurations and explain the different effects of data preparation, gradient synchronization and parameter sharding.
+The trainer writes throughput, average iteration time, validation perplexity and rank-zero peak memory into each run's summary, supporting direct comparisons across data preparation, gradient synchronization and parameter sharding.

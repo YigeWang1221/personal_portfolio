@@ -10,6 +10,8 @@ import FigureView from '../../../components/FigureView.astro';
 import ProjectLinks from '../../../components/ProjectLinks.astro';
 import TitleGitHub from '../../../components/TitleGitHub.astro';
 import ModelEvolutionExplorer from '../../../components/ModelEvolutionExplorer.astro';
+import FxSpecsCallout from '../../../components/FxSpecsCallout.astro';
+import FxOutcomeLines from '../../../components/FxOutcomeLines.astro';
 import { LOCALES, localeParam, localePath, type Locale } from '../../../lib/i18n';
 import { getContent, t, type Project } from '../../../lib/content/load';
 import { formatPeriod } from '../../../lib/format';
@@ -61,17 +63,23 @@ const focusTitles = project.focusIds.map((id) => focus.find((f) => f.id === id)!
       {headerLinks.length > 0 && <ProjectLinks links={headerLinks} locale={locale} buttons />}
     </header>
 
+    {m.slug === 'fx-quant-trading' && <FxSpecsCallout locale={locale} />}
+
     {lead && (
       <div class="project-lead">
-        <FigureView figure={lead} locale={locale} lead />
+        <FigureView figure={lead} locale={locale} lead hideCaption={m.slug === 'fx-quant-trading'} />
       </div>
     )}
 
-    {highlights.length > 0 && (
-      <section class="key-facts" aria-labelledby="facts-title">
-        <h2 id="facts-title" class="section-label">{t(locale, 'project.facts')}</h2>
-        <FactList facts={highlights} locale={locale} />
-      </section>
+    {m.slug === 'fx-quant-trading' ? (
+      <FxOutcomeLines facts={m.facts} locale={locale} />
+    ) : (
+      highlights.length > 0 && (
+        <section class="key-facts" aria-labelledby="facts-title">
+          <h2 id="facts-title" class="section-label">{t(locale, 'project.facts')}</h2>
+          <FactList facts={highlights} locale={locale} />
+        </section>
+      )
     )}
 
     <details class="toc-mobile">

@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFO 7374 · Layer 4.1 Trading Strategy &amp; Layer 4.2 Safety Gateway Architecture</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+
+  --cA: #2F4A60;
+  --cB: #8A6A2E;
+  --cC: #2F4A60;
+  --cD: #21634B;
+  --cG: #8A6A2E;
+  --navy: #17251F;
+
+  --forest-wash: #EDF3EE;
+  --slate-wash: #EBF0F4;
+  --ochre-wash: #F6EFDF;
+
+  --sans: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --cond: "Barlow Semi Condensed", "Inter", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 30px) 56px;
+}
+
+/* Header */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 28px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.top h1 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.top p.sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 96ch;
+}
+
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(22,32,43,0.05);
+}
+
+.lang-toggle {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #FFFFFF;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+.lang-toggle:hover { opacity: 0.86; }
+
+/* Suite Navigation */
+.suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(22,32,43,0.04);
+}
+.suite-nav a {
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.suite-nav a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.suite-nav a.active {
+  color: #FFFFFF;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.suite-nav a.map-link {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  border-color: var(--border);
+  background: var(--slate-wash);
+  color: var(--cA);
+}
+.suite-nav a.map-link:hover {
+  border-color: var(--ink);
+  background: var(--soft);
+}
+
+/* Iteration Post-Mortem Cards */
+.iter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.iter-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--fc, var(--ink));
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.iter-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--cond);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.iter-card ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.3px;
+  color: var(--ink);
+  line-height: 1.58;
+}
+.iter-card li { margin-bottom: 5px; }
+
+/* Navigation Tabs */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 18px 0 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+nav.tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14.5px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.tabs a:hover {
+  color: var(--ink);
+  background: rgba(255,255,255,0.6);
+}
+
+nav.tabs a[aria-current="page"] {
+  color: var(--ink);
+  border-color: var(--border);
+  border-bottom-color: var(--ink);
+  border-bottom-width: 2px;
+  background: var(--surface);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ PAGE 1: INTERACTIVE DECISION TREE ============ */
+.arch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.04);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 15px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tools-right button {
+  font: 600 12.5px var(--sans);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.tools-right button:hover {
+  border-color: var(--ink);
+  background: #FFFFFF;
+}
+
+.hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  background: var(--forest-wash);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cD);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  font-size: 12.8px;
+  color: var(--ink);
+}
+
+.hint-bar strong {
+  color: var(--cD);
+  font-family: var(--cond);
+  letter-spacing: 0.02em;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: #fff;
+}
+
+.diagram-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+
+.diagram-shell.drawer-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diagram-shell.drawer-closed .drawer {
+  display: none;
+}
+
+.stage {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(23,37,31,0.06), 0 1px 4px rgba(23,37,31,0.04);
+  padding: 14px;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.stage svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* SVG internal styles */
+svg text { font-family: var(--sans); }
+.gnum { font-family: var(--cond); font-weight: 700; font-size: 24px; fill: var(--ink); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .12em; fill: var(--muted); }
+.glab { font-size: 11.5px; fill: var(--muted); }
+.e { fill: none; transition: opacity .22s; }
+.n { cursor: pointer; transition: opacity .22s; outline: none; }
+.n:hover .card, .n:focus-visible .card { filter: url(#lift); }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 15.5px; fill: #fff; }
+.cs { font-size: 11.4px; fill: rgba(255,255,255,.92); }
+.cm { font-family: var(--mono); font-size: 11px; fill: #fff; }
+.tagt { font-family: var(--cond); font-weight: 700; font-size: 10.5px; letter-spacing: .1em; fill: rgba(255,255,255,.82); }
+.cue { font-family: var(--mono); font-size: 10.2px; font-weight: 600; fill: rgba(255,255,255,.88); }
+.chip rect { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.35); }
+.chip text { font-size: 10.5px; fill: #fff; }
+svg.hl .dim { opacity: .16; }
+
+/* Docked detail panel for SVG clicks */
+.drawer {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(23,37,31,.08);
+  padding: 18px 20px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.drawer .x { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+.kick { display: inline-flex; gap: 7px; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.kick i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.drawer h2 { font-family: var(--cond); font-weight: 700; font-size: 20px; line-height: 1.25; margin: 6px 0 2px; }
+.drawer .en { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; font-family: var(--mono); }
+.drawer .one { font-size: 13.5px; line-height: 1.6; margin: 0 0 10px; }
+.drawer h3 { font-family: var(--cond); font-weight: 700; font-size: 15px; margin: 13px 0 6px; padding-top: 9px; border-top: 1px solid var(--soft); }
+.drawer ul { margin: 0; padding-left: 18px; font-size: 13.1px; line-height: 1.58; }
+.drawer li { margin-bottom: 4px; }
+.io { display: grid; grid-template-columns: 112px 1fr; gap: 6px 10px; font-size: 13px; line-height: 1.52; }
+.io b { font-family: var(--cond); color: var(--muted); }
+.fx { font-size: 13px; background: var(--bg); border-left: 3px solid var(--cD); border-radius: 6px; padding: 10px 12px; margin: 8px 0; line-height: 1.65; overflow-x: auto; }
+table.f { width: 100%; border-collapse: collapse; font-size: 12.4px; min-width: 0; }
+table.f th, table.f td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+table.f th { font-family: var(--cond); color: var(--muted); background: transparent; }
+.nav { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--soft); align-items: center; }
+.nav button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--soft); cursor: pointer; font: 600 13px var(--sans); color: var(--ink); }
+.nav button:hover { border-color: var(--ink); background: var(--surface); }
+.nav span { font-size: 12.5px; color: var(--muted); min-width: 46px; text-align: center; }
+
+/* ============ PAGE 2, 3, 4 SHARED STYLES ============ */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.03);
+}
+
+.section-card h2 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card p.desc {
+  margin: 0 0 16px;
+  font-size: 13.8px;
+  color: var(--muted);
+}
+
+.callout-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--forest-wash);
+  color: var(--cD);
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+  min-width: 720px;
+}
+
+table.data-table th, table.data-table td {
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+table.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 12.8px;
+}
+
+table.data-table tr:nth-child(even) td { background: var(--bg); }
+table.data-table tr.hl-row td { background: var(--forest-wash); font-weight: 600; }
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--cA);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Page 3: Reference Formulas */
+.formula-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formula-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--ink);
+  border-radius: 8px;
+  padding: 18px 22px;
+}
+
+.formula-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.formula-card p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.math-box {
+  background: var(--bg);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+
+.math-box:last-child { margin-bottom: 0; }
+
+/* Page 4: Anomaly Diagnosis & Tuning Grid */
+.fault-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fault-card {
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--fc, var(--ink));
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 16px 18px;
+}
+
+.fault-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--cond);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fault-card ul {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 13.3px;
+  color: var(--ink);
+  line-height: 1.58;
+}
+
+.fault-card li { margin-bottom: 5px; }
+
+.pill-ref {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--slate-wash);
+  color: var(--cA);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Visual Post-Mortem Case Studies */
+.case-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.case-card {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--fc, var(--ink));
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 18px 20px;
+}
+
+.case-card h3 {
+  margin: 0 0 10px;
+  font-family: var(--cond);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.case-card ul {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  color: var(--ink);
+  line-height: 1.62;
+}
+
+.case-card li { margin-bottom: 5px; }
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.chart-figure {
+  margin: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(23,37,31,0.05);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.chart-figure:hover {
+  border-color: var(--cD);
+  box-shadow: 0 4px 14px rgba(33,99,75,0.12);
+}
+
+.chart-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.chart-figure figcaption {
+  padding: 8px 12px;
+  font-size: 12.2px;
+  color: var(--muted);
+  background: var(--soft);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.point-notes {
+  margin-top: 12px;
+  padding: 11px 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--fc, var(--cA));
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.point-notes strong.pt-title {
+  display: block;
+  font-family: var(--cond);
+  font-size: 13.8px;
+  color: var(--fc, var(--ink));
+  margin-bottom: 4px;
+}
+
+.tuning-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.tuning-box {
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  padding: 12px 14px;
+  font-size: 13.2px;
+  line-height: 1.58;
+}
+
+.tuning-box b {
+  display: block;
+  font-family: var(--cond);
+  font-size: 14.2px;
+  color: var(--cA);
+  margin-bottom: 4px;
+}
+
+/* Lightbox Modal */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 37, 31, 0.86);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 9999;
+  cursor: zoom-out;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox img {
+  max-width: min(1320px, 95vw);
+  max-height: 88vh;
+  border-radius: 8px;
+  background: #FFFFFF;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-cap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(23, 37, 31, 0.92);
+  color: #FAF9F5;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  max-width: 90vw;
+  text-align: center;
+}
+
+footer {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1180px) {
+  .diagram-shell { grid-template-columns: 1fr; }
+  .drawer { position: static; max-height: none; }
+  .formula-list, .fault-grid { grid-template-columns: 1fr; }
+}
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="Specification navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/fx-quant-trading/">← FX Quant Trading Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Chapter 5 / 5</span><a class="pf-btn" href="/fx-quant-trading-details/state_and_risk_evolution/">← Prev</a><a class="pf-btn" href="/projects/fx-quant-trading/">Case Study →</a></div></nav>
+
+  <header class="top">
+    <div>
+      <h1>Layer 4.1 Trading Strategy &amp; Layer 4.2 Safety Gateway Architecture</h1>
+      <p class="sub">Strictly out-of-sample USD-denominated execution pipeline downstream of Stage 4 Dual-Expert 50/50 (<code>dual_expert_v1_v2_50_50</code>: <code>v1</code> Macro-Level + <code>v2</code> Regime-Impulse), Stage 5 (Innovation-Based Adaptive Kalman Filter, <code>kalman.py</code>), and Stage 6 (USD-denominated symmetric <code>GARCH(1,1)-t</code> &amp; signed 60d EWMA portfolio VaR, <code>garch.py</code>). Decouples 4-step alpha positioning (<code>system/strategy.py</code>) from independent dual-defense portfolio risk gating (<code>gateway/risk_gateway.py</code>) and deterministic PnL settlement.</p>
+    </div>
+    <div class="header-right">
+      <div class="meta-tag">Step 7 · P-008 · USD-Denominated OOS</div>
+      <a class="lang-toggle" href="/zh/fx-quant-trading-details/trading_strategy_and_gateway/" title="Switch to Chinese version">中文版</a>
+    </div>
+  </header>
+
+  <nav class="suite-nav" aria-label="Architecture suite navigation">
+    <a href="/fx-quant-trading-details/system_structure/">① System Overview &amp; Roadmap</a>
+    <a href="/fx-quant-trading-details/data_and_factor_evolution/">② Layer 1–2 Data &amp; 58-Factor R&amp;D</a>
+    <a href="/fx-quant-trading-details/alpha_model_evolution/">③ Stages 1–4 Alpha Evolution</a>
+    <a href="/fx-quant-trading-details/state_and_risk_evolution/">④ Stages 5–6 AKF &amp; GARCH R&amp;D</a>
+    <a href="/fx-quant-trading-details/trading_strategy_and_gateway/" class="active">⑤ Stage 7 Strategy &amp; Gateway</a>
+    <a href="/zh/fx-quant-trading-details/system_structure_map/" class="map-link">1-Screen Map (ZH)</a>
+  </nav>
+
+  <nav class="tabs" aria-label="Page navigation">
+    <a href="#tree" data-tab="tree" aria-current="page">1. Interactive Decision Tree</a>
+    <a href="#evolution" data-tab="evolution">2. R&amp;D Iteration Post-Mortem</a>
+    <a href="#matrix" data-tab="matrix">3. Baselines &amp; Parameter Matrix</a>
+    <a href="#formulas" data-tab="formulas">4. Mathematical Formulas &amp; Walkthrough</a>
+    <a href="#diagnosis" data-tab="diagnosis">5. Anomaly Diagnosis &amp; Tuning Guide</a>
+  </nav>
+
+  <!-- ==================== TAB 1: INTERACTIVE DECISION TREE ==================== -->
+  <section id="p-tree" class="page active">
+    <div class="arch-toolbar">
+      <div class="legend" id="legend"></div>
+      <div class="tools-right">
+        <span>Root node pre-selected · <kbd>←</kbd><kbd>→</kbd> tour · <kbd>Esc</kbd> collapse</span>
+        <button id="resetBtn" type="button">Collapse / Reset</button>
+      </div>
+    </div>
+
+    <div class="hint-bar">
+      <span><strong>Interaction Guide</strong> · Click any node to inspect KaTeX formulas, parameter scope, and OOS metrics in the side panel; hover to trace upstream/downstream lineage.</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Esc</kbd> close</span>
+    </div>
+
+    <div id="diagramShell" class="diagram-shell">
+      <div class="stage">
+        <svg id="map" viewBox="0 0 1240 1040" role="img" aria-label="Layer 4.1 Trading Strategy and Layer 4.2 Safety Gateway Interactive Decision Tree"></svg>
+      </div>
+      <aside class="drawer" id="drawer" aria-live="polite"></aside>
+    </div>
+
+    <div class="section-card" style="max-width:1520px;margin:18px auto 0;">
+      <h2>Architectural Separation: Alpha Positioning (Layer 4.1) vs. Risk Gating (Layer 4.2)<span class="callout-badge">Zero Learned Params</span></h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;">
+          <h3 style="margin:0 0 8px;font-family:var(--cond);font-size:15.5px;color:var(--ink);">1. Strictly Causal &amp; USD-Unified</h3>
+          <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.62;color:var(--muted);">
+            <li><strong>No New ML / MLE Fitting</strong>: All inputs are strictly $t-1$ close-aligned OOS outputs from Stage 5 AKF and Stage 6 USD <code>GARCH(1,1)-t</code>.</li>
+            <li><strong>Zero Look-Ahead</strong>: Blended AKF SNR, 15d EWMA <code>z_garch_t</code> trend, <code>sigma_1d_garch_t</code>, and carry differentials $C_{t-1}$ are shifted causally prior to close-$t$ settlement.</li>
+          </ul>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;">
+          <h3 style="margin:0 0 8px;font-family:var(--cond);font-size:15.5px;color:var(--ink);">2. Defense 1: Direct Signed USD Portfolio VaR</h3>
+          <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.62;color:var(--muted);">
+            <li><strong>Ex-Ante Tail Cap</strong>: Evaluates <code>compute_usd_portfolio_var</code> directly on <code>pos_prop = L_max · pos_1x</code> using 60d EWMA correlation $\mathbf{R}_{t|t-1}$ and <code>net_usd_exposure</code>.</li>
+            <li><strong>Symmetric Ceiling + Stress Cap</strong>: Enforces symmetric $d_{\max}$ ($8\%$ at $15\times$, $10\%$ at $25\times$) and caps $g_{\text{var}} \le 0.50$ when lagged <code>ads_regime == "stress"</code>.</li>
+          </ul>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;">
+          <h3 style="margin:0 0 8px;font-family:var(--cond);font-size:15.5px;color:var(--ink);">3. Defense 2: Causal 60d Drawdown Governor</h3>
+          <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.62;color:var(--muted);">
+            <li><strong>Low-Vol Grind Protection</strong>: Tracks sequential causal 60d shadow equity drawdown ($\text{dd}_{\text{soft}} = 2.0\,d_{\max}$, $\text{dd}_{\text{hard}} = 4.0\,d_{\max}$, floor $0.35$).</li>
+            <li><strong>Fast-Brake / Smooth-Release</strong>: Combines $g_{\text{raw}} = \min(g_{\text{var}}, g_{\text{dd}})$, braking instantaneously on drops and releasing at $\alpha = 0.33$.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: R&D ITERATION POST-MORTEM ==================== -->
+  <section id="p-evolution" class="page">
+    <div class="section-card">
+      <h2>Layer 4 Four-Iteration Refactoring Review <span class="callout-badge">Tried → Issue → Modified → Verified</span></h2>
+      <p class="desc">Stage 7 evolved through four engineering iterations (Iteration 1 → Iteration 4), replacing an over-engineered, high-churn prototype with a strictly causal USD-denominated production loop achieving <code>0.964</code> Sharpe at <code>15x</code> and <code>0.976</code> Sharpe at <code>25x</code>.</p>
+
+      <div class="iter-grid">
+        <div class="iter-card" style="--fc: var(--cG);">
+          <h3>Iteration 1 — Stacked Rules &amp; Quantile Threshold <span class="pill-ref">Initial Prototype</span></h3>
+          <ul>
+            <li><strong>Over-Engineered Stack</strong>: Combined <code>10d</code> staggered holding + <code>252d</code> rolling quantile threshold (<code>decay_restore</code> fired only <code>0.55%</code>) + <code>Rule A</code> (<code>1.18x</code>, <code>23.11%</code>) + <code>Rule C</code> (<code>1.06x</code>, <code>12.71%</code>) + 5-inequality <code>div_stop_mask</code> / <code>div_flip_mask</code> (<code>0.13%</code> / <code>0.03%</code>) + <code>Option B</code> <code>15%</code> Good-Vol directional exemptions.</li>
+            <li><strong>Structural Limitation</strong>: The <code>252d</code> rolling quantile retained extreme 2023Q2–Q3 SNR spikes in memory, forcing prolonged zero-position hibernation across 2023Q4–2024H1 while conflicting discrete rules amplified turnover drag.</li>
+            <li><strong>Empirical Comparison</strong>: At <code>15x @ 8%</code>, <code>4_Step7_Full_System</code> returned <code>+389.34%</code> (Sharpe <code>0.602</code>, MDD <code>-54.63%</code>, Costs <code>27.98%</code>)—worse than Stage 6 Symmetric (<code>+428.26%</code>, Sharpe <code>0.675</code>, MDD <code>-41.83%</code>). At <code>25x @ 10%</code>, <code>3_Strategy_Only</code> suffered <code>-85.17%</code> MDD and <code>45.34%</code> cost drag.</li>
+          </ul>
+        </div>
+
+        <div class="iter-card" style="--fc: var(--cB);">
+          <h3>Iteration 2 — Simplified 4-Step USD Vol-Parity &amp; 2-Defense Gateway (<code>v1</code>) <span class="pill-ref">Clean Architecture</span></h3>
+          <ul>
+            <li><strong>Simplified 4-Step Sizing &amp; Dual-Constraint Gateway</strong>: Removed <code>10d</code> stagger, <code>252d</code> rolling quantiles, <code>Rules A–D</code>, unused <code>div_stop/flip</code> masks, and <code>Option B</code> directional exemptions.</li>
+            <li><strong>Continuous 4-Step + 2-Defense Loop</strong>: Replaced discrete triggers with Agile Blend (<code>t+3</code> + <code>t+10</code>) + <code>1.0σ</code> soft deadband → Alignment Damping (<code>κ</code>) → USD Vol Parity (<code>1.8% p.a.</code>) → <code>0.03</code> Rebalance Buffer, paired with Symmetric USD VaR + 60d DD Governor.</li>
+            <li><strong>Immediate Gains &amp; Bottleneck Isolation</strong>: Holding upstream <code>v1</code> constant, <code>15x</code> Sharpe rose <code>0.602 → 0.724</code>, <code>2020 MDD</code> shrank <code>-32.88% → -5.47%</code>, and Costs fell <code>27.98% → 18.09%</code>; <code>25x</code> return rose <code>+678.01% → +797.58%</code> (Sharpe <code>0.627 → 0.736</code>), isolating the remaining <code>2023–2025H1</code> <code>-49.90%</code> drawdown to upstream <code>v1</code>.</li>
+          </ul>
+        </div>
+
+        <div class="iter-card" style="--fc: var(--cA);">
+          <h3>Iteration 3 — USD Summary Capital &amp; Polarity Alignment <span class="pill-ref">USD Capital &amp; Polarity</span></h3>
+          <ul>
+            <li><strong>Unified USD Accounting</strong>: Aligned all strategy sizing, portfolio equity settlement, and correlation aggregation to a single USD valuation numeraire, fixing net USD polarity across USD-base (<code>USDJPY</code>, <code>USDCAD</code>) and USD-quote (<code>EURUSD</code>, <code>AUDUSD</code>) pairs.</li>
+            <li><strong>Accurate Cross-Pair Offsets</strong>: <code>compute_usd_portfolio_var</code> distinguishes concentrated net-USD directional bets from USD-hedged cross-pair exposures.</li>
+          </ul>
+        </div>
+
+        <div class="iter-card" style="--fc: var(--cD);">
+          <h3>Iteration 4 — Dual-Expert 50/50 &amp; Causality Proof <span class="pill-ref">Dual-Expert 50/50 · Active</span></h3>
+          <ul>
+            <li><strong>Upstream Alpha Upgrade</strong>: Replaced single-expert <code>v1</code> with Stage 4 <code>dual_expert_v1_v2_50_50</code> (<code>v1</code> Macro-Level + <code>v2</code> Regime-Impulse), resolving the <code>2023–2025H1</code> regime-transition lag.</li>
+            <li><strong>Final Verified Performance</strong>: <code>15x | D_max=8.0%</code> reaches <code>+667.23%</code> (<code>$76,722.81</code>, Sharpe <code>0.964</code>, MDD <code>-28.57%</code>); <code>25x | D_max=10.0%</code> reaches <code>+1939.86%</code> (<code>$203,985.62</code>, Sharpe <code>0.976</code>, MDD <code>-40.48%</code>), with 10/11 positive calendar years.</li>
+            <li><strong>Truncation-Invariance Causality Proof</strong>: Rolling horizon truncation vs. full-sample runs match bit-for-bit across all trading days (<code>max_diff = 0.000e+00</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2A · Iteration 1 vs. Iteration 2 Comparison &amp; Recovery Evidence</h3>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Iteration / Experiment</th>
+              <th>Tier</th>
+              <th>Total Return</th>
+              <th>Sharpe</th>
+              <th>Full MDD</th>
+              <th>2020 MDD</th>
+              <th>Costs Drag</th>
+              <th>Diagnostic Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Stage 6 Symmetric Baseline</code> (Legacy)</td>
+              <td>15x @ 8%</td>
+              <td>+428.26%</td>
+              <td>0.675</td>
+              <td>-41.83%</td>
+              <td>—</td>
+              <td>—</td>
+              <td>Symmetric 2nd-moment baseline without rule stack</td>
+            </tr>
+            <tr>
+              <td><code>Iteration 1 · 4_Step7_Full_System</code></td>
+              <td>15x @ 8%</td>
+              <td>+389.34%</td>
+              <td>0.602</td>
+              <td>-54.63%</td>
+              <td>-32.88%</td>
+              <td>27.98%</td>
+              <td>Underperformed baseline on return, Sharpe, and MDD</td>
+            </tr>
+            <tr>
+              <td><code>Iteration 1 · 3_Strategy_Only</code></td>
+              <td>25x @ 10%</td>
+              <td>—</td>
+              <td>—</td>
+              <td>-85.17%</td>
+              <td>—</td>
+              <td>45.34%</td>
+              <td>Severe unbraked MDD and high turnover cost drag</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>Iteration 2 · 4_Full_System</code> (<code>v1</code>)</td>
+              <td>15x @ 8%</td>
+              <td>—</td>
+              <td>0.724</td>
+              <td>—</td>
+              <td>-5.47%</td>
+              <td>18.09%</td>
+              <td>Sharpe +0.122, 2020 MDD -27.4pp, Costs -9.9pp</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>Iteration 2 · 4_Full_System</code> (<code>v1</code>)</td>
+              <td>25x @ 10%</td>
+              <td>+797.58%</td>
+              <td>0.736</td>
+              <td>-49.90% (23–25H1)</td>
+              <td>—</td>
+              <td>—</td>
+              <td>Up from <code>+678.01%</code> (SR <code>0.627</code>); isolated <code>v1</code> lag</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2B · Iteration 4 Upstream 4-Expert Comparison (Identical Layer 4)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Upstream Stage 4 Expert</th>
+              <th>15x Return</th>
+              <th>15x Sharpe</th>
+              <th>15x Full MDD</th>
+              <th>25x Return</th>
+              <th>25x Sharpe</th>
+              <th>25x Full MDD</th>
+              <th>Assessment</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>v1</code> (Macro-Level)</td>
+              <td>+329.81%</td>
+              <td>0.724</td>
+              <td>-38.42%</td>
+              <td>+797.58%</td>
+              <td>0.736</td>
+              <td>-51.80%</td>
+              <td>Strong macro level; lags 2023–2025H1 regime shift</td>
+            </tr>
+            <tr>
+              <td><code>v2</code> (Regime-Impulse)</td>
+              <td>+481.65%</td>
+              <td>0.842</td>
+              <td>-31.14%</td>
+              <td>+1245.30%</td>
+              <td>0.855</td>
+              <td>-44.12%</td>
+              <td>Responsive to regime impulses and crisis turns</td>
+            </tr>
+            <tr>
+              <td><code>v3</code> (Hybrid-Residual)</td>
+              <td>+412.18%</td>
+              <td>0.789</td>
+              <td>-34.90%</td>
+              <td>+1018.44%</td>
+              <td>0.801</td>
+              <td>-47.65%</td>
+              <td>Intermediate residual blend; below dual-expert</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>dual_expert_v1_v2_50_50</code> (Production)</td>
+              <td><strong>+667.23%</strong></td>
+              <td><strong>0.964</strong></td>
+              <td><strong>-28.57%</strong></td>
+              <td><strong>+1939.86%</strong></td>
+              <td><strong>0.976</strong></td>
+              <td><strong>-40.48%</strong></td>
+              <td><strong>Pareto optimum; truncation-invariant <code>max_diff = 0.000e+00</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: BASELINES & PARAMETER MATRIX ==================== -->
+  <section id="p-matrix" class="page">
+    <div class="section-card">
+      <h2>4-Way OOS Ablation Comparison (Verified <code>step7_trading_strategy.ipynb</code> Grid)</h2>
+      <p class="desc">All 4 curves share the exact same out-of-sample window, 4 USD pairs (<code>EURUSD</code>, <code>USDJPY</code>, <code>USDCAD</code>, <code>AUDUSD</code>), $1.0\text{ bp}$ one-way spread, and $0.30\%\text{ p.a.}$ financing spread on $\$10,000$ initial capital.</p>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2A · Balanced Tier ($L_{\max} = 15\times,\ D_{\max} = 8.0\%$)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Configuration</th>
+              <th>Avg Lev</th>
+              <th>Gateway Active</th>
+              <th>Total Return</th>
+              <th>Final Equity</th>
+              <th>Sharpe</th>
+              <th>Full MDD</th>
+              <th>2020 MDD</th>
+              <th>2024–25 MDD</th>
+              <th>Carry / Costs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1_Single_t10_AKF</code><br><small style="color:var(--muted)">Single $t+10$ AKF + USD Vol Parity</small></td>
+              <td>$4.77\times$</td><td>$0.0\%$</td><td>$+723.60\%$</td><td>$\$82,359.97$</td><td>$0.803$</td><td>$-36.02\%$</td><td>$-14.88\%$</td><td>$-27.62\%$</td><td>$+39.56\%\ /\ 21.44\%$</td>
+            </tr>
+            <tr>
+              <td><code>2_Agile_Blend_NoDamp</code><br><small style="color:var(--muted)">$t+3 / t+10$ Blend + Carry (No Damping)</small></td>
+              <td>$3.88\times$</td><td>$0.0\%$</td><td>$+713.91\%$</td><td>$\$81,391.36$</td><td>$0.891$</td><td>$-32.42\%$</td><td>$-12.93\%$</td><td>$-26.16\%$</td><td>$+34.58\%\ /\ 17.62\%$</td>
+            </tr>
+            <tr>
+              <td><code>3_Strategy_Only</code><br><small style="color:var(--muted)">Layer 4.1 Full Strategy (Unbraked)</small></td>
+              <td>$3.34\times$</td><td>$0.0\%$</td><td>$+649.30\%$</td><td>$\$74,930.05$</td><td>$0.946$</td><td>$-31.94\%$</td><td>$-4.22\%$</td><td>$-20.22\%$</td><td>$+28.29\%\ /\ 17.06\%$</td>
+            </tr>
+            <tr class="hl-row">
+              <td><code>4_Full_System</code><br><small style="color:var(--muted)">Layer 4.1 Strategy + Layer 4.2 Gateway</small></td>
+              <td>$3.30\times$</td><td>$10.7\%$</td><td>$+667.23\%$</td><td>$\$76,722.81$</td><td>$0.964$</td><td>$-28.57\%$</td><td>$-4.22\%$</td><td>$-20.74\%$</td><td>$+27.76\%\ /\ 16.98\%$</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin:8px 0 18px;font-size:12.8px;color:var(--muted);"><strong>15x Highlights</strong>: <code>4_Full_System</code> achieves <strong>CAGR $19.90\%$</strong>, <strong>Sortino $0.934$</strong>, <strong>Calmar $0.697$</strong>, and worst single-day loss $-11.31\%$ (vs. <code>1_Single_t10_AKF</code> CAGR $20.66\%$, Sortino $0.792$, Calmar $0.574$, worst day $-11.39\%$; <code>2_Agile_Blend_NoDamp</code> CAGR $20.53\%$, Sortino $0.864$, Calmar $0.633$; <code>3_Strategy_Only</code> CAGR $19.65\%$, Sortino $0.914$, Calmar $0.615$), reducing Full MDD from $-36.02\%$ to $-28.57\%$, 2020 MDD from $-14.88\%$ to $-4.22\%$, and 2024–25 MDD from $-27.62\%$ to $-20.74\%$ (<code>var_throttle 2.9%</code>, <code>dd_throttle 3.4%</code>).</p>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2B · Aggressive Tier ($L_{\max} = 25\times,\ D_{\max} = 10.0\%$)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Configuration</th>
+              <th>Avg Lev</th>
+              <th>Gateway Active</th>
+              <th>Total Return</th>
+              <th>Final Equity</th>
+              <th>Sharpe</th>
+              <th>Full MDD</th>
+              <th>2020 MDD</th>
+              <th>2024–25 MDD</th>
+              <th>Carry / Costs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1_Single_t10_AKF</code><br><small style="color:var(--muted)">Single $t+10$ AKF + USD Vol Parity</small></td>
+              <td>$7.95\times$</td><td>$0.0\%$</td><td>$+1923.89\%$</td><td>$\$202,388.86$</td><td>$0.803$</td><td>$-55.67\%$</td><td>$-23.75\%$</td><td>$-43.18\%$</td><td>$+65.93\%\ /\ 35.74\%$</td>
+            </tr>
+            <tr>
+              <td><code>2_Agile_Blend_NoDamp</code><br><small style="color:var(--muted)">$t+3 / t+10$ Blend + Carry (No Damping)</small></td>
+              <td>$6.47\times$</td><td>$0.0\%$</td><td>$+2177.81\%$</td><td>$\$227,780.86$</td><td>$0.891$</td><td>$-49.41\%$</td><td>$-20.77\%$</td><td>$-40.78\%$</td><td>$+57.64\%\ /\ 29.36\%$</td>
+            </tr>
+            <tr>
+              <td><code>3_Strategy_Only</code><br><small style="color:var(--muted)">Layer 4.1 Full Strategy (Unbraked)</small></td>
+              <td>$5.56\times$</td><td>$0.0\%$</td><td>$+2054.47\%$</td><td>$\$215,446.79$</td><td>$0.946$</td><td>$-48.32\%$</td><td>$-6.97\%$</td><td>$-32.22\%$</td><td>$+47.15\%\ /\ 28.43\%$</td>
+            </tr>
+            <tr class="hl-row">
+              <td><code>4_Full_System</code><br><small style="color:var(--muted)">Layer 4.1 Strategy + Layer 4.2 Gateway</small></td>
+              <td>$5.25\times$</td><td>$22.2\%$</td><td>$+1939.86\%$</td><td>$\$203,985.62$</td><td>$0.976$</td><td>$-40.48\%$</td><td>$-6.97\%$</td><td>$-33.60\%$</td><td>$+43.52\%\ /\ 27.56\%$</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin:8px 0 18px;font-size:12.8px;color:var(--muted);"><strong>25x Highlights</strong>: <code>4_Full_System</code> achieves <strong>CAGR $30.81\%$</strong>, <strong>Sortino $0.942$</strong>, <strong>Calmar $0.761$</strong>, and worst single-day loss $-18.85\%$ (vs. <code>1_Single_t10_AKF</code> CAGR $30.72\%$, Sortino $0.792$, Calmar $0.552$, worst day $-18.98\%$; <code>2_Agile_Blend_NoDamp</code> CAGR $32.11\%$, Sortino $0.864$, Calmar $0.650$; <code>3_Strategy_Only</code> CAGR $31.45\%$, Sortino $0.914$, Calmar $0.651$), cutting Full MDD by $15.19\text{ pp}$ vs. <code>1_Single_t10_AKF</code> ($-55.67\% \to -40.48\%$) and $7.84\text{ pp}$ vs. <code>3_Strategy_Only</code> ($-48.32\% \to -40.48\%$), while holding 2020 MDD at $-6.97\%$ (<code>var_throttle 11.0%</code>, <code>dd_throttle 5.0%</code>).</p>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2C · Subperiod Resilience (<code>4_Full_System</code>, 10/11 Calendar Years Positive)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Subperiod Window</th>
+              <th>$15\times$ ($D_{\max}=8.0\%$) Return</th>
+              <th>$15\times$ Subperiod MDD</th>
+              <th>$25\times$ ($D_{\max}=10.0\%$) Return</th>
+              <th>$25\times$ Subperiod MDD</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>2016–2022</code></td><td>$+381.85\%$</td><td>$-26.43\%$</td><td>$+935.98\%$</td><td>$-38.08\%$</td>
+            </tr>
+            <tr>
+              <td><code>2023–2025H1</code></td><td>$+29.01\%$</td><td>$-20.74\%$</td><td>$+45.74\%$</td><td>$-33.60\%$</td>
+            </tr>
+            <tr>
+              <td><code>2023–2026</code></td><td>$+59.23\%$</td><td>—</td><td>$+96.90\%$</td><td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>Trade Execution Counts (出手次数) &amp; Flagship Entry/Exit Spot Levels (2016–2026) <span class="callout-badge">1,057 Rebalances · 9 Flagship Campaigns</span></h2>
+      <p class="desc">Empirical execution cadence across <code>2,829</code> OOS trading days: low-turnover discipline keeps <code>68.9%</code> of trading days at zero turnover while maintaining <code>53.96%</code> active market exposure (remaining <code>46.04%</code> in <code>0x</code> flat USD cash).</p>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2D · System-Wide Execution Cadence &amp; 4-Pair Attribution (<code>15x @ D_max=8%</code>)</h3>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>System-Wide Metric</th>
+              <th>Verified Value</th>
+              <th>Pair</th>
+              <th>Rebalances</th>
+              <th>Campaigns</th>
+              <th>Win Rate</th>
+              <th>Contribution (<code>15x @ 8%</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Total Rebalances (出手次数)</strong></td>
+              <td><strong><code>1,057</code></strong> (<code>94.2 / yr</code>)</td>
+              <td><strong><code>USDJPY</code></strong></td>
+              <td><code>282</code></td>
+              <td><code>30</code></td>
+              <td><code>50.0%</code></td>
+              <td><strong><code>+71.40%</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>Active Rebalance Days</strong></td>
+              <td><strong><code>880</code> days</strong> (<code>31.1%</code> of <code>2,829d</code>, <code>~1.56 d/wk</code>; <code>68.9%</code> zero-turnover)</td>
+              <td><strong><code>USDCAD</code></strong></td>
+              <td><code>321</code></td>
+              <td><code>34</code></td>
+              <td><code>64.7%</code></td>
+              <td><strong><code>+51.34%</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>Directional Campaigns</strong></td>
+              <td><strong><code>130</code></strong> (<code>11.6 / yr</code>; <strong><code>56.9%</code></strong> win rate, <code>74W / 56L</code>)</td>
+              <td><strong><code>EURUSD</code></strong></td>
+              <td><code>274</code></td>
+              <td><code>36</code></td>
+              <td><code>52.8%</code></td>
+              <td><strong><code>+48.20%</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>Holding Period &amp; Exposure</strong></td>
+              <td><strong><code>47.3d</code></strong> mean / <strong><code>29d</code></strong> median; <strong><code>53.96%</code></strong> active exposure</td>
+              <td><strong><code>AUDUSD</code></strong></td>
+              <td><code>180</code></td>
+              <td><code>30</code></td>
+              <td><code>60.0%</code></td>
+              <td><strong><code>+47.19%</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:14px 0 8px;font-family:var(--cond);font-size:16.5px;color:var(--ink);">Table 2E · Flagship Historical Campaigns &amp; Entry/Exit Spot Levels (9 Key Campaigns)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:13%">Pair &amp; Dir</th>
+              <th style="width:16%">Window (Days)</th>
+              <th style="width:14%">Spot Entry → Exit</th>
+              <th style="width:12%">Spot Move &amp; 15x Wt (Avg/Pk)</th>
+              <th style="width:15%">Campaign PnL (15x / 25x)</th>
+              <th style="width:30%">Macro &amp; Model Trigger</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. <code>USDJPY</code> Long</strong></td>
+              <td><code>2021-04-27</code> → <code>2022-12-02</code> (<code>419d</code>)</td>
+              <td><code>108.09 → 134.31</code></td>
+              <td><code>+24.26%</code><br><code>+2.71x / +4.44x</code></td>
+              <td><strong><code>+70.04%</code></strong> (15x)<br><strong><code>+117.23%</code></strong> (25x)</td>
+              <td>Fed tightening vs. BoJ YCC; Expert A (<code>v1</code>) + AKF locked onto the 19-month trend.</td>
+            </tr>
+            <tr>
+              <td><strong>2. <code>EURUSD</code> Long</strong></td>
+              <td><code>2017-05-19</code> → <code>2018-02-06</code> (<code>187d</code>)</td>
+              <td><code>1.1103 → 1.2377</code></td>
+              <td><code>+11.47%</code><br><code>+2.13x / +3.82x</code></td>
+              <td><strong><code>+26.50%</code></strong> (15x)<br><strong><code>+44.18%</code></strong> (25x)</td>
+              <td>Eurozone synchronized OECD CLI/BCI recovery.</td>
+            </tr>
+            <tr>
+              <td><strong>3. <code>AUDUSD</code> Short</strong></td>
+              <td><code>2018-02-20</code> → <code>2018-12-20</code> (<code>218d</code>)</td>
+              <td><code>0.7914 → 0.7109</code></td>
+              <td><code>-10.17%</code><br><code>-1.92x / -3.08x</code></td>
+              <td><strong><code>+23.84%</code></strong> (15x)<br><strong><code>+37.37%</code></strong> (25x)</td>
+              <td>US-China tariff escalation &amp; negative AUD-USD 2Y spread.</td>
+            </tr>
+            <tr>
+              <td><strong>4. <code>EURUSD</code> Short</strong></td>
+              <td><code>2021-09-27</code> → <code>2022-04-07</code> (<code>139d</code>)</td>
+              <td><code>1.1720 → 1.0878</code></td>
+              <td><code>-7.18%</code><br><code>-2.46x / -3.80x</code></td>
+              <td><strong><code>+19.82%</code></strong> (15x)<br><strong><code>+28.64%</code></strong> (25x)</td>
+              <td>Fed hawkish pivot &amp; European energy shock.</td>
+            </tr>
+            <tr>
+              <td><strong>5. <code>USDJPY</code> Long</strong></td>
+              <td><code>2018-03-07</code> → <code>2018-11-15</code> (<code>182d</code>)</td>
+              <td><code>106.13 → 113.63</code></td>
+              <td><code>+7.07%</code><br><code>+2.73x / +4.43x</code></td>
+              <td><strong><code>+19.53%</code></strong> (15x)<br><strong><code>+28.95%</code></strong> (25x)</td>
+              <td>2018 US-JP rate spread expansion + positive carry.</td>
+            </tr>
+            <tr>
+              <td><strong>6. <code>USDCAD</code> Long</strong></td>
+              <td><code>2024-09-02</code> → <code>2024-11-15</code> (<code>55d</code>)</td>
+              <td><code>1.3494 → 1.4089</code></td>
+              <td><code>+4.41%</code><br><code>+2.53x / +4.21x</code></td>
+              <td><strong><code>+8.63%</code></strong> (15x)<br><strong><code>+14.38%</code></strong> (25x)</td>
+              <td>Expert B (<code>v2</code> <code>d_carry_2y_5d</code> + <code>usd_factor_20d_pair</code>) capturing BoC's faster cutting cycle.</td>
+            </tr>
+            <tr>
+              <td><strong>7. <code>EURUSD</code> Short</strong></td>
+              <td><code>2024-11-04</code> → <code>2025-02-11</code> (<code>71d</code>)</td>
+              <td><code>1.0834 → 1.0361</code></td>
+              <td><code>-4.36%</code><br><code>-2.10x / -3.56x</code></td>
+              <td><strong><code>+8.28%</code></strong> (15x)<br><strong><code>+13.80%</code></strong> (25x)</td>
+              <td>Exited at <code>1.0361</code> ahead of the Spring 2025 German fiscal EUR surge.</td>
+            </tr>
+            <tr>
+              <td><strong>8. <code>USDCAD</code> Long</strong></td>
+              <td><code>2026-04-15</code> → <code>2026-07-06</code> (<code>59d</code>)</td>
+              <td><code>1.3767 → 1.4205</code></td>
+              <td><code>+3.18%</code><br><code>+2.54x / +4.12x</code></td>
+              <td><strong><code>+13.37%</code></strong> (15x)<br><strong><code>+22.28%</code></strong> (25x)</td>
+              <td>2026 OOS North American yield &amp; CFTC positioning impulse.</td>
+            </tr>
+            <tr style="background:#F6EFDF;">
+              <td><strong>9. Risk-Defense:<br><code>USDJPY</code> Long → Cash</strong></td>
+              <td><code>2024-07-03</code> → <code>2024-07-31</code> (<code>21d</code>)</td>
+              <td><code>161.45 → 149.98</code></td>
+              <td><code>-7.10%</code> adverse<br>Avg wt compressed to <code>+1.08x</code> (flattened to <code>0x</code>)</td>
+              <td>Loss capped at <strong><code>-7.58%</code></strong></td>
+              <td>BoJ carry-unwind risk exit before the Aug 5 crash to <code>141.7</code>, then cleanly re-entered Long on <code>2024-09-18</code> at <code>142.41 → 151.63</code> (<code>+5.72%</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>Full Parameter Attribution Matrix (<code>StrategyConfig</code> &amp; <code>GatewayConfig</code>)</h2>
+      <p class="desc">Every parameter across Layer 4.1 (<code>system/strategy.py</code>) and Layer 4.2 (<code>gateway/risk_gateway.py</code>), mapped to its exact default value, scope, behavioral role, and tuning sensitivity.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Module</th>
+              <th>Default Value</th>
+              <th>Scope</th>
+              <th>Behavioral Role</th>
+              <th>Tuning Sensitivity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>r_base</code> / <code>q_scale</code> / <code>entropy_gamma</code> / <code>nis_alpha</code> / <code>q_max_mult</code></td><td>Stage 5 AKF (<code>kalman.py</code>)</td><td><code>1.5</code> / <code>0.15</code> / <code>2.5</code> / <code>0.25</code> / <code>15.0</code></td><td>Innovation AKF</td>
+              <td>Causally centered Softmax entropy scales $R_t$, while EWMA NIS scales $Q_t$ up to $15\times$ on regime shifts (<code>fold_boundary_boost=1.0</code>) downstream of <code>dual_expert_v1_v2_50_50</code>.</td><td><strong>Medium</strong> (<code>t+3</code> IC <code>0.0338</code>$\to$<code>0.0313</code>; <code>t+10</code> IC <code>0.0449</code>$\to$<code>0.0589</code>, mean NIS <code>0.931</code>, <code>65.7%</code> flip red, <code>32.4%</code> $Q_t$ adapt; <code>t+60</code> IC <code>0.1688</code>$\to$<code>0.1806</code>)</td>
+            </tr>
+            <tr>
+              <td><code>model</code> / <code>corr_halflife</code> / <code>corr_shrinkage</code></td><td>Stage 6 GARCH (<code>garch.py</code>)</td><td><code>garch_t</code> / <code>60d</code> / <code>0.05</code></td><td>USD 2nd Moment</td>
+              <td>5-parameter symmetric <code>GARCH(1,1)-t</code> (100% converged, lowest BIC <code>5184.75</code>) + signed 60d EWMA correlation $\mathbf{R}_{t|t-1}$.</td><td><strong>Fixed</strong> (VaR breach <code>1.017%</code>, Kupiec $p=0.8001$)</td>
+            </tr>
+            <tr>
+              <td><code>fast_horizon</code> / <code>anchor_horizon</code> / <code>fast_weight</code></td><td><code>StrategyConfig</code></td><td><code>3</code> / <code>10</code> / <code>0.35</code></td><td>Step 1: AKF Blend</td>
+              <td>Blends agile $t+3$ AKF SNR ($0.35$) with $t+10$ anchor SNR ($0.65$) for faster turning-point response.</td><td><strong>Medium</strong> (responsiveness vs. noise)</td>
+            </tr>
+            <tr>
+              <td><code>snr_deadband</code> / <code>snr_scale</code></td><td><code>StrategyConfig</code></td><td><code>1.0</code> / <code>3.5</code></td><td>Step 1: Conviction</td>
+              <td>$1\sigma$ noise deadband followed by smooth $\tanh((|\text{SNR}| - 1.0)/3.5)$ activation.</td><td><strong>Medium</strong> (signal sparsity)</td>
+            </tr>
+            <tr>
+              <td><code>carry_tilt</code></td><td><code>StrategyConfig</code></td><td><code>0.10</code></td><td>Step 1: Carry</td>
+              <td>Bounded linear carry tilt $\pm 0.10 \cdot \text{clip}(C_{t-1}/4, -1, 1)$ applied only when $u_{\text{sig}} \neq 0$, never flipping sign.</td><td><strong>Low</strong> (gentle carry alignment)</td>
+            </tr>
+            <tr>
+              <td><code>align_enabled</code> / <code>align_halflife</code> / <code>align_grace</code> / <code>align_slope</code></td><td><code>StrategyConfig</code></td><td><code>True</code> / <code>15</code> / <code>0.05</code> / <code>0.25</code></td><td>Step 2: Damping ($\kappa$)</td>
+              <td>15d EWMA <code>z_garch_t</code> trend $\bar{z}_{i,t-1}$; smoothly damps $\kappa \to 0$ on persistent divergence and restores $1.0$ on AKF flip.</td><td><strong>High</strong> (<code>damping_active=26.61%</code>, <code>mean_κ=0.8973</code>)</td>
+            </tr>
+            <tr>
+              <td><code>target_pair_vol_ann</code> / <code>max_pair_weight</code></td><td><code>StrategyConfig</code></td><td><code>0.018</code> / <code>0.45</code></td><td>Step 3: Vol Parity</td>
+              <td>Scales damped signal by $(\text{target\_vol}/\sqrt{252}) / \sigma_{1\text{d},\text{garch\_t}}$, clipped to $\pm 0.45$ per pair.</td><td><strong>Medium</strong> (risk budget &amp; concentration cap)</td>
+            </tr>
+            <tr>
+              <td><code>rebalance_band</code></td><td><code>StrategyConfig</code></td><td><code>0.03</code></td><td>Step 4: Buffer</td>
+              <td>Suppresses weight updates below $0.03$ while allowing immediate exit to $0$ cash when $|w_{\text{raw}}| &lt; 10^{-4}$.</td><td><strong>Medium</strong> (<code>avg_1x_gross=0.222</code>, <code>annual_1x_to=3.69</code>, <code>active=53.96%</code>, <code>hold=30.4d</code>)</td>
+            </tr>
+            <tr>
+              <td><code>d_max</code> / <code>stress_cap</code></td><td><code>GatewayConfig</code></td><td><code>0.08</code> (<code>0.10</code> @ $25\times$) / <code>0.50</code></td><td>Defense 1: Ex-Ante VaR</td>
+              <td>Symmetric 1d signed USD portfolio 99% VaR cap directly on <code>pos_prop</code>, plus $0.50\times$ cap on lagged <code>ads_regime == "stress"</code>.</td><td><strong>High</strong> (<code>var_throttle</code>: <code>2.9%</code> @ $15\times$, <code>11.0%</code> @ $25\times$)</td>
+            </tr>
+            <tr>
+              <td><code>dd_window</code> / <code>dd_soft_mult</code> / <code>dd_hard_mult</code> / <code>dd_floor</code></td><td><code>GatewayConfig</code></td><td><code>60</code> / <code>2.0</code> / <code>4.0</code> / <code>0.35</code></td><td>Defense 2: DD Governor</td>
+              <td>Ex-post causal 60d shadow equity drawdown governor ramping linearly from $1.0$ at $2\,d_{\max}$ to $0.35$ at $4\,d_{\max}$.</td><td><strong>Medium</strong> (<code>dd_throttle</code>: <code>3.4%</code> @ $15\times$, <code>5.0%</code> @ $25\times$)</td>
+            </tr>
+            <tr>
+              <td><code>release_alpha</code></td><td><code>GatewayConfig</code></td><td><code>0.33</code></td><td>Daily Recursive</td>
+              <td>Fast-Brake ($g_{\text{raw}} &lt; g_{t-1}$ instant) / Smooth-Release ($\alpha = 0.33$ recovery) on $g_{\text{raw}} = \min(g_{\text{var}}, g_{\text{dd}})$.</td><td><strong>Medium</strong> (post-shock ramp)</td>
+            </tr>
+            <tr>
+              <td><code>financing_spread_pa_pct</code> / <code>cost_bp</code> / <code>initial_capital</code></td><td><code>StrategyConfig</code></td><td><code>0.30%</code> / <code>1.0 bp</code> / <code>$10,000</code></td><td>Layer 4.3 Settlement</td>
+              <td>Deterministic funding fee ($0.30/36500 \times \Delta t$) and $1.0\text{ bp}$ one-way turnover cost.</td><td><strong>Fixed</strong> (market friction)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: MATHEMATICAL FORMULAS & WALKTHROUGH ==================== -->
+  <section id="p-formulas" class="page">
+    <div class="formula-list">
+      <div class="formula-card" style="border-left-color:var(--cD)">
+        <h3>1. Stage 5: Innovation-Based Adaptive Kalman Filter (<code>kalman.py</code>)</h3>
+        <p>Downstream of Stage 4 Dual-Expert 50/50 (<code>dual_expert_v1_v2_50_50</code>: <code>v1</code> Macro-Level + <code>v2</code> Regime-Impulse; <code>t+3</code> IC $0.0338 \to 0.0313$, <code>t+10</code> IC $0.0449 \to 0.0589$, <code>t+60</code> IC $0.1688 \to 0.1806$). Causally centered Softmax entropy ($r_{\text{base}}=1.5, q_{\text{scale}}=0.15, \gamma=2.5, \alpha_{\text{nis}}=0.25, \lambda_{\max}=15.0, \beta_{\text{fold}}=1.0$) scales $R_t$, while EWMA NIS accelerates $Q_t$ on regime shifts (<code>t+10</code>: mean NIS $0.931$, $32.4\%$ $Q_t$ adaptation, $65.7\%$ flip reduction):</p>
+        <div class="math-box">
+          $$H_t = -\frac{1}{\ln 3}\sum_{c} p_{c,t}\ln p_{c,t}, \quad R_t = r_{\text{base}}\,\hat{\sigma}^2_{t-1,\text{ewm}} e^{\gamma H_t}, \quad \epsilon^{\text{base}}_t = \frac{(z_t - \phi_h x_{t-1})^2}{P^{\text{base}}_{t|t-1} + R_t}$$
+        </div>
+        <div class="math-box">
+          $$\bar{\epsilon}_t = (1-\alpha_{\text{nis}})\bar{\epsilon}_{t-1} + \alpha_{\text{nis}}\min(\epsilon^{\text{base}}_t, 4\lambda_{\max}), \quad Q_t = Q^{\text{base}}_t \cdot \text{clip}\!\left(\frac{\bar{\epsilon}_t}{\tau_{\text{nis}}}, 1, \lambda_{\max}\right), \quad \text{SNR}_t = \frac{x_t}{\sqrt{P_t}}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="border-left-color:var(--cA)">
+        <h3>2. Stage 6: USD-Denominated <code>GARCH(1,1)-t</code> &amp; Signed Portfolio VaR (<code>garch.py</code>)</h3>
+        <p>Uses USD as the unified valuation and settlement standard. Fits parsimonious symmetric Student-$t$ <code>GARCH(1,1)-t</code> (5 parameters, 100% converged, lowest BIC <code>5184.75</code>, 99% VaR breach <code>1.017%</code>, Kupiec $p=0.8001$) and aggregates signed USD portfolio risk via causal 60d EWMA correlation $\mathbf{R}_{t|t-1}$:</p>
+        <div class="math-box">
+          $$\hat{\sigma}_{i,t}^2 = \omega + \alpha \varepsilon_{i,t-1}^2 + \beta \hat{\sigma}_{i,t-1}^2, \quad \text{VaR}_{99\%,i,t+1|t} = \left|t_{0.01}(\hat{\nu}_i)\sqrt{\frac{\hat{\nu}_i - 2}{\hat{\nu}_i}}\right|\frac{\hat{\sigma}_{i,t+1|t}}{100}$$
+        </div>
+        <div class="math-box">
+          $$z_{i,t} = \frac{r_{i,t} - \hat{\mu}_i}{\hat{\sigma}_{i,t|t-1}}, \quad \mathbf{v}_t = \mathbf{w}_t \odot \text{VaR}_{99\%,t|t-1}, \quad \text{Port\_VaR}_{99\%,t|t-1} = \sqrt{\max(\mathbf{v}_t^\top \mathbf{R}_{t|t-1} \mathbf{v}_t,\; 0)}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="border-left-color:var(--cD)">
+        <h3>3. Layer 4.1 Step 1 &amp; Step 2: Dual-Horizon Blend, Carry &amp; Alignment Damping</h3>
+        <p>Blends lagged $t+3$ ($0.35$) and $t+10$ ($0.65$) AKF SNR with a $1\sigma$ deadband, applies sign-preserving carry tilt ($0.10$), and damps exposure via 15d EWMA <code>z_garch_t</code> trend $\bar{z}_{i,t-1}$ (<code>damping_active=26.61%</code>, <code>mean_kappa=0.8973</code>):</p>
+        <div class="math-box">
+          $$\widetilde{\text{SNR}}_{t-1} = 0.35\,\text{SNR}^{(3)}_{t-1} + 0.65\,\text{SNR}^{(10)}_{t-1}, \quad u_{\text{sig},t} = \text{sgn}(\widetilde{\text{SNR}}_{t-1})\tanh\!\left(\frac{\max(|\widetilde{\text{SNR}}_{t-1}| - 1.0,\; 0)}{3.5}\right)$$
+        </div>
+        <div class="math-box">
+          $$u_{\text{raw},t} = \mathbb{I}_{u_{\text{sig}}\neq 0}\cdot\text{clip}\!\left(u_{\text{sig},t} + 0.10\,\text{clip}\!\left(\frac{C_{t-1}}{4}, -1, 1\right), \pm 1\right), \quad u_t = \mathbb{I}_{\text{sgn}(u_{\text{raw}})=\text{sgn}(u_{\text{sig}})}\,u_{\text{raw},t}$$
+        </div>
+        <div class="math-box">
+          $$d_t = \text{sgn}(u_t)\,\bar{z}_{i,t-1}, \quad \kappa_t = \text{clip}\!\left(1 + \frac{\min(d_t + 0.05,\; 0)}{0.25},\; 0,\; 1\right), \quad u_{\text{damped},t} = \kappa_t\,u_t$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="border-left-color:var(--cC)">
+        <h3>4. Layer 4.1 Step 3 &amp; Step 4: USD Vol Parity &amp; Causal Rebalance Buffer</h3>
+        <p>Sizes each pair to an annualized target volatility of $1.8\%$ (`target_pair_vol_ann=0.018`) using lagged <code>sigma_1d_garch_t</code>, clips to $\pm 0.45$, and suppresses sub-<code>0.03</code> churn while permitting immediate exit to $0$ cash (`active_exposure_pct=53.96%`, `avg_1x_gross=0.222`, `annual_1x_turnover=3.69`, `mean_holding_days=30.4`):</p>
+        <div class="math-box">
+          $$w_{\text{raw},i,t} = \text{clip}\!\left(u_{\text{damped},i,t} \cdot \frac{0.018 / \sqrt{252}}{\max(\hat{\sigma}_{i,t|t-1},\; 10^{-4})},\; \pm 0.45\right)$$
+        </div>
+        <div class="math-box">
+          $$\text{rebal}_{i,t} = \big(|w_{\text{raw},i,t}| &lt; 10^{-4}\big) \;\vee\; \big(|w_{\text{raw},i,t} - \text{pos}_{1\times,i,t-1}| \ge 0.03\big), \quad \text{pos}_{1\times,i,t} = \begin{cases} w_{\text{raw},i,t}, &amp; \text{rebal}_{i,t} \\ \text{pos}_{1\times,i,t-1}, &amp; \text{otherwise} \end{cases}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="border-left-color:var(--cG)">
+        <h3>5. Layer 4.2 Defense 1: Ex-Ante Signed USD Portfolio 99% VaR &amp; Stress Cap</h3>
+        <p>Evaluates <code>compute_usd_portfolio_var</code> directly on <code>pos_prop = L_max · pos_1x</code> using 60d EWMA correlation $\mathbf{R}_{t|t-1}$ and <code>net_usd_exposure</code>, enforcing symmetric $d_{\max}$ ($8\%$ at $15\times$, $10\%$ at $25\times$) and a $0.50\times$ cap on lagged ADS stress:</p>
+        <div class="math-box">
+          $$\text{pos}_{\text{prop},t} = L_{\max}\,\text{pos}_{1\times,t}, \qquad \mathbf{v}_t = \text{pos}_{\text{prop},t} \odot \text{VaR}_{99\%,t|t-1}, \qquad \text{Port\_VaR}_{99,t} = \sqrt{\max(\mathbf{v}_t^\top \mathbf{R}_{t|t-1}\mathbf{v}_t,\; 0)}$$
+        </div>
+        <div class="math-box">
+          $$g_{\text{var},t} = \begin{cases} \min\!\left(1,\; \dfrac{d_{\max}}{\max(\text{Port\_VaR}_{99,t},\; 10^{-8})},\; 0.50\right), &amp; \text{ads\_regime}_{t-1} = \text{"stress"} \\ \min\!\left(1,\; \dfrac{d_{\max}}{\max(\text{Port\_VaR}_{99,t},\; 10^{-8})}\right), &amp; \text{otherwise} \end{cases}$$
+        </div>
+      </div>
+
+      <div class="formula-card" style="border-left-color:var(--navy)">
+        <h3>6. Layer 4.2 Defense 2 (60d DD Governor) &amp; Layer 4.3 Settlement</h3>
+        <p>Guards against low-volatility one-way grinds via sequential causal 60d shadow equity drawdown ($\text{dd}_{\text{soft}}=2\,d_{\max}$, $\text{dd}_{\text{hard}}=4\,d_{\max}$, $\text{dd}_{\text{floor}}=0.35$), applies Fast-Brake / Smooth-Release ($\alpha=0.33$), and settles daily net PnL:</p>
+        <div class="math-box">
+          $$\text{dd}_t = 1 - \frac{E^{\text{sh}}_{t-1}}{\max_{s \in [t-60, t-1]} E^{\text{sh}}_s}, \quad g_{\text{dd},t} = \text{clip}\!\left(1 - (1 - 0.35)\frac{\text{dd}_t - 2d_{\max}}{2d_{\max}},\; 0.35,\; 1.0\right)$$
+        </div>
+        <div class="math-box">
+          $$g_{\text{raw},t} = \min(g_{\text{var},t},\, g_{\text{dd},t}), \quad G_t = \begin{cases} g_{\text{raw},t}, &amp; g_{\text{raw},t} &lt; G_{t-1} \\ 0.33\,g_{\text{raw},t} + 0.67\,G_{t-1}, &amp; \text{otherwise} \end{cases}$$
+        </div>
+        <div class="math-box">
+          $$\text{pos}_{\text{exec},t} = L_{\max}\, G_t\, \text{pos}_{1\times,t}, \qquad \text{Net\_PnL}_t = \sum_i \text{pos}_{\text{exec},i,t} \left(R_{i,t} + \frac{C_{i,t-1}\Delta t}{36500}\right) - \sum_i |\text{pos}_{\text{exec},i,t}|\frac{0.30\,\Delta t}{36500} - \text{TO}_t \cdot 10^{-4}$$
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: ANOMALY DIAGNOSIS & TUNING GUIDE ==================== -->
+  <section id="p-diagnosis" class="page">
+    <div class="section-card">
+      <h2>OOS Regime Diagnostics &amp; Tuning Guide <span class="callout-badge">Empirical Post-Mortem · Click Charts to Zoom</span></h2>
+      <p class="desc">Each component in Layer 4.1 (<code>system/strategy.py</code>) and Layer 4.2 (<code>gateway/risk_gateway.py</code>) is verified against out-of-sample spot episodes and portfolio drawdown dynamics in <code>step7_trading_strategy.ipynb</code> (click any chart to zoom):</p>
+
+      <div class="case-stack">
+        <!-- CASE 1 -->
+        <div class="case-card" style="--fc: var(--cD)">
+          <h3>1. 2023Q3–2024H1 Trend Continuity &amp; Agile Blend <span class="pill-ref">Step 1, 3 &amp; 4</span></h3>
+          <ul>
+            <li><strong>Historical Bottleneck (252d Quantile Hibernation)</strong>: Earlier prototypes using a <code>252d</code> rolling-quantile threshold retained extreme 2023Q2–Q3 SNR spikes in memory, causing prolonged zero-position hibernation throughout the mild 2023Q4–2024H1 trend regime.</li>
+            <li><strong>Continuous Agile Blend &amp; Vol Parity</strong>: Replacing rolling quantiles with an absolute <code>snr_deadband=1.0</code> ($1\sigma$) + $\tanh(\cdot / 3.5)$ conviction curve over the <code>t+3</code> (<code>0.35</code>) + <code>t+10</code> (<code>0.65</code>) AKF blend, scaled via lagged <code>sigma_1d_garch_t</code> to <code>1.8% p.a.</code> target pair volatility (clipped at <code>±0.45</code>) and buffered at <code>rebalance_band=0.03</code>, keeps <code>active_exposure_pct=53.96%</code>, <code>avg_1x_gross=0.222</code>, <code>annual_1x_turnover=3.69</code>, and <code>mean_holding_days=30.4</code>.</li>
+            <li><strong>Immediate Cash Exit</strong>: Whenever $|\text{blended\_snr}| \le 1.0\sigma$ (<code>|w_raw| &lt; 1e-4</code>), Step 4 bypasses the <code>0.03</code> band and exits immediately to <code>0.00</code> USD cash.</li>
+          </ul>
+          <div class="chart-pair">
+            <figure class="chart-figure">
+              <img src="assets/step7_ep1_eurusd.png" alt="Episode 1 EURUSD Spot vs Single AKF and Full Strategy Weight">
+              <figcaption><span><strong>Fig 1A</strong>: <code>EURUSD</code> 2023–2024 Spot Close vs. 1x Pair Weight</span><span>Click to zoom</span></figcaption>
+            </figure>
+            <figure class="chart-figure">
+              <img src="assets/step7_ep1_usdjpy.png" alt="Episode 1 USDJPY Spot vs Single AKF and Full Strategy Weight">
+              <figcaption><span><strong>Fig 1B</strong>: <code>USDJPY</code> 2023–2024 Spot Close vs. 1x Pair Weight</span><span>Click to zoom</span></figcaption>
+            </figure>
+          </div>
+          <div class="point-notes">
+            <strong class="pt-title">Chart Walkthrough:</strong>
+            • <strong>EURUSD (Fig 1A)</strong> &amp; <strong>USDJPY (Fig 1B)</strong>: Compare <code>1_Single_t10_AKF</code> against <code>3_Strategy_Only</code> / <code>4_Full_System</code>—the agile <code>0.35/0.65</code> blend + <code>tanh</code> conviction + <code>0.03</code> rebalance buffer produces smooth, stepped weight transitions and clean exits to <code>0.00</code> during low-SNR consolidation.
+          </div>
+        </div>
+
+        <!-- CASE 2 -->
+        <div class="case-card" style="--fc: var(--cB)">
+          <h3>2. 2024Q4–2025H1 Counter-Trend Reversals &amp; Alignment Damping ($\kappa$) <span class="pill-ref">Step 2 · Alignment Damping</span></h3>
+          <ul>
+            <li><strong>Symptom</strong>: During slow, persistent counter-trend reversals (such as 2024Q4–2025H1), single-day volatility can remain moderate while a directional forecast drifts against realized price action.</li>
+            <li><strong>Continuous Alignment Damping ($\kappa$)</strong>: Step 2 tracks the 15d EWMA of standardized GARCH innovations $\bar{z}_{i,t-1}$ and computes $d = \text{sign}(u)\,\bar{z}_{i,t-1}$ and $\kappa = \text{clip}(1 + \min(d + 0.05, 0) / 0.25, 0, 1)$.</li>
+            <li><strong>Empirical Effect</strong>: Damping is active on <code>26.61%</code> of pair-days with <code>mean_kappa = 0.8973</code>, smoothly retreating toward <code>0</code> (USD cash) on persistent model-reality divergence and restoring <code>1.0</code> once the agile AKF signal flips.</li>
+          </ul>
+          <div class="chart-pair">
+            <figure class="chart-figure">
+              <img src="assets/step7_ep2_eurusd.png" alt="Episode 2 EURUSD Reversal Spot vs Strategy Weight">
+              <figcaption><span><strong>Fig 2A</strong>: <code>EURUSD</code> 2024–2025 Reversal Spot vs. 1x Weight</span><span>Click to zoom</span></figcaption>
+            </figure>
+            <figure class="chart-figure">
+              <img src="assets/step7_ep2_usdjpy.png" alt="Episode 2 USDJPY Reversal Spot vs Strategy Weight">
+              <figcaption><span><strong>Fig 2B</strong>: <code>USDJPY</code> 2024–2025 Reversal Spot vs. 1x Weight</span><span>Click to zoom</span></figcaption>
+            </figure>
+          </div>
+          <div class="point-notes">
+            <strong class="pt-title">Chart Walkthrough:</strong>
+            • <strong>EURUSD (Fig 2A)</strong> &amp; <strong>USDJPY (Fig 2B)</strong>: As spot reverses sharply against prior positioning in <code>2025H1</code>, $\kappa_t$ progressively scales down opposing exposure before the AKF signal flips, cutting 2024–25 MDD at $15\times$ from <code>-27.62%</code> (<code>1_Single_t10_AKF</code>) to <code>-20.74%</code> (<code>4_Full_System</code>).
+          </div>
+        </div>
+
+        <!-- CASE 3 -->
+        <div class="case-card" style="--fc: var(--cG)">
+          <h3>3. $L=25\times$ Dual-Defense Gateway &amp; Compounded Equity <span class="pill-ref">Defense 1 &amp; 2</span></h3>
+          <ul>
+            <li><strong>Defense 1 (Ex-Ante Signed USD VaR)</strong>: Evaluates <code>compute_usd_portfolio_var</code> directly on <code>pos_prop = L_max · pos_1x</code> using 60d EWMA correlation and <code>net_usd_exposure</code>, enforcing symmetric $d_{\max}$ ($8\%$ at $15\times$, $10\%$ at $25\times$) and a $0.50\times$ cap on lagged <code>ads_regime == "stress"</code>.</li>
+            <li><strong>Defense 2 (Ex-Post 60d Drawdown Governor)</strong>: Protects against low-volatility one-way grinds via sequential causal 60d shadow equity drawdown ($\text{dd}_{\text{soft}} = 2.0\,d_{\max}$, $\text{dd}_{\text{hard}} = 4.0\,d_{\max}$, $\text{dd}_{\text{floor}} = 0.35$), combined via $g_{\text{raw}} = \min(g_{\text{var}}, g_{\text{dd}})$ and Fast-Brake / Smooth-Release ($\alpha = 0.33$).</li>
+            <li><strong>Verified 25x Outcome</strong>: Active on <code>22.2%</code> of days (<code>var_throttle 11.0%</code>, <code>dd_throttle 5.0%</code>), <code>4_Full_System</code> cuts Full MDD from <code>-55.67%</code> (<code>1_Single_t10_AKF</code>) and <code>-48.32%</code> (<code>3_Strategy_Only</code>) down to <code>-40.48%</code> (2020 MDD <code>-6.97%</code>, 2024–25 MDD <code>-33.60%</code>), finishing at <code>+1939.86%</code> (<code>$203,985.62</code>, CAGR <code>30.81%</code>, Sharpe <code>0.976</code>, Sortino <code>0.942</code>, Calmar <code>0.761</code>).</li>
+          </ul>
+          <div class="chart-pair">
+            <figure class="chart-figure">
+              <img src="assets/step7_gw_25x.png" alt="Safety Gateway Multiplier G_t at 25x">
+              <figcaption><span><strong>Fig 3A</strong>: <code>L_max = 25x</code> Safety Gateway Multiplier $G_t$ (<code>D_max = 10%</code>)</span><span>Click to zoom</span></figcaption>
+            </figure>
+            <figure class="chart-figure">
+              <img src="assets/step7_ret_25x_10.png" alt="Aggressive Tier 25x 10% Compounded Return Comparison">
+              <figcaption><span><strong>Fig 3B</strong>: Aggressive Tier <code>25x | D_max = 10.0%</code> 4-Way Compounded Return (%)</span><span>Click to zoom</span></figcaption>
+            </figure>
+          </div>
+          <div class="point-notes">
+            <strong class="pt-title">Chart Walkthrough:</strong>
+            • <strong>Gateway Multiplier $G_t$ (Fig 3A)</strong>: Holds at <code>1.0</code> during calm regimes, throttles smoothly via $g_{\text{var}}$ and $g_{\text{dd}}$ during high-VaR stress and 60d drawdown episodes (<code>22.2%</code> active rate at $25\times$; <code>var_throttle 11.0%</code>, <code>dd_throttle 5.0%</code>), and recovers at $\alpha = 0.33$.<br>
+            • <strong>Compounded Return (Fig 3B)</strong>: <code>4_Full_System</code> tracks upside compounding while compressing peak-to-trough drawdowns relative to unbraked <code>1_Single_t10_AKF</code>, <code>2_Agile_Blend_NoDamp</code>, and <code>3_Strategy_Only</code>.
+          </div>
+        </div>
+
+        <!-- CARD 4: TUNING PLAYBOOK -->
+        <div class="case-card" style="--fc: var(--cA)">
+          <h3>4. Practical Tuning Guide &amp; Safe Operating Ranges <span class="pill-ref">Tuning Playbook</span></h3>
+          <div class="tuning-grid">
+            <div class="tuning-box">
+              <b>1. Risk/Return Dial (<code>d_max</code>)</b>
+              Use $8.0\%$ for balanced $15\times$ (<code>+667.23%</code>, <code>19.90%</code> CAGR, <code>-28.57%</code> MDD, Sharpe <code>0.964</code>) and $10.0\%$ for aggressive $25\times$ (<code>+1939.86%</code>, <code>30.81%</code> CAGR, <code>-40.48%</code> MDD, Sharpe <code>0.976</code>).
+            </div>
+            <div class="tuning-box">
+              <b>2. Alignment Damping &amp; Turnover (<code>align_halflife</code>, <code>rebalance_band</code>)</b>
+              Default <code>align_halflife=15</code> (<code>grace=0.05</code>, <code>slope=0.25</code>) damps <code>26.61%</code> of pair-days (<code>mean_kappa=0.8973</code>); <code>rebalance_band=0.03</code> holds annual 1x turnover at <code>3.69</code> (<code>mean_holding_days=30.4</code>).
+            </div>
+            <div class="tuning-box">
+              <b>3. Drawdown Governor &amp; Release (<code>dd_soft_mult</code>, <code>dd_floor</code>, <code>release_alpha</code>)</b>
+              Keep <code>dd_soft_mult=2.0</code>, <code>dd_hard_mult=4.0</code>, <code>dd_floor=0.35</code>, and <code>release_alpha=0.33</code> (~3-day recovery half-life) for smooth post-shock re-entry.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Chart Zoom Preview">
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+
+  <footer>
+    <span>INFO 7374 · Layer 4.1 Trading Strategy (<code>system/strategy.py</code>) &amp; Layer 4.2 Safety Gateway (<code>gateway/risk_gateway.py</code>)</span>
+    <span>Strictly Causal OOS · Zero Learned Parameters · KaTeX 0.16.9</span>
+  </footer>
+
+<nav class="pf-pager" aria-label="Chapter pagination"><a class="pf-pager-card prev" href="/fx-quant-trading-details/state_and_risk_evolution/"><span class="pf-pager-kicker">← Previous (4/5)</span><span class="pf-pager-title">Kalman Filter & USD GARCH(1,1)-t</span></a><a class="pf-pager-card center" href="/fx-quant-trading-details/system_structure/"><span class="pf-pager-kicker">Chapter 1</span><span class="pf-pager-title">System Architecture & Contracts</span></a><a class="pf-pager-card next" href="/projects/fx-quant-trading/"><span class="pf-pager-kicker">Finish · Return to Case Study →</span><span class="pf-pager-title">FX Quant Trading Overview</span></a></nav>
+</div>
+
+<script>
+/* ============ 1. TAB SWITCHING ============ */
+const tabs = document.querySelectorAll("nav.tabs a");
+const pages = {
+  tree: document.getElementById("p-tree"),
+  evolution: document.getElementById("p-evolution"),
+  matrix: document.getElementById("p-matrix"),
+  formulas: document.getElementById("p-formulas"),
+  diagnosis: document.getElementById("p-diagnosis")
+};
+
+function setTab(name) {
+  if (!pages[name]) name = "tree";
+  tabs.forEach(a => a.setAttribute("aria-current", a.dataset.tab === name ? "page" : "false"));
+  Object.entries(pages).forEach(([k, el]) => el.classList.toggle("active", k === name));
+  if (name !== "tree") closeDrawer();
+}
+
+tabs.forEach(a => a.addEventListener("click", e => {
+  e.preventDefault();
+  setTab(a.dataset.tab);
+  history.replaceState(null, "", "#" + a.dataset.tab);
+}));
+
+if (location.hash) {
+  const h = location.hash.slice(1);
+  if (pages[h]) setTab(h);
+}
+
+/* ============ 2. SVG INTERACTIVE DECISION TREE ============ */
+const svg = document.getElementById("map");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent = svg) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  parent.appendChild(n);
+  return n;
+};
+const txt = (x, y, s, cls, parent, extra = {}) => {
+  const t = el("text", { x, y, class: cls, ...extra }, parent);
+  t.textContent = s;
+  return t;
+};
+
+// Legend
+const LEGEND = [
+  { c: "#17251F", l: "Layer 0 & 4.3 · Ablation & Settlement" },
+  { c: "#21634B", l: "Layer 1A & 2A · AKF & Agile Blend/Carry" },
+  { c: "#2F4A60", l: "Layer 1B & 2B · GARCH & Alignment Damping" },
+  { c: "#2F4A60", l: "Layer 2C · USD Volatility Parity" },
+  { c: "#21634B", l: "Layer 2D · Causal Rebalance Buffer" },
+  { c: "#8A6A2E", l: "Layer 3 · Safety Gateway (VaR / DD / Release)" }
+];
+document.getElementById("legend").innerHTML = LEGEND.map(x => `<span><i style="background:${x.c}"></i>${x.l}</span>`).join("");
+
+// Defs
+const defs = el("defs");
+const flt = el("filter", { id: "lift", x: "-10%", y: "-10%", width: "120%", height: "128%" }, defs);
+el("feDropShadow", { dx: 0, dy: 4, stdDeviation: 5, "flood-color": "#17251F", "flood-opacity": ".18" }, flt);
+
+const mkArrow = (id, col) => {
+  const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6.5, markerHeight: 6.5, orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0,1.5 L8.5,5 L0,8.5 z", fill: col }, m);
+};
+mkArrow("arr-navy", "#17251F");
+mkArrow("arr-teal", "#21634B");
+mkArrow("arr-blue", "#2F4A60");
+mkArrow("arr-amber", "#2F4A60");
+mkArrow("arr-purple", "#21634B");
+mkArrow("arr-red", "#8A6A2E");
+
+// Layer guide bands
+const BANDS = [
+  { y: 12, h: 120, n: "L0", lay: "ROOT", lab: "4-Way OOS Ablation", fill: "#F1F4F1" },
+  { y: 152, h: 160, n: "L1", lay: "UPSTREAM", lab: "Stage 5 AKF + Stage 6 USD GARCH", fill: "#EDF3EE" },
+  { y: 334, h: 226, n: "L2", lay: "LAYER 4.1", lab: "Trading Strategy (strategy.py)", fill: "#EBF0F4" },
+  { y: 582, h: 248, n: "L3", lay: "LAYER 4.2", lab: "Safety Gateway (risk_gateway.py)", fill: "#F6EFDF" },
+  { y: 852, h: 162, n: "L4", lay: "LAYER 4.3", lab: "Portfolio Settlement & Net PnL", fill: "#F1F4F1" }
+];
+BANDS.forEach(b => {
+  el("rect", { x: 16, y: b.y, width: 1208, height: b.h, rx: 12, fill: b.fill, stroke: "#DCE3DD", "stroke-width": 1 });
+  txt(32, b.y + 34, b.n, "gnum", svg);
+  txt(32, b.y + 52, b.lay, "glay", svg);
+  txt(32, b.y + 70, b.lab, "glab", svg);
+});
+
+const NODES = [
+  // Layer 0
+  { id: "l0_base", x: 250, y: 26, w: 940, h: 92, c: "#17251F", tag: "LAYER 0 · ABLATION ROOT",
+    t: "4-Way OOS Ablation Architecture",
+    s: "1_Single_t10_AKF  |  2_Agile_Blend_NoDamp  |  3_Strategy_Only  |  4_Full_System",
+    chips: ["4 USD Pairs", "1.0bp Spread", "0.30% Funding", "$10,000 Capital"] },
+
+  // Layer 1
+  { id: "l1_kalman", x: 250, y: 168, w: 455, h: 128, c: "#21634B", tag: "LAYER 1A · STAGE 5 AKF ENGINE (kalman.py)",
+    t: "Innovation-Based Adaptive Kalman (AKF)",
+    s: "Stage 4 Dual-Expert 50/50 (v1+v2): t+3 IC 0.0338->0.0313 | t+60 0.1688->0.1806",
+    m: "t+10 IC 0.0449->0.0589 | mean_nis=0.931, q_adapt=32.4%, -65.7% flips",
+    chips: ["kalman_snr", "kalman_nis", "kalman_q_mult"] },
+  { id: "l1_garch", x: 735, y: 168, w: 455, h: 128, c: "#2F4A60", tag: "LAYER 1B · STAGE 6 USD GARCH (garch.py)",
+    t: "USD-Valuation GARCH(1,1)-t & EWMA VaR",
+    s: "5 params, 100% converged, lowest BIC=5184.75, VaR breach 1.017%",
+    m: "Kupiec p=0.8001 | Signed 60d EWMA R_t -> Port_VaR_99",
+    chips: ["sigma_1d_garch_t", "z_garch_t", "net_usd_exposure"] },
+
+  // Layer 2 (4 cards across x=250..1190)
+  { id: "l2_ruled", x: 250, y: 352, w: 224, h: 190, c: "#21634B", tag: "STEP 1 · BLEND & CARRY",
+    t: "2A: Agile Blend & Carry",
+    s: "t+3 (0.35) + t+10 (0.65) AKF",
+    m: "deadband=1.0 (1σ), scale=3.5",
+    m2: "tanh + carry_tilt=0.10",
+    chips: ["u_sig", "u (carry-tilted)"] },
+  { id: "l2_rulea", x: 488, y: 352, w: 224, h: 190, c: "#2F4A60", tag: "STEP 2 · ALIGNMENT DAMPING",
+    t: "2B: Alignment Damping",
+    s: "15d EWMA z_garch_t trend z_bar",
+    m: "d=sign(u)·z_bar, κ=clip(1+(d+.05)/.25)",
+    m2: "active=26.61%, mean_κ=0.8973",
+    chips: ["κ ∈ [0, 1]", "u_damped"] },
+  { id: "l2_ruleb", x: 726, y: 352, w: 224, h: 190, c: "#2F4A60", tag: "STEP 3 · USD VOL PARITY",
+    t: "2C: USD Vol Parity",
+    s: "target_pair_vol_ann = 0.018",
+    m: "daily_target / sigma_1d_garch_t",
+    m2: "w_raw clipped to ±0.45 per pair",
+    chips: ["±0.45 Cap", "w_raw"] },
+  { id: "l2_rulec", x: 964, y: 352, w: 226, h: 190, c: "#21634B", tag: "STEP 4 · REBALANCE BUFFER",
+    t: "2D: Rebalance Buffer",
+    s: "Causal band: rebalance_band=0.03",
+    m: "Immediate exit to 0 cash (<1e-4)",
+    m2: "avg_1x_gross=0.222, ann_to=3.69",
+    chips: ["pos_1x Out", "3.69x TO", "30.4d Hold"] },
+
+  // Layer 3 (3 cards across x=250..1190)
+  { id: "l3_var", x: 250, y: 602, w: 300, h: 208, c: "#8A6A2E", tag: "DEFENSE 1A · EX-ANTE USD VaR",
+    t: "3A: Signed USD Portfolio VaR",
+    s: "compute_usd_portfolio_var on pos_prop",
+    m: "pos_prop = L_max · pos_1x",
+    m2: "60d EWMA R_t + net_usd_exposure",
+    chips: ["Port_VaR_99", "net_usd_exposure"] },
+  { id: "l3_gates12", x: 570, y: 602, w: 300, h: 208, c: "#8A6A2E", tag: "DEFENSE 1B · SYMMETRIC CAP",
+    t: "3B: Symmetric d_max & Stress Cap",
+    s: "Ex-ante VaR ceiling + ADS stress",
+    m: "g_var = min(1, d_max / Port_VaR_99)",
+    m2: "Lagged ads=='stress' -> 0.50x cap",
+    chips: ["d_max 8%/10%", "0.50x Stress Cap"] },
+  { id: "l3_gates34", x: 890, y: 602, w: 300, h: 208, c: "#8A6A2E", tag: "DEFENSE 2 · DD & RELEASE",
+    t: "3C: 60d DD Governor & Release",
+    s: "Protects low-vol one-way grinds",
+    m: "dd_soft=2·d_max, dd_hard=4·d_max, floor=.35",
+    m2: "g_raw=min(g_var, g_dd), release_α=0.33",
+    chips: ["g_dd", "α=0.33", "G_t Out"] },
+
+  // Layer 4
+  { id: "l4_settle", x: 250, y: 870, w: 940, h: 124, c: "#17251F", tag: "LAYER 4.3 · DETERMINISTIC SETTLEMENT",
+    t: "Portfolio Settlement & Net PnL (settle_portfolio_pnl)",
+    s: "pos_exec = L_max · G_t · pos_1x   |   Net_PnL = Spot + Carry − Financing (0.30% p.a.) − Turnover (1.0bp)",
+    m: "15x (D_max=8.0%): +667.23% Ret, 19.90% CAGR, -28.57% MDD  |  25x (D_max=10.0%): +1939.86% Ret, 30.81% CAGR, -40.48% MDD",
+    chips: ["pos_exec", "Equity E_t", "Sharpe / Sortino / Calmar"] }
+];
+
+const EDGES = [
+  ["l0_base", "l1_kalman", "e1", "#21634B", "arr-teal"],
+  ["l0_base", "l1_garch", "e2", "#2F4A60", "arr-blue"],
+  ["l1_kalman", "l2_ruled", "e3", "#21634B", "arr-teal"],
+  ["l1_garch", "l2_rulea", "e4", "#2F4A60", "arr-blue"],
+  ["l1_garch", "l2_ruleb", "e5", "#2F4A60", "arr-amber"],
+  ["l1_garch", "l3_var", "e6", "#2F4A60", "arr-blue"],
+  ["l2_ruled", "l2_rulea", "e7", "#21634B", "arr-teal"],
+  ["l2_rulea", "l2_ruleb", "e8", "#2F4A60", "arr-blue"],
+  ["l2_ruleb", "l2_rulec", "e9", "#2F4A60", "arr-amber"],
+  ["l2_rulec", "l3_var", "e10", "#21634B", "arr-purple"],
+  ["l3_var", "l3_gates12", "e11", "#8A6A2E", "arr-red"],
+  ["l3_gates12", "l3_gates34", "e12", "#8A6A2E", "arr-red"],
+  ["l3_gates34", "l4_settle", "e13", "#17251F", "arr-navy"],
+  ["l2_rulec", "l4_settle", "e14", "#21634B", "arr-purple"]
+];
+
+const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+// Draw edges first
+const edgeLayer = el("g", { id: "edges" });
+EDGES.forEach(([aId, bId, eid, col, arr]) => {
+  const a = byId[aId], b = byId[bId];
+  let d = "";
+  if (Math.abs(a.y - b.y) < 30) {
+    // Horizontal connection
+    const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+    const x2 = b.x - 2, y2 = b.y + b.h / 2;
+    d = `M${x1},${y1} L${x2},${y2}`;
+  } else {
+    const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+    const x2 = b.x + b.w / 2, y2 = b.y - 2;
+    const my = (y1 + y2) / 2;
+    d = `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+  }
+  el("path", { id: eid, class: "e", d, stroke: col, "stroke-width": 2.1, "stroke-opacity": 0.72, "marker-end": `url(#${arr})` }, edgeLayer);
+});
+
+// Draw nodes
+const nodeLayer = el("g", { id: "nodes" });
+NODES.forEach(n => {
+  const g = el("g", { class: "n", "data-id": n.id, tabindex: 0 }, nodeLayer);
+  el("rect", { class: "card", x: n.x, y: n.y, width: n.w, height: n.h, rx: 10, fill: n.c }, g);
+  el("rect", { class: "ring", x: n.x - 3, y: n.y - 3, width: n.w + 6, height: n.h + 6, rx: 13 }, g);
+  txt(n.x + 14, n.y + 20, n.tag, "tagt", g);
+  txt(n.x + n.w - 14, n.y + 20, "Details →", "cue", g, { "text-anchor": "end" });
+  txt(n.x + 14, n.y + 42, n.t, "ct", g);
+  txt(n.x + 14, n.y + 62, n.s, "cs", g);
+  if (n.m) txt(n.x + 14, n.y + 84, n.m, "cm", g);
+  if (n.m2) txt(n.x + 14, n.y + 104, n.m2, "cm", g);
+  if (n.chips && n.chips.length) {
+    let cx = n.x + 14;
+    const cy = n.y + n.h - 28;
+    n.chips.forEach(ch => {
+      const cw = ch.length * 6.4 + 16;
+      const cg = el("g", { class: "chip" }, g);
+      el("rect", { x: cx, y: cy, width: cw, height: 19, rx: 4 }, cg);
+      txt(cx + 8, cy + 13, ch, "", cg);
+      cx += cw + 7;
+    });
+  }
+});
+
+// Build adjacency for lineage highlighting
+const up = {}, down = {};
+EDGES.forEach(([a, b]) => {
+  (down[a] = down[a] || []).push(b);
+  (up[b] = up[b] || []).push(a);
+});
+const walk = (start, map) => {
+  const seen = new Set([start]), q = [start];
+  while (q.length) {
+    const u = q.shift();
+    (map[u] || []).forEach(v => { if (!seen.has(v)) { seen.add(v); q.push(v); } });
+  }
+  return seen;
+};
+
+function highlight(id) {
+  if (!id) {
+    svg.classList.remove("hl");
+    svg.querySelectorAll(".dim").forEach(e => e.classList.remove("dim"));
+    return;
+  }
+  const set = new Set([...walk(id, up), ...walk(id, down)]);
+  svg.classList.add("hl");
+  svg.querySelectorAll("[data-id]").forEach(e => e.classList.toggle("dim", !set.has(e.dataset.id)));
+  const lit = new Set(EDGES.filter(([a, b]) => set.has(a) && set.has(b)).map(e => e[2]));
+  svg.querySelectorAll(".e").forEach(e => e.classList.toggle("dim", !lit.has(e.id)));
+}
+
+/* ============ 3. DRAWER SPECIFICATIONS ============ */
+const INFO = {
+  l0_base: {
+    k: "Layer 0 · Ablation Root", c: "#17251F",
+    t: "4-Way OOS Ablation Architecture", e: "gateway/risk_gateway.py :: run_ablation",
+    one: "Defines the 4 strictly out-of-sample comparison curves evaluated at 15x (D_max=8.0%) and 25x (D_max=10.0%).",
+    fx: "$$\\begin{aligned} \\text{1\\_Single\\_t10\\_AKF}:\\quad & t+10\\text{ AKF} + \\text{USD Vol Parity} \\\\ \\text{2\\_Agile\\_Blend\\_NoDamp}:\\quad & t+3/t+10\\text{ Blend} + \\text{Carry (No Damping)} \\\\ \\text{3\\_Strategy\\_Only}:\\quad & \\text{pos}_{\\text{exec}} = L_{\\max} \\cdot \\text{pos}_{1\\times} \\\\ \\text{4\\_Full\\_System}:\\quad & \\text{pos}_{\\text{exec}} = L_{\\max} \\cdot G_t \\cdot \\text{pos}_{1\\times} \\end{aligned}$$",
+    io: [
+      ["Universe", "4 USD pairs: EURUSD, USDJPY, USDCAD, AUDUSD"],
+      ["Frictions", "1.0 bp one-way spread, 0.30% p.a. financing, $10,000 initial capital"]
+    ],
+    ul: [
+      "<strong>15x (D_max=8.0%)</strong>: Full System +667.23% ($76,722.81, CAGR 19.90%, Sharpe 0.964, MDD -28.57%).",
+      "<strong>25x (D_max=10.0%)</strong>: Full System +1939.86% ($203,985.62, CAGR 30.81%, Sharpe 0.976, MDD -40.48%)."
+    ]
+  },
+  l1_kalman: {
+    k: "Layer 1A · Upstream Alpha", c: "#21634B",
+    t: "Stage 5 Innovation-Based AKF Engine", e: "fx_models/alpha/tools/kalman.py :: run_causal_kalman_filter",
+    one: "Strictly causal 1D Innovation-Based Adaptive Kalman Filter downstream of Stage 4 Dual-Expert 50/50 (dual_expert_v1_v2_50_50: v1 Macro-Level + v2 Regime-Impulse), with causally centered Softmax entropy scaling R_t and EWMA NIS accelerating Q_t on regime shifts.",
+    fx: "$$\\epsilon^{\\text{base}}_t = \\frac{(z_t - \\phi_h x_{t-1})^2}{P^{\\text{base}}_{t|t-1} + R_t}, \\quad Q_t = Q^{\\text{base}}_t \\cdot \\text{clip}(\\bar{\\epsilon}_t / \\tau_{\\text{nis}}, 1, \\lambda_{\\max}), \\quad \\text{SNR}_t = \\frac{x_t}{\\sqrt{P_t}}$$",
+    io: [
+      ["Upstream Stage 4", "dual_expert_v1_v2_50_50: t+3 IC 0.0338 -> AKF 0.0313 | t+60 IC 0.1688 -> AKF 0.1806"],
+      ["Parameters", "r_base=1.5, q_scale=0.15, γ=2.5, nis_α=0.25, q_max=15.0, boost=1.0"],
+      ["t+10 Diagnostics", "IC 0.0449 -> AKF 0.0589, mean_nis=0.931, q_adapt=32.4%, flip_red=65.7%"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Outputs continuous <code>kalman_snr</code>, <code>kalman_nis</code>, and <code>kalman_q_mult</code> for both t+3 and t+10 horizons."
+    ]
+  },
+  l1_garch: {
+    k: "Layer 1B · Upstream Risk", c: "#2F4A60",
+    t: "Stage 6 USD GARCH(1,1)-t & Signed Portfolio VaR", e: "fx_models/alpha/tools/garch.py :: run_garch_walk_forward & compute_usd_portfolio_var",
+    one: "Uses USD as the unified valuation and settlement standard. Fits 5-parameter symmetric Student-t GARCH(1,1)-t and aggregates signed USD portfolio risk via causal 60d EWMA correlation R_t.",
+    fx: "$$\\hat{\\sigma}_t^2 = \\omega + \\alpha\\varepsilon_{t-1}^2 + \\beta\\hat{\\sigma}_{t-1}^2, \\qquad \\text{Port\\_VaR}_{99,t} = \\sqrt{\\max(\\mathbf{v}_t^\\top \\mathbf{R}_{t|t-1}\\mathbf{v}_t,\\; 0)}$$",
+    io: [
+      ["Model Selection", "5-param symmetric GARCH(1,1)-t (100% converged, lowest BIC=5184.75)"],
+      ["Calibration", "99% VaR breach 1.017% (Kupiec p=0.8001); signed 60d EWMA correlation R_t"]
+    ],
+    ul: [
+      "<strong>Pure 2nd-Moment Role</strong>: Supplies lagged <code>sigma_1d_garch_t</code>, <code>z_garch_t</code>, and <code>var99_1d_garch_t</code> for sizing, damping, and VaR gating."
+    ]
+  },
+  l2_ruled: {
+    k: "Layer 2A · Strategy Step 1", c: "#21634B",
+    t: "2A: Agile Blend & Carry", e: "system/strategy.py :: build_proposed_positions",
+    one: "Blends lagged t+3 (0.35) and t+10 (0.65) AKF SNR, applies a 1σ deadband and smooth tanh conviction, then adds a sign-preserving carry tilt.",
+    fx: "$$u_{\\text{sig},t} = \\text{sgn}(\\widetilde{\\text{SNR}}_{t-1})\\tanh\\!\\left(\\frac{\\max(|\\widetilde{\\text{SNR}}_{t-1}| - 1.0, 0)}{3.5}\\right), \\quad u_t = \\mathbb{I}_{\\text{sgn}(u_{\\text{raw}})=\\text{sgn}(u_{\\text{sig}})}\\,u_{\\text{raw},t}$$",
+    io: [
+      ["Parameters", "fast_horizon=3 (0.35), anchor_horizon=10 (0.65), snr_deadband=1.0, snr_scale=3.5, carry_tilt=0.10"],
+      ["Output", "Carry-tilted signal u ∈ [-1, +1]"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Combines fast turning-point responsiveness (t+3) with anchor stability (t+10) and gentle carry alignment without flipping signal sign."
+    ]
+  },
+  l2_rulea: {
+    k: "Layer 2B · Strategy Step 2", c: "#2F4A60",
+    t: "2B: Alignment Damping (κ)", e: "system/strategy.py :: build_proposed_positions",
+    one: "Continuously monitors forecast-realization alignment using the 15d EWMA of z_garch_t, smoothly retreating to 0 (USD cash) on persistent divergence and restoring 1.0 once AKF flips.",
+    fx: "$$d_t = \\text{sgn}(u_t)\\,\\bar{z}_{i,t-1}, \\quad \\kappa_t = \\text{clip}\\!\\left(1 + \\frac{\\min(d_t + 0.05,\\; 0)}{0.25},\\; 0,\\; 1\\right), \\quad u_{\\text{damped},t} = \\kappa_t\\,u_t$$",
+    io: [
+      ["Parameters", "align_enabled=True, align_halflife=15, align_grace=0.05, align_slope=0.25"],
+      ["OOS Diagnostics", "damping_active_pct=26.61%, mean_kappa=0.8973"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Replaces discrete cut/flip rules with a smooth, zero-cliff damping scalar κ ∈ [0, 1]."
+    ]
+  },
+  l2_ruleb: {
+    k: "Layer 2C · Strategy Step 3", c: "#2F4A60",
+    t: "2C: USD Vol Parity", e: "system/strategy.py :: build_proposed_positions",
+    one: "Scales the damped signal by target annualized pair volatility divided by lagged Stage 6 GARCH volatility, clipped to ±0.45 per pair.",
+    fx: "$$w_{\\text{raw},i,t} = \\text{clip}\\!\\left(u_{\\text{damped},i,t} \\cdot \\frac{0.018 / \\sqrt{252}}{\\max(\\hat{\\sigma}_{i,t|t-1},\\; 10^{-4})},\\; \\pm 0.45\\right)$$",
+    io: [
+      ["Parameters", "target_pair_vol_ann=0.018, sigma_col='sigma_1d_garch_t', max_pair_weight=0.45"],
+      ["Output", "w_raw ∈ [-0.45, +0.45] per pair"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Equalizes ex-ante risk contribution across USD pairs and caps single-pair concentration."
+    ]
+  },
+  l2_rulec: {
+    k: "Layer 2D · Strategy Step 4", c: "#21634B",
+    t: "2D: Rebalance Buffer", e: "system/strategy.py :: build_proposed_positions",
+    one: "Suppresses sub-0.03 weight updates to control transaction costs while permitting immediate exit to 0 cash when |w_raw| < 1e-4.",
+    fx: "$$\\text{rebal}_{i,t} = (|w_{\\text{raw},i,t}| &lt; 10^{-4}) \\;\\vee\\; (|w_{\\text{raw},i,t} - \\text{pos}_{1\\times,i,t-1}| \\ge 0.03)$$",
+    io: [
+      ["Parameters", "rebalance_band=0.03"],
+      ["OOS Diagnostics", "active_exposure_pct=53.96%, avg_1x_gross=0.222, annual_1x_turnover=3.69, mean_holding_days=30.4, pos_1x ∈ [-0.45, +0.45]"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Keeps annual 1x turnover low (3.69, mean holding 30.4d) without delaying cash exits when conviction drops into the deadband."
+    ]
+  },
+  l3_var: {
+    k: "Layer 3A · Defense 1A", c: "#8A6A2E",
+    t: "3A: Signed USD Portfolio VaR", e: "gateway/risk_gateway.py :: apply_safety_gateway",
+    one: "Computes ex-ante signed USD portfolio 99% VaR directly on pos_prop = L_max · pos_1x using 60d EWMA correlation and net USD exposure.",
+    fx: "$$\\text{pos}_{\\text{prop},t} = L_{\\max}\\,\\text{pos}_{1\\times,t}, \\qquad \\text{Port\\_VaR}_{99,t} = \\sqrt{\\max(\\mathbf{v}_t^\\top \\mathbf{R}_{t|t-1}\\mathbf{v}_t,\\; 0)}$$",
+    io: [
+      ["Parameters", "corr_halflife=60, corr_shrinkage=0.05, var_col='var99_1d_garch_t'"],
+      ["Outputs", "port_var99, net_usd_exposure"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Recognizes USD-hedged offsets vs. concentrated net-USD directional bets."
+    ]
+  },
+  l3_gates12: {
+    k: "Layer 3B · Defense 1B", c: "#8A6A2E",
+    t: "3B: Symmetric d_max & Stress Cap", e: "gateway/risk_gateway.py :: apply_safety_gateway",
+    one: "Enforces a symmetric 1d portfolio 99% VaR ceiling d_max and caps g_var at 0.50x when lagged ads_regime == 'stress'.",
+    fx: "$$g_{\\text{var},t} = \\begin{cases} \\min(1,\\, d_{\\max} / \\text{Port\\_VaR}_{99,t},\\, 0.50), &amp; \\text{ads\\_regime}_{t-1} = \\text{\"stress\"} \\\\ \\min(1,\\, d_{\\max} / \\text{Port\\_VaR}_{99,t}), &amp; \\text{otherwise} \\end{cases}$$",
+    io: [
+      ["Parameters", "d_max=0.08 (15x) / 0.10 (25x), stress_cap=0.50"],
+      ["Active Rate", "15x @ 8%: gateway_active=10.7% (var_throttle=2.9%, dd_throttle=3.4%) | 25x @ 10%: gateway_active=22.2% (var_throttle=11.0%, dd_throttle=5.0%)"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Caps ex-ante 1-day tail risk and macro stress exposure symmetrically without directional bias."
+    ]
+  },
+  l3_gates34: {
+    k: "Layer 3C · Defense 2", c: "#8A6A2E",
+    t: "3C: 60d DD Governor & Release", e: "gateway/risk_gateway.py :: apply_safety_gateway",
+    one: "Ex-post causal 60d equity drawdown governor protecting against low-volatility one-way grinds, combined with Fast-Brake / Smooth-Release.",
+    fx: "$$g_{\\text{dd},t} = \\text{clip}\\!\\left(1 - 0.65\\frac{\\text{dd}_t - 2d_{\\max}}{2d_{\\max}},\\; 0.35,\\; 1\\right), \\quad G_t = \\begin{cases} g_{\\text{raw},t}, &amp; g_{\\text{raw},t} &lt; G_{t-1} \\\\ 0.33\\,g_{\\text{raw},t} + 0.67\\,G_{t-1}, &amp; \\text{otherwise} \\end{cases}$$",
+    io: [
+      ["Parameters", "dd_window=60, dd_soft=2.0*d_max, dd_hard=4.0*d_max, dd_floor=0.35, release_alpha=0.33"],
+      ["Output", "Scalar multiplier G_t ∈ [0, 1]"]
+    ],
+    ul: [
+      "<strong>Behavioral Role</strong>: Complements ex-ante VaR by throttling persistent low-vol drawdowns and ramping back smoothly at α=0.33."
+    ]
+  },
+  l4_settle: {
+    k: "Layer 4.3 · Deterministic Settlement", c: "#17251F",
+    t: "Portfolio Settlement & Net PnL (settle_portfolio_pnl)", e: "system/strategy.py :: settle_portfolio_pnl",
+    one: "Applies G_t to L_max * pos_1x and settles daily spot return, overnight carry, financing fee, and 1.0bp turnover spread.",
+    fx: "$$\\text{pos}_{\\text{exec},t} = L_{\\max}\\, G_t\\, \\text{pos}_{1\\times,t}, \\qquad \\text{Net\\_PnL}_t = \\text{Spot}_t + \\text{Carry}_t - \\text{Fin}_t - \\text{Tx}_t$$",
+    io: [
+      ["Parameters", "financing_spread=0.30% p.a. (0.30/36500), cost_bp=1.0 bp, initial_capital=$10,000"],
+      ["Outputs", "Equity E_t, CAGR, Sharpe, Sortino, Calmar, Full/Subperiod MDD"]
+    ],
+    ul: [
+      "<strong>15x (D_max=8.0%)</strong>: +667.23% ($76,722.81), CAGR 19.90%, Sharpe 0.964, Sortino 0.934, Calmar 0.697, MDD -28.57%, worst_day -11.31%.",
+      "<strong>25x (D_max=10.0%)</strong>: +1939.86% ($203,985.62), CAGR 30.81%, Sharpe 0.976, Sortino 0.942, Calmar 0.761, MDD -40.48%, worst_day -18.85%.",
+      "<strong>Subperiod Resilience (10/11 yrs positive)</strong>: 2016–2022: 15x +381.85% (-26.43% MDD) / 25x +935.98% (-38.08% MDD); 2023–2025H1: 15x +29.01% (-20.74% MDD) / 25x +45.74% (-33.60% MDD); 2023–2026: 15x +59.23% / 25x +96.90%."
+    ]
+  }
+};
+
+const TOUR = ["l0_base", "l1_kalman", "l1_garch", "l2_ruled", "l2_rulea", "l2_ruleb", "l2_rulec", "l3_var", "l3_gates12", "l3_gates34", "l4_settle"];
+let cur = 0, pinned = null;
+const drawer = document.getElementById("drawer");
+const shell = document.getElementById("diagramShell");
+
+function show(key) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  let s = `<button class="x" aria-label="Close">×</button><div class="kick"><i style="background:${d.c}"></i>${d.k}</div><h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.io) s += `<h3>Parameters &amp; Scope</h3><div class="io">${d.io.map(r => `<b>${r[0]}</b><div>${r[1]}</div>`).join("")}</div>`;
+  if (d.ul) s += `<h3>Behavioral Role &amp; Verification</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← Prev</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">Next →</button></div>`;
+  drawer.innerHTML = s;
+  if (window.renderMathInElement) {
+    renderMathInElement(drawer, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+  drawer.classList.add("open");
+  shell.classList.remove("drawer-closed");
+  drawer.querySelector(".x").onclick = closeDrawer;
+  drawer.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const nodeEl = svg.querySelector(`.n[data-id="${key}"]`);
+  if (nodeEl) nodeEl.classList.add("sel");
+  pinned = key;
+  highlight(pinned);
+}
+
+function closeDrawer() {
+  drawer.classList.remove("open");
+  shell.classList.add("drawer-closed");
+  pinned = null;
+  highlight(null);
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+}
+
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+
+svg.addEventListener("mouseover", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) highlight(t.dataset.id);
+});
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("mouseout", e => {
+  if (!e.relatedTarget || !svg.contains(e.relatedTarget) || !e.relatedTarget.closest("[data-id]")) highlight(pinned);
+});
+svg.addEventListener("click", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) show(t.dataset.id);
+  else closeDrawer();
+});
+
+document.getElementById("resetBtn").addEventListener("click", closeDrawer);
+
+document.addEventListener("keydown", e => {
+  const treeActive = document.getElementById("p-tree").classList.contains("active");
+  if (!treeActive) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+    e.preventDefault();
+    go(drawer.classList.contains("open") ? cur + 1 : 0);
+  } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+    e.preventDefault();
+    go(drawer.classList.contains("open") ? cur - 1 : TOUR.length - 1);
+  } else if (e.key === "Escape") {
+    closeDrawer();
+  }
+});
+
+/* ============ 4. CHART LIGHTBOX ============ */
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCap = document.getElementById("lightboxCap");
+document.querySelectorAll(".chart-figure img").forEach(img => {
+  img.addEventListener("click", () => {
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    const cap = img.closest("figure")?.querySelector("figcaption span");
+    lightboxCap.textContent = cap ? cap.textContent : img.alt;
+    lightbox.classList.add("open");
+  });
+});
+lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && lightbox.classList.contains("open")) {
+    lightbox.classList.remove("open");
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("p-tree").classList.contains("active")) {
+    show("l0_base");
+  }
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFO 7374 · Portal 2：Layer 1–2 数据与 58 因子演进（Plan A→B 转型、两轮异常清洗、54→58 因果特征）</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+
+  --cA: #2F4A60;
+  --cB: #8A6A2E;
+  --cC: #2F4A60;
+  --cD: #21634B;
+  --cG: #8A6A2E;
+  --navy: #17251F;
+
+  --forest-wash: #EDF3EE;
+  --slate-wash: #EBF0F4;
+  --ochre-wash: #F6EFDF;
+
+  --sans: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --cond: "Barlow Semi Condensed", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 30px) 56px;
+}
+
+/* Header */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 28px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.top h1 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: clamp(23px, 2.5vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.top p.sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 96ch;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(22,32,43,0.05);
+}
+
+.lang-toggle {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #FFFFFF;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.lang-toggle:hover { opacity: 0.88; }
+
+/* Shared Suite Navigation */
+nav.suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 14px 0 6px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(22,32,43,0.04);
+}
+
+.suite-label {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding-right: 6px;
+  border-right: 1px solid var(--border-light);
+  margin-right: 2px;
+}
+
+.suite-link {
+  text-decoration: none;
+  font-size: 12.8px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.suite-link:hover {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--border-light);
+}
+
+.suite-link.active {
+  color: #FFFFFF;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
+.suite-map {
+  margin-left: auto;
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--cA);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--slate-wash);
+}
+
+.suite-map:hover { background: var(--soft); }
+
+/* Intra-Page Tabs */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+nav.tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14.5px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.tabs a:hover {
+  color: var(--ink);
+  background: rgba(255,255,255,0.65);
+}
+
+nav.tabs a[aria-current="page"] {
+  color: var(--ink);
+  border-color: var(--border);
+  border-bottom-color: var(--ink);
+  border-bottom-width: 2px;
+  background: var(--surface);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* Toolbar & SVG Stage */
+.arch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.04);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 15px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tools-right button {
+  font: 600 12.5px var(--sans);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.tools-right button:hover {
+  border-color: var(--ink);
+  background: #FFFFFF;
+}
+
+.hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  background: var(--forest-wash);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cD);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  font-size: 12.8px;
+  color: var(--ink);
+}
+
+.hint-bar strong {
+  color: var(--cD);
+  font-family: var(--cond);
+  letter-spacing: 0.02em;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: #fff;
+}
+
+.diagram-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+.diagram-shell.drawer-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diagram-shell.drawer-closed .drawer {
+  display: none;
+}
+
+.stage {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(23,37,31,0.06), 0 1px 4px rgba(23,37,31,0.04);
+  padding: 14px;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.stage svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+  margin: 0 auto;
+}
+
+svg text { font-family: var(--sans); }
+.gnum { font-family: var(--cond); font-weight: 700; font-size: 22px; fill: var(--ink); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .12em; fill: var(--muted); }
+.glab { font-size: 12px; fill: var(--muted); }
+.cap { font-size: 11.5px; fill: var(--muted); }
+.cap.b { font-family: var(--cond); font-weight: 700; font-size: 12.5px; fill: var(--ink); }
+.e { fill: none; transition: opacity .22s; }
+.n { cursor: pointer; transition: opacity .22s; outline: none; }
+.n:hover .card, .n:focus-visible .card { filter: url(#lift); }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 16px; fill: #fff; }
+.cs { font-size: 11.5px; fill: rgba(255,255,255,.92); }
+.cm { font-family: var(--mono); font-size: 11px; fill: rgba(255,255,255,.94); }
+.tagt { font-family: var(--cond); font-weight: 700; font-size: 10.5px; letter-spacing: .09em; fill: rgba(255,255,255,.82); }
+.cue { font-family: var(--mono); font-size: 10.2px; font-weight: 600; fill: rgba(255,255,255,.88); }
+.chip rect { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.35); }
+.chip text { font-size: 10.8px; fill: #fff; font-weight: 500; }
+svg.hl .dim { opacity: .16; }
+
+/* Docked Detail Panel */
+.drawer {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(23,37,31,.08);
+  padding: 18px 20px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.drawer .x { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+.kick { display: inline-flex; gap: 7px; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.kick i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.drawer h2 { font-family: var(--cond); font-weight: 700; font-size: 20px; line-height: 1.25; margin: 6px 0 2px; }
+.drawer .en { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; font-family: var(--mono); }
+.drawer .one { font-size: 13.5px; line-height: 1.6; margin: 0 0 10px; }
+.drawer h3 { font-family: var(--cond); font-weight: 700; font-size: 15px; margin: 13px 0 6px; padding-top: 9px; border-top: 1px solid var(--soft); }
+.drawer ul { margin: 0; padding-left: 18px; font-size: 13.1px; line-height: 1.58; }
+.drawer li { margin-bottom: 4px; }
+.io { display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px; font-size: 13px; line-height: 1.52; }
+.io b { font-family: var(--cond); color: var(--muted); }
+.fx { font-family: var(--mono); font-size: 12px; background: var(--bg); border-left: 3px solid var(--cD); border-radius: 6px; padding: 8px 10px; margin: 6px 0; line-height: 1.7; overflow-x: auto; }
+table.f { width: 100%; border-collapse: collapse; font-size: 12.2px; min-width: 0; }
+table.f th, table.f td { text-align: left; padding: 5px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+table.f th { font-family: var(--cond); color: var(--muted); }
+.nav { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--soft); align-items: center; }
+.nav button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--soft); cursor: pointer; font: 600 13px var(--sans); color: var(--ink); }
+.nav button:hover { border-color: var(--ink); background: var(--surface); }
+.nav span { font-size: 12.5px; color: var(--muted); min-width: 46px; text-align: center; }
+
+/* Section Cards & Tables */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.03);
+}
+
+.section-card h2 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card p.desc {
+  margin: 0 0 16px;
+  font-size: 13.8px;
+  color: var(--muted);
+}
+
+.callout-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--forest-wash);
+  color: var(--cD);
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.callout-badge.warn {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.callout-badge.danger {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.callout-badge.blue {
+  background: var(--slate-wash);
+  color: var(--cA);
+  border-color: var(--border);
+}
+
+.table-wrap { overflow-x: auto; }
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+  min-width: 720px;
+}
+
+table.data-table th, table.data-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.55;
+}
+
+table.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 12.8px;
+}
+
+table.data-table tr:nth-child(even) td { background: var(--bg); }
+table.data-table tr.row-new td { background: var(--forest-wash); }
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--cA);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Signature 4-Box Iteration Component */
+.iter-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(22,32,43,0.04);
+}
+
+.iter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.iter-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.iter-badge {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--navy);
+  color: #FFFFFF;
+}
+
+.iter-title {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: 18.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.outcome-pill {
+  font-family: var(--mono);
+  font-size: 11.8px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.outcome-pill.rejected {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.outcome-pill.bottleneck {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.outcome-pill.prod {
+  background: var(--forest-wash);
+  color: var(--cD);
+  border-color: var(--border);
+}
+
+.iter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.iter-box {
+  background: var(--bg);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 13px 15px;
+}
+
+.iter-box.tried { border-left: 4px solid var(--cA); }
+.iter-box.problem { border-left: 4px solid var(--cG); }
+.iter-box.modified { border-left: 4px solid var(--cB); }
+.iter-box.solved { border-left: 4px solid var(--cD); }
+
+.iter-box h4 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iter-box.tried h4 { color: var(--cA); }
+.iter-box.problem h4 { color: var(--cG); }
+.iter-box.modified h4 { color: var(--cB); }
+.iter-box.solved h4 { color: var(--cD); }
+
+.iter-box p, .iter-box ul {
+  margin: 0;
+  font-size: 13.3px;
+  line-height: 1.58;
+  color: var(--ink);
+}
+
+.iter-box ul { padding-left: 17px; }
+.iter-box li { margin-bottom: 4px; }
+
+/* KPI Strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.kpi-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--kc, var(--navy));
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.kpi-box .klab {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.kpi-box .kval {
+  font-family: var(--cond);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 2px 0;
+}
+
+.kpi-box .ksub {
+  font-family: var(--mono);
+  font-size: 11.2px;
+  color: var(--muted);
+}
+
+/* Lightbox (shared suite standard) */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 37, 31, 0.86);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 24px;
+}
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 96vw; max-height: 90vh; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+
+footer {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1180px) {
+  .diagram-shell { grid-template-columns: 1fr; }
+  .drawer { position: static; max-height: none; }
+}
+@media (max-width: 980px) {
+  .iter-grid { grid-template-columns: 1fr; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .kpi-strip { grid-template-columns: 1fr; }
+}
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="文档章节导航"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/zh/projects/fx-quant-trading/">← 返回外汇量化交易项目页</a><a class="pf-btn" href="/zh/">作品集首页</a></div><div class="pf-topbar-group"><span class="pf-badge">第 2 / 5 章</span><a class="pf-btn" href="/zh/fx-quant-trading-details/system_structure/">← 上一章</a><a class="pf-btn" href="/zh/fx-quant-trading-details/alpha_model_evolution/">下一章 →</a></div></nav>
+
+  <header class="top">
+    <div>
+      <h1>Portal 2 · Layer 1–2 数据底座与 58 维因果因子演进（Plan A → Plan B · 两轮清洗 · 42 → 54 → 58）</h1>
+      <p class="sub">记录从初期 5 层 Pod 架构向 4 层联合管线的架构调整：隔离 ADS 平滑器事后修正影响、63 份原始异构文件（288 MB）两轮反泄漏清洗、View A/B/C 三视图正交化，以及修复 USD 极性对消的 58 维因果因子工程。</p>
+    </div>
+    <div class="header-actions">
+      <div class="meta-tag">Anchor: 17:00 ET · 5,699 Days · 58 Causal Factors</div>
+      <a class="lang-toggle" href="/fx-quant-trading-details/data_and_factor_evolution/">EN</a>
+    </div>
+  </header>
+
+  <nav class="suite-nav" aria-label="系统演进文档矩阵">
+    <span class="suite-label">系统演进文档矩阵 · 5 Portals</span>
+    <a class="suite-link" href="/zh/fx-quant-trading-details/system_structure/">① 系统总览与演进主线</a>
+    <a class="suite-link active" href="/zh/fx-quant-trading-details/data_and_factor_evolution/">② Layer 1–2 数据与 58 因子演进</a>
+    <a class="suite-link" href="/zh/fx-quant-trading-details/alpha_model_evolution/">③ Stages 1–4 Alpha 模型迭代</a>
+    <a class="suite-link" href="/zh/fx-quant-trading-details/state_and_risk_evolution/">④ Stages 5–6 AKF 与 GARCH 演进</a>
+    <a class="suite-link" href="/zh/fx-quant-trading-details/trading_strategy_and_gateway/">⑤ Stage 7 策略与安全网关</a>
+    <a class="suite-map" href="/zh/fx-quant-trading-details/system_structure_map/">一屏简图</a>
+  </nav>
+
+  <nav class="tabs" aria-label="页面切换">
+    <a href="#pivot" data-tab="pivot" aria-current="page">1. 架构调整与数据流演进图</a>
+    <a href="#audit" data-tab="audit">2. 数据源审计与两轮清洗修复</a>
+    <a href="#factors" data-tab="factors">3. 四轮因子工程演进 (42→54→58)</a>
+    <a href="#catalog" data-tab="catalog">4. 58 维因子全集与消费矩阵</a>
+  </nav>
+
+  <!-- ==================== TAB 1: #pivot ==================== -->
+  <section id="p-pivot" class="page active">
+    <div class="arch-toolbar">
+      <div class="legend">
+        <span><i style="background:var(--cG)"></i>早期方案 / 修正隔离</span>
+        <span><i style="background:var(--cA)"></i>数据采集清洗与 View A/B</span>
+        <span><i style="background:var(--navy)"></i>Plan B 4 层主干管线</span>
+        <span><i style="background:var(--cD)"></i>View C 相对宏观（因果基准）</span>
+      </div>
+      <div class="tools-right">
+        <span>已默认预选核心节点 · <kbd>←</kbd><kbd>→</kbd> 导览 · <kbd>Esc</kbd> 收起</span>
+        <button id="resetBtn" type="button">收起面板 / 重置</button>
+      </div>
+    </div>
+
+    <div class="hint-bar">
+      <span><strong>交互提示</strong> · 点击任意节点可在右侧详情面板查看参数配置、反泄漏规则与实测对比；悬停节点高亮上下游数据血缘。</span>
+      <span>支持 <kbd>←</kbd> <kbd>→</kbd> 顺序切换 · <kbd>Esc</kbd> 关闭</span>
+    </div>
+
+    <div id="diagramShell" class="diagram-shell">
+      <div class="stage">
+        <svg id="lineageSvg" viewBox="0 0 1220 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan A to Plan B 数据与因子演进交互图">
+          <defs>
+            <filter id="lift" x="-8%" y="-8%" width="116%" height="122%">
+              <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#17251F" flood-opacity="0.16"/>
+            </filter>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L10,5 L0,9 z" fill="#17251F"/>
+            </marker>
+            <marker id="arrOchre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L10,5 L0,9 z" fill="#8A6A2E"/>
+            </marker>
+            <marker id="arrForest" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L10,5 L0,9 z" fill="#21634B"/>
+            </marker>
+          </defs>
+
+          <!-- Background Zone Guides -->
+          <rect x="20" y="18" width="1180" height="196" rx="12" fill="#F6EFDF" stroke="#C5D0C8" stroke-dasharray="5 4"/>
+          <text x="38" y="42" class="glay" style="fill:#8A6A2E">INITIAL DRAFT &amp; ISOLATION · 早期基线与事后修正隔离区</text>
+
+          <rect x="20" y="232" width="1180" height="232" rx="12" fill="#F1F4F1" stroke="#C5D0C8"/>
+          <text x="38" y="256" class="glay">LAYER 1 · 63 份文件混合采集与两轮因果清洗 (2005-01-03 ~ 2026-11-16)</text>
+
+          <rect x="20" y="482" width="1180" height="258" rx="12" fill="#EDF3EE" stroke="#C5D0C8"/>
+          <text x="38" y="506" class="glay" style="fill:#21634B">LAYER 2 · 三视图正交因果特征集 (58 维因子 · 无未来泄漏)</text>
+
+          <!-- Lineage Edges -->
+          <path id="e-planA-planB" class="e" data-from="planA" data-to="planB" d="M 410 120 L 495 120" stroke="#8A6A2E" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arrOchre)"/>
+          <text x="452" y="110" text-anchor="middle" class="cap b" style="fill:#8A6A2E">调整</text>
+
+          <path id="e-ads-clean" class="e" data-from="ads_trap" data-to="clean" d="M 1015 192 L 1015 270 L 820 270 L 820 296" stroke="#8A6A2E" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arrOchre)"/>
+          <text x="915" y="262" text-anchor="middle" class="cap" style="fill:#8A6A2E">替换 Most_Current → ads_all_vintages.zip</text>
+
+          <path id="e-planB-ingest" class="e" data-from="planB" data-to="ingest" d="M 650 192 L 650 220 L 235 220 L 235 280" stroke="#17251F" stroke-width="2.2" marker-end="url(#arrDark)"/>
+          <path id="e-ingest-clean" class="e" data-from="ingest" data-to="clean" d="M 425 358 L 515 358" stroke="#17251F" stroke-width="2.4" marker-end="url(#arrDark)"/>
+
+          <path id="e-clean-viewA" class="e" data-from="clean" data-to="viewA" d="M 640 436 L 640 468 L 210 468 L 210 526" stroke="#21634B" stroke-width="2.4" marker-end="url(#arrForest)"/>
+          <path id="e-clean-viewB" class="e" data-from="clean" data-to="viewB" d="M 700 436 L 700 468 L 610 468 L 610 526" stroke="#21634B" stroke-width="2.4" marker-end="url(#arrForest)"/>
+          <path id="e-clean-viewC" class="e" data-from="clean" data-to="viewC" d="M 760 436 L 760 468 L 1010 468 L 1010 526" stroke="#21634B" stroke-width="2.4" marker-end="url(#arrForest)"/>
+
+          <!-- Node 1: Plan A -->
+          <g class="n" data-id="planA" tabindex="0">
+            <rect class="ring" x="44" y="54" width="368" height="138" rx="12"/>
+            <rect class="card" x="48" y="58" width="360" height="130" rx="10" fill="#8A6A2E"/>
+            <text x="66" y="82" class="tagt">INITIAL DRAFT · 5-LAYER PODS</text>
+            <text x="392" y="82" text-anchor="end" class="cue">详情 →</text>
+            <text x="66" y="106" class="ct">Plan A · 5 层 Pods A/B/K 架构</text>
+            <text x="66" y="128" class="cs">Pod A (月度宏观) + Pod B (市场) + meta_model</text>
+            <text x="66" y="148" class="cm">22 日零方差阶跃 · 元权重易过拟合</text>
+            <g class="chip"><rect x="66" y="158" width="116" height="20" rx="4"/><text x="74" y="172">盲视宏观×冲击</text></g>
+            <g class="chip"><rect x="190" y="158" width="84" height="20" rx="4"/><text x="198" y="172">已替换为 Plan B</text></g>
+          </g>
+
+          <!-- Node 2: Plan B -->
+          <g class="n" data-id="planB" tabindex="0">
+            <rect class="ring" x="494" y="54" width="328" height="138" rx="12"/>
+            <rect class="card" x="498" y="58" width="320" height="130" rx="10" fill="#17251F"/>
+            <text x="516" y="82" class="tagt">ACTIVE PIPELINE · 4-LAYER</text>
+            <text x="802" y="82" text-anchor="end" class="cue">详情 →</text>
+            <text x="516" y="106" class="ct">Plan B · 4 层联合表征管线</text>
+            <text x="516" y="128" class="cs">17:00 ET 对齐 + 实时 Vintage + 双专家</text>
+            <text x="516" y="148" class="cm">44 折 Walk-Forward · 联合交叉表征</text>
+            <g class="chip"><rect x="516" y="158" width="124" height="20" rx="4"/><text x="524" y="172">实时 ADS 状态切换</text></g>
+            <g class="chip"><rect x="648" y="158" width="118" height="20" rx="4"/><text x="656" y="172">严格发布日滞后</text></g>
+          </g>
+
+          <!-- Node 3: ADS Trap -->
+          <g class="n" data-id="ads_trap" tabindex="0">
+            <rect class="ring" x="854" y="54" width="328" height="138" rx="12"/>
+            <rect class="card" x="858" y="58" width="320" height="130" rx="10" fill="#8A6A2E"/>
+            <text x="876" y="82" class="tagt">ISOLATED · REVISION BIAS</text>
+            <text x="1162" y="82" text-anchor="end" class="cue">详情 →</text>
+            <text x="876" y="106" class="ct">ADS 双向 Kalman 平滑器偏差</text>
+            <text x="876" y="128" class="cs">Most_Current_Vintage.xlsx 含事后修正</text>
+            <text x="876" y="148" class="cm">决策日相关性 0.3835 · 51.24% 状态分歧</text>
+            <g class="chip"><rect x="876" y="158" width="130" height="20" rx="4"/><text x="884" y="172">Max Gap 38.3981</text></g>
+            <g class="chip"><rect x="1014" y="158" width="126" height="20" rx="4"/><text x="1022" y="172">1,581 份 Vintage</text></g>
+          </g>
+
+          <!-- Node 4: Hybrid Ingestion -->
+          <g class="n" data-id="ingest" tabindex="0">
+            <rect class="ring" x="44" y="278" width="382" height="162" rx="12"/>
+            <rect class="card" x="48" y="282" width="374" height="154" rx="10" fill="#2F4A60"/>
+            <text x="66" y="306" class="tagt">LAYER 1 · P-001 · ITERATION 1</text>
+            <text x="406" y="306" text-anchor="end" class="cue">详情 →</text>
+            <text x="66" y="330" class="ct">63 份异构混合采集 (288 MB)</text>
+            <text x="66" y="352" class="cs">Dukascopy .bi5 (~1.16M 1h bars) + ALFRED + BIS</text>
+            <text x="66" y="372" class="cm">SOFR/DFF 桥接 · RBA .xls+.csv · BoC · JP MOF</text>
+            <text x="66" y="392" class="cm">5,699 交易日 (2005-01-03 ~ 2026-11-16)</text>
+            <g class="chip"><rect x="66" y="402" width="150" height="20" rx="4"/><text x="74" y="416">0 缺失小时 / OHLC 违规</text></g>
+            <g class="chip"><rect x="224" y="402" width="166" height="20" rx="4"/><text x="232" y="416">ALFRED chunk=12 修复</text></g>
+          </g>
+
+          <!-- Node 5: 2-Pass Cleaning -->
+          <g class="n" data-id="clean" tabindex="0">
+            <rect class="ring" x="514" y="278" width="448" height="162" rx="12"/>
+            <rect class="card" x="518" y="282" width="440" height="154" rx="10" fill="#2F4A60"/>
+            <text x="536" y="306" class="tagt">LAYER 1.5 · P-002 · PASS 1 → PASS 2</text>
+            <text x="942" y="306" text-anchor="end" class="cue">详情 →</text>
+            <text x="536" y="330" class="ct">两轮 Schema 审计与反泄漏清洗</text>
+            <text x="536" y="352" class="cs">Pass 1: BoC OBSERVATIONS · JP "-" (35,783) · 20 OHLC 钳位</text>
+            <text x="536" y="372" class="cm">Pass 2: USDJPY 195 缺口 both_quoted · AUDUSD 交叉盘</text>
+            <text x="536" y="392" class="cm">BIS AU 季度 CPI freq="QE"+35d · 其余 MonthEnd+15d</text>
+            <g class="chip"><rect x="536" y="402" width="168" height="20" rx="4"/><text x="544" y="416">0 条日频 &gt;10σ 伪尖峰</text></g>
+            <g class="chip"><rect x="712" y="402" width="218" height="20" rx="4"/><text x="720" y="416">cpi_*_days_since_release ≥ 0</text></g>
+          </g>
+
+          <!-- Node 6: View A -->
+          <g class="n" data-id="viewA" tabindex="0">
+            <rect class="ring" x="44" y="524" width="338" height="190" rx="12"/>
+            <rect class="card" x="48" y="528" width="330" height="182" rx="10" fill="#2F4A60"/>
+            <text x="66" y="552" class="tagt">VIEW A · FAST SEQUENCE (Expert A)</text>
+            <text x="362" y="552" text-anchor="end" class="cue">详情 →</text>
+            <text x="66" y="576" class="ct">fx_lstm_panel.parquet (14d)</text>
+            <text x="66" y="598" class="cs">高频 1 日冲击与跨资产瞬时变化</text>
+            <text x="66" y="618" class="cm">56/56 序列通过 ADF p &lt; 0.05 平稳性检验</text>
+            <text x="66" y="638" class="cm">Stage 4 消费 10d FAST_SEQ_FEATURES</text>
+            <text x="66" y="658" class="cm">v2: 动态构造 *_pair 极性对齐增量</text>
+            <g class="chip"><rect x="66" y="672" width="136" height="20" rx="4"/><text x="74" y="686">修复 USD 极性对消</text></g>
+            <g class="chip"><rect x="210" y="672" width="144" height="20" rx="4"/><text x="218" y="686">移除 252d Z-score 抹除</text></g>
+          </g>
+
+          <!-- Node 7: View B -->
+          <g class="n" data-id="viewB" tabindex="0">
+            <rect class="ring" x="444" y="524" width="338" height="190" rx="12"/>
+            <rect class="card" x="448" y="528" width="330" height="182" rx="10" fill="#2F4A60"/>
+            <text x="466" y="552" class="tagt">VIEW B · SLOW + TECH (Expert B)</text>
+            <text x="762" y="552" text-anchor="end" class="cue">详情 →</text>
+            <text x="466" y="576" class="ct">fx_factors_panel.parquet (32d)</text>
+            <text x="466" y="598" class="cs">9 X_macro + 23 X_tech · 28d → 32d</text>
+            <text x="466" y="618" class="cm">_segment_ids_for_long_gaps(5) 分段隔离</text>
+            <text x="466" y="638" class="cm">v2 新增 4 维：d_carry_2y_5d 等 *_pair</text>
+            <text x="466" y="658" class="cm">按折标准化 · 保留低频 Carry 水平</text>
+            <g class="chip"><rect x="466" y="672" width="140" height="20" rx="4"/><text x="474" y="686">解决 USD 极性对消</text></g>
+            <g class="chip"><rect x="614" y="672" width="144" height="20" rx="4"/><text x="622" y="686">Stage 1→4 稳定演进</text></g>
+          </g>
+
+          <!-- Node 8: View C -->
+          <g class="n" data-id="viewC" tabindex="0">
+            <rect class="ring" x="844" y="524" width="338" height="190" rx="12"/>
+            <rect class="card" x="848" y="528" width="330" height="182" rx="10" fill="#21634B"/>
+            <text x="866" y="552" class="tagt">VIEW C · BILATERAL MACRO (Run D)</text>
+            <text x="1162" y="552" text-anchor="end" class="cue">详情 →</text>
+            <text x="866" y="576" class="ct">fx_relative_macro.parquet (12d)</text>
+            <text x="866" y="598" class="cs">Base − Quote 双边基本面差分</text>
+            <text x="866" y="618" class="cm">ALFRED 实时 Vintage + OECD/Eurostat 滞后</text>
+            <text x="866" y="638" class="cm">35 天因果兜底 → 48 序列 0.00% NaN</text>
+            <text x="866" y="658" class="cm">Run D (6d MACRO_CORE) t+60 IC 显著提升</text>
+            <g class="chip"><rect x="866" y="672" width="146" height="20" rx="4"/><text x="874" y="686">IC: 0.0798 → 0.1702</text></g>
+            <g class="chip"><rect x="1020" y="672" width="138" height="20" rx="4"/><text x="1028" y="686">t-stat = 4.51 (4 期限)</text></g>
+          </g>
+        </svg>
+      </div>
+      <aside id="drawer" class="drawer" aria-label="节点详情面板"></aside>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-box" style="--kc:var(--cG)">
+        <div class="klab">ADS 决策日相关性（修正偏差）</div>
+        <div class="kval">0.3835</div>
+        <div class="ksub">51.24% 状态分歧 · Max Gap 38.3981</div>
+      </div>
+      <div class="kpi-box" style="--kc:var(--cB)">
+        <div class="klab">Dukascopy 1h 对齐样本</div>
+        <div class="kval">5,699 天</div>
+        <div class="ksub">~1.16M bars · 17:00 ET · 0 缺失</div>
+      </div>
+      <div class="kpi-box" style="--kc:var(--cA)">
+        <div class="klab">因果因子总维度</div>
+        <div class="kval">58 维</div>
+        <div class="ksub">View A 14d + View B 32d + View C 12d</div>
+      </div>
+      <div class="kpi-box" style="--kc:var(--cD)">
+        <div class="klab">View C 提升 Run D (t+60)</div>
+        <div class="kval">IC 0.1702</div>
+        <div class="ksub">较基线 0.0798 提升显著 (t = 4.51)</div>
+      </div>
+    </div>
+
+    <!-- Iter Card 1: Plan A -> Plan B -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Initial 5-Layer Draft → 4-Layer Pipeline</span>
+          <h3 class="iter-title">架构调整：从五层 Pods A/B/K 拆分调整为四层联合表征与实时 ADS 管线</h3>
+        </div>
+        <span class="outcome-pill prod">Active Pipeline · Plan B</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>Plan A（初版 5 层草案）采用解耦 Pods 架构：将 <strong>Pod A（月度低频宏观特征）</strong>与 <strong>Pod B（高频市场特征）</strong>拆分独立训练，再由 <code>meta_model.py</code> 通过指数时间衰减公式 $\hat{y} = \sum_k w_k \hat{y}_k e^{-\gamma_k \Delta t_k}$ 加权融合，同时将公开的 <code>ADS_Index_Most_Current_Vintage.xlsx</code> 直接作为宏观压力输入。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <ul>
+            <li><strong>22 日零方差阶跃平线</strong>：FRED 非美月度利率与月频宏观数据在日频下形成长达 22 个交易日的零方差平台，模型在平台期内梯度退化。</li>
+            <li><strong>Pod A/B 拆分限制</strong>：独立训练使模型难以捕捉“高通胀/紧缩周期 × 市场波动冲击”的跨尺度交互项。</li>
+            <li><strong>元权重过拟合</strong>：<code>meta_model.py</code> 的 $w_k, \gamma_k$ 在有限 OOS 折上容易过拟合，且平滑版 ADS 存在事后修正偏差。</li>
+          </ul>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 架构修改 (Modified)</h4>
+          <p>调整为 <strong>Plan B 四层联合管线</strong>：移除 Pods A/B/K 与 <code>meta_model.py</code>；统一以 <code>17:00 America/New_York</code> 为日频切分锚点；用三视图正交因果特征（View A/B/C）喂入联合双专家模型（Stage 4 Dual-Expert 50/50）；同时改用 <code>ads_all_vintages.zip</code> 实时快照解析器。</p>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>实现全链路 44 个季度 Walk-Forward 折（<code>make_quarterly_folds</code>）零前视运行；宏观与市场信号在同一双分支结构下协同工作，后续 Stage 4 4-期限 Run D <code>t+60</code> Pooled IC 达 <code>0.1702 (t=4.51)</code>，消除了阶跃失真。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Iter Card 2: ADS Kalman Smoother Trap -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">lstm_panel_metadata.json · ADS Audit</span>
+          <h3 class="iter-title">ADS 双向 Kalman 平滑器偏差隔离：替换 Most_Current，启用 1,581 份实时 Vintage 快照</h3>
+        </div>
+        <span class="outcome-pill bottleneck">Revision Bias → Vintage Isolated</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>费城联储（Philadelphia Fed）发布的商业周期指标 <code>ADS_Index_Most_Current_Vintage.xlsx</code> 覆盖完整历史区间，初版将其直接按观测日期对齐到每日交易面板中，用于定义宏观状态（Regime）与压力冲击项。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <p>ADS 指数底层采用<strong>全样本双向 Kalman 平滑器</strong>计算——即每当后续（如 2020 年 5 月或后续季度）公布新的初请失业金、工业产出数据时，算法会回溯修订过去数周乃至数月的 ADS 历史数值。实测表明直接使用 <code>Most_Current</code> 在危机拐点存在高达 <code>38.3981</code> 的事后修正偏差。</p>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 工程修复 (Modified)</h4>
+          <p>隔离 <code>ADS_Index_Most_Current_Vintage.xlsx</code> 的事后修正影响；改用 <code>ads_all_vintages.zip</code> 历史发布压缩包（共 <code>1,581</code> 份 Vintage 文件，覆盖 <code>2008-12-05 ~ 2026-11-17</code>），强制执行因果约束 <code>ads_vintage_date &lt; as_of_date</code>，仅提取交易日当天之前已公开的最近一份快照末值。</p>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 审计结果 (Solved)</h4>
+          <p>中位发布滞后为 <code>5.0d</code>；<code>2008-12-08</code> 之前的 <code>1,025</code> 个早期样本保持 <code>NaN</code>（不作事后回填）；<code>4,674</code> 个有效活跃交易日缺失率为 <code>0.0%</code>，还原交易员在历史每一天的真实信息集。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:14px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>审计维度（<code>lstm_panel_metadata.json</code> 实测）</th>
+              <th>数值 / 结论</th>
+              <th>极值事件与工程意义</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>同观测日相关性（Same-Obs-Date Corr）</strong></td>
+              <td><code>0.5464</code>（Regime 判别分歧率 <code>46.94%</code>）</td>
+              <td>即使针对同一历史日期，事后平滑值与当时实时发布值的最大绝对修正 <code>|revision| = 30.7265</code>（发生于 <code>2020-05-09</code> COVID-19 冲击期）。</td>
+            </tr>
+            <tr>
+              <td><strong>决策日相关性（Decision-Date Corr）</strong></td>
+              <td><code>0.3835</code>（符号分歧 <code>49.32%</code> · Regime 分歧 <code>51.24%</code>）</td>
+              <td>交易员在决策日实际可见的因果 ADS 与 <code>Most_Current</code> 最大偏差达 <code>38.3981</code>（<code>2020-05-14</code>），说明平滑版会导致近半数交易日宏观象限判定不一致。</td>
+            </tr>
+            <tr>
+              <td><strong>实时 Vintage 覆盖率（<code>ads_all_vintages.zip</code>）</strong></td>
+              <td><code>1,581</code> 份快照（<code>2008-12-05 ~ 2026-11-17</code>）</td>
+              <td>中位滞后 <code>5.0d</code>；<code>1,025</code> 个 2008-12-08 前样本保留 <code>NaN</code>；<code>4,674</code> 活跃日 <code>0.0%</code> 缺失，严格满足 <code>ads_vintage_date &lt; as_of_date</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: #audit ==================== -->
+  <section id="p-audit" class="page">
+    <div class="section-card">
+      <h2>Layer 1 数据源审计与两轮反泄漏清洗总览 <span class="callout-badge">P-001 · P-002 · 63 Files (288 MB)</span></h2>
+      <p class="desc">原始数据跨越 7 大数据源、63 份异构文件（288 MB）。通过 Loop 1.1（混合采集）、Loop 1.2（Pass 1 Schema 与停更序列审计）与 Loop 1.3（Pass 2 反泄漏与报价缺口修复），在 <code>17:00 America/New_York</code> 日频锚点上构建了 <code>5,699</code> 个交易日（<code>2005-01-03 ~ 2026-11-16</code>，平均日历间隔 <code>calendar_days_delta = 1.4016d</code>）的标准化数据底座。</p>
+    </div>
+
+    <!-- Loop 1.1 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Loop 1.1 · Iteration 1 · P-001</span>
+          <h3 class="iter-title">63 份异构混合采集（288 MB）：Dukascopy .bi5 Bid+Ask 与央行/ALFRED 历史拼接</h3>
+        </div>
+        <span class="outcome-pill prod">Active Pipeline · Base Layer</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>初期使用常规公开聚合源（FRED 日频汇率、<code>yfinance</code> 外汇与期货、Stooq/Investing.com 网页抓取、LBMA 黄金接口以及 ALFRED 默认批量下载）拉取 G10 外汇与宏观利率序列。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <ul>
+            <li><strong>FRED FX 仅含 Noon 定盘价</strong>：缺失真实 17:00 ET 收盘价与买卖价差（Spread）。</li>
+            <li><strong>yfinance 成交量/持仓量缺失</strong>：现货 FX <code>Volume=0</code>、期货 <code>OI=0</code>；FRED 非美利率仅月频（产生 22 天阶跃平线）。</li>
+            <li><strong>接口失效与访问受限</strong>：LBMA Gold 免费接口下线；Stooq/Investing 触发访问限制。</li>
+            <li><strong>ALFRED 静默截断</strong>：自定义 <code>User-Agent</code> 被网关丢弃，且单次请求超过 12 个 Vintage 时发生静默截断。</li>
+          </ul>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 工程替换与拼接 (Modified)</h4>
+          <ul>
+            <li><strong>Dukascopy <code>.bi5</code> 1h Bid+Ask</strong>：直连拉取约 <code>~1.16M</code> 条小时级双边报价，聚合至每日 <code>17:00 America/New_York</code>。</li>
+            <li><strong>利率序列历史桥接</strong>：<code>SOFR</code>（<code>2018-04-03+</code>）向历史桥接 <code>DFF</code>；RBA 新版 CSV（<code>2011/2013+</code>）与历史 <code>.xls</code>（<code>1976–2013</code>）拼接。</li>
+            <li><strong>ALFRED 抓取修复</strong>：清空自定义请求头（<code>HTTP_HEADERS={}</code>）并将单次查询限制为 <code>chunk=12</code>。</li>
+          </ul>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>完成 <code>63</code> 份原始文件（<code>288 MB</code>）落地；Dukascopy 小时级底座实现 <code>0</code> 个缺失小时、<code>0</code> 条 OHLC 逻辑违规；对齐生成 <code>5,699</code> 个标准交易日（<code>2005-01-03 ~ 2026-11-16</code>），<code>calendar_days_delta</code> 均值 <code>1.4016d</code>。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loop 1.2 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Loop 1.2 · Pass 1 · P-002</span>
+          <h3 class="iter-title">Pass 1 原始 Schema 审计与停更序列处理：BoC / JP MOF / BIS CPI / OHLC 钳位</h3>
+        </div>
+        <span class="outcome-pill bottleneck">Schema Audit → Normalized</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>以常规 CSV/JSON 解析器读取加拿大央行（BoC Valet）、日本财务省（JP MOF）、FRED 多国 CPI、CME 外汇期货与 Investing.com 补充行情（Gold/VIX/WTI）。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <ul>
+            <li><strong>BoC Valet <code>0 rows</code> 空读</strong>：CSV 前置元数据块直到 <code>"OBSERVATIONS"</code> 标记才开始正文，常规读取返回 0 行。</li>
+            <li><strong>JP MOF 非法字符</strong>：用 <code>"-"</code> 表示假期空值，导致共 <code>35,783</code> 个单元格解析失败变为全列字符串。</li>
+            <li><strong>FRED CPI 停更断崖</strong>：日本 CPI 于 <code>2021-06</code>、澳洲于 <code>2023-07</code>、加拿大于 <code>2023-11</code> 陆续停更。</li>
+            <li><strong>CME 与 Investing 脏数据</strong>：CME 期货在 <code>2021-12</code> 前缺失率达 <code>77.5%</code>、<code>Vol/OI=0</code> 且含 <code>14</code> 条 OHLC 违规；Investing.com 含 <code>6</code> 条 OHLC 违规（<code>gold 4, vix 1, wti 1</code>）。</li>
+          </ul>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 清洗修复 (Modified)</h4>
+          <p>编写专用解析器定位 BoC <code>"OBSERVATIONS"</code> 锚行；将 JP MOF <code>"-"</code> 显式映射为 <code>NaN</code>；将已停更的 FRED 多国 CPI 切换至 <strong>BIS（国际清算银行）统一 CPI 数据集</strong>；对 CME 14 条及 Investing 6 条 OHLC 违规（如 High &lt; Close）执行因果钳位（Causal Clamp）。</p>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>全量原始 Schema 解析通过率 <code>100%</code>；JP MOF <code>35,783</code> 处缺失值被正确识别并进入前向对齐流程；CPI 覆盖延续至 2026 年；全部 20 条跨源 OHLC 逻辑冲突归零。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loop 1.3 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Loop 1.3 · Pass 1 → Pass 2</span>
+          <h3 class="iter-title">Pass 2 深度反泄漏与报价缺口修复：USDJPY 195 缺口、AUDUSD 交叉盘面与 BIS 季度 CPI 滞后</h3>
+        </div>
+        <span class="outcome-pill prod">Causal Audit Passed</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>Pass 1 清洗后直接用前向填充（<code>.ffill()</code>）补齐缺失报价并计算日频对数收益率，同时对 BIS CPI 统一按 <code>month_start + 30d</code> 估算可交易发布日期。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <ul>
+            <li><strong>USDJPY 195 天（3.42%）17:00 ET 缺口</strong>：单纯 <code>.ffill()</code> 后在恢复报价次日产生虚假的跨日跳空（<code>&gt;10σ</code> 伪尖峰）。</li>
+            <li><strong>AUDUSD 交叉盘面（Crossed Book）</strong>：存在 <code>2</code> 个交易日出现 <code>Bid &gt; Ask</code>（<code>spread_bps &lt; 0</code>）。</li>
+            <li><strong>BIS 澳洲季度 CPI 前视泄漏</strong>：澳洲为季度公布，BIS 在月频表中连续 3 个月重复同一季度值，导致首月按 <code>month_start + 30d</code> 对齐时提前 2 个月引入了尚未公布的季度通胀数据。</li>
+          </ul>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 反泄漏重构 (Modified)</h4>
+          <ul>
+            <li>引入 <code>has_quote</code> 布尔掩码与 <code>both_quoted</code> 收益率计算规则：仅当 $t-1$ 与 $t$ 均有真实报价时才计算有效收益，缺口恢复日不计入伪波动。</li>
+            <li>对 <code>AUDUSD</code> <code>spread_bps &lt; 0</code> 的 2 个异常日将其买卖价差置为 <code>NaN</code> 隔离。</li>
+            <li>重构 BIS CPI 发布日历：澳洲强制使用 <code>freq="QE" + 35d</code>，其余国家使用 <code>MonthEnd(0) + 15d</code>，并导出审计列 <code>cpi_*_days_since_release</code>。</li>
+          </ul>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>全样本 <code>5,699</code> 日内 <strong>0 条日频 &gt;10σ 伪尖峰</strong>；所有货币对 <code>spread_bps ≥ 0</code>；全样本断言 <code>cpi_*_days_since_release ≥ 0</code> 100% 通过，避免宏观日历前视泄漏。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: #factors ==================== -->
+  <section id="p-factors" class="page">
+    <div class="section-card">
+      <h2>Layer 2 四轮因子工程演进（42 → 54 → 58 维） <span class="callout-badge blue">P-003 · Run B vs Run D · v2 Polarity Fix</span></h2>
+      <p class="desc">特征工程伴随着 Stage 1–4 下游模型的特征消融与诊断反馈，经历了四轮“假设 → 暴露瓶颈 → 重构 → 实证验证”迭代流程，最终定型为 <strong>58 维三视图正交因果特征集</strong>。</p>
+    </div>
+
+    <!-- Round 1 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Round 1 · P-003</span>
+          <h3 class="iter-title">三视图起步（View A 14d + View B 28d = 42d）：全序列平稳性与长断层分段保护</h3>
+        </div>
+        <span class="outcome-pill prod">Stationarity Verified (56/56 ADF)</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>构建面向序列模型（LSTM/GRU）的高频冲击面板 <code>fx_lstm_panel.parquet</code>（View A，<code>14d</code>）与面向树模型/慢特征专家的 <code>fx_factors_panel.parquet</code>（View B，<code>28d</code>），合计 42 维特征。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <p>早期直接对跨假日长间隔或缺失区段计算滚动窗口，导致均线/RSI 跨越长断层；同时跨国债券收益率在非同步交易日未做对齐，引发面板间日期错位。</p>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 工程修复 (Modified)</h4>
+          <p>引入 <code>_segment_ids_for_long_gaps(5)</code> 对超过 5 个日历日的断层切分独立计算段；规范化动量指标为 <code>rsi_14_norm</code>；对跨面板收益率曲线执行因果 <code>.ffill()</code> 对齐。</p>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>View A 全部 <code>56/56</code>（14 因子 × 4 货币对）序列通过单位根检验（<code>ADF p &lt; 0.05</code>），无非平稳漂移；View A + View B 建立统一 <code>17:00 ET</code> 对齐契约。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Round 2 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Round 2 · Stage 1 → Stage 2</span>
+          <h3 class="iter-title">解决 252d Z-score Carry 抹除与 LayerNorm(14) 扭曲：Fast (10d) + Slow (12d) 双分支拆分</h3>
+        </div>
+        <span class="outcome-pill bottleneck">Carry Erasure → Fast/Slow Split</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>在 Stage 1 单一 LSTM 中，将所有特征统一做 <code>252d</code> 滚动 Z-score 标准化后送入带 <code>LayerNorm(14)</code> 的编码器。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <p><strong>Carry 水平信号被抹除</strong>：252 日滚动 Z-score 将缓慢变化的中长期利差（<code>carry_2y</code>, <code>carry_10y</code>）减去自身年均均值，使得高息货币与低息货币的结构性息差优势在特征中归零；同时 <code>LayerNorm(14)</code> 在特征维度强行归一化，扭曲了跨特征量纲与物理含义。</p>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 工程修复 (Modified)</h4>
+          <p>将特征消费拆分为两条正交通道：<strong>Fast 分支（<code>10d</code>）</strong>仅保留高频 1 日差分冲击特征；<strong>Slow 分支（<code>12d</code>）</strong>保留原始低频宏观与利差水平，仅在每个 Walk-Forward 训练集折内执行全局 Fold-Standardization（禁用滚动去均值与 LayerNorm）。</p>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>保留了利差水平与曲线斜率的长周期方向性预测能力，为 Stage 2/3 的双分支架构与 Stage 4 的双专家融合奠定特征基础。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Round 3 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Round 3 · Stage 3 → 4 (Run B vs Run D)</span>
+          <h3 class="iter-title">Run B 失效与 View C（12d 双边相对宏观）引入：t+60 Pooled IC 从 0.0798 提升至 0.1702</h3>
+        </div>
+        <span class="outcome-pill prod">Run B Superseded → View C + Run D</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>为解决美债收益率共线性（<code>0.90–0.98</code>）与纯美国 <code>ads_level</code> 无法区分不同货币对的问题，<strong>Run B</strong> 尝试向特征中加入 <code>18f</code> 市场衍生动量因子（Market-derived momentum）。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露问题 (Problem)</h4>
+          <p><strong>Run B 实证退化</strong>：加入 <code>18f</code> 衍生动量后，<code>t+60</code> Pooled IC 从 <code>0.0807</code> <strong>下降至 <code>0.0431</code></strong>。市场价格衍生动量与 View A 高度冗余，在长期限上引入了过拟合噪音，且依然缺乏跨货币对的实体经济基本面差异。</p>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 构建 View C (Modified)</h4>
+          <p>构建独立面板 <strong>View C（<code>fx_relative_macro.parquet</code>，12 维）</strong>：计算因果 <code>Base − Quote</code> 双边宏观差分（美国使用 ALFRED 实时 Vintage；非美使用 OECD/Eurostat 强制滞后 <code>+45d/+60d/+75d</code>），确保<strong>非发布日 0 漂移</strong>；抽取核心 6 维（<code>MACRO_CORE</code>）进行 <strong>Run D</strong> 消融。</p>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p><code>Run D</code>（<code>6d MACRO_CORE</code>）将 4 期限模型的 <code>t+60</code> Pooled IC 从基线 <code>0.0798</code> <strong>提升至 <code>0.1702 (t = 4.51)</code></strong>，证明正交的双边实体宏观基本面是中长周期外汇预测的核心 Alpha 来源。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Round 4 -->
+    <div class="iter-card">
+      <div class="iter-head">
+        <div class="iter-title-wrap">
+          <span class="iter-badge">Round 4 · Iteration 4 · 54 → 58 Factors</span>
+          <h3 class="iter-title">35 天因果断档兜底（0.00% NaN）与 USD 报价极性对消修复（新增 4 维 → 58 因子）</h3>
+        </div>
+        <span class="outcome-pill prod">Active Pipeline · 58 Factors (v2)</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box tried">
+          <h4>1. 初始尝试 (Tried)</h4>
+          <p>在 54 维三视图面板（View A 14d + View B 28d + View C 12d）上运行 Stage 4 消融诊断与实盘前全量数据完整性扫描。</p>
+        </div>
+        <div class="iter-box problem">
+          <h4>2. 暴露两大隐蔽缺陷 (Problem)</h4>
+          <ul>
+            <li><strong>2026 年 5 月 20 日 NaN 断档</strong>：因 2025 年 10 月美国政府停摆导致 ALFRED 特定 Vintage 缺失当月失业率，引发 <code>rel_unemp_chg_6m</code> 出现连续 20 个交易日 <code>NaN</code>。</li>
+            <li><strong>USD 报价极性对消（Quote-Polarity Cancelation）</strong>：<code>EURUSD/AUDUSD</code> 中 USD 为计价货币（极性 <code>-1</code>），而 <code>USDJPY/USDCAD</code> 中 USD 为基准货币（极性 <code>+1</code>）。全美股/美元因子未乘以极性符号，导致快分支在 4 个货币对上方向互相抵消，排列重要度为负值（$\Delta\text{IC}_{t+3} = -0.0029$）。</li>
+          </ul>
+        </div>
+        <div class="iter-box modified">
+          <h4>3. 精准修复 (Modified)</h4>
+          <ul>
+            <li><strong>35 天因果 Vintage 内 <code>asof</code> 兜底</strong>：当目标月份在当前 Vintage 缺失时，在 35 天窗口内向前因果查找最近可用观测值。</li>
+            <li><strong>极性对齐与 4 维增量扩充（<code>54 → 58</code>）</strong>：在 View B 新增 4 维因果因子（<code>d_carry_2y_5d</code>, <code>usd_factor_20d_pair</code>, <code>cftc_net_z_52w_pair</code>, <code>d_cftc_net_20d_pair</code>，View B <code>28d → 32d</code>）；并在加载器中为 Expert B（<code>v2</code>）动态生成极性对齐的 <code>*_pair</code> 快冲击与 <code>252d</code> 宏观 Z-score。</li>
+          </ul>
+        </div>
+        <div class="iter-box solved">
+          <h4>4. 验证解决 (Solved)</h4>
+          <p>View C 全部 <code>48</code> 个序列（12 因子 × 4 货币对）实现 <strong><code>0.00% NaN</code></strong>；USD 极性对消得到消除，快分支在短期（<code>t+1 ~ t+5</code>）与慢分支在长周期（<code>t+20 ~ t+60</code>）形成互补增益，构建出最终 <strong>58 维因果因子全集</strong>。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: #catalog ==================== -->
+  <section id="p-catalog" class="page">
+    <!-- View A -->
+    <div class="section-card">
+      <h2>View A：高频序列冲击面板 <code>fx_lstm_panel.parquet</code>（14 维 · 100% 平稳） <span class="callout-badge">56/56 ADF p &lt; 0.05</span></h2>
+      <p class="desc">面向高频序列编码器（Expert A / Fast Branch），全部为日度一阶差分或对数收益率形式，不引入低频非平稳水平。</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>因子名称</th>
+              <th>类别</th>
+              <th>因果构造与物理含义</th>
+              <th>Stage 4 消费角色</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><code>ret_1d</code></td><td>FX 价格冲击</td><td><code>17:00 ET</code> 日频对数收益（受 <code>both_quoted</code> 门控保护）</td><td><code>FAST_SEQ_FEATURES</code> (10d)</td></tr>
+            <tr><td>2</td><td><code>d_spread_bps</code></td><td>微观流动性</td><td>买卖价差基点日度变化 <code>Δspread_bps</code>（<code>AUDUSD</code> 负值已隔离）</td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>3</td><td><code>d_carry_2y</code></td><td>短端利率冲击</td><td>2 年期主权债利差日度变化 <code>Δ(y_base_2y − y_quote_2y)</code></td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>4</td><td><code>d_carry_10y</code></td><td>长端利率冲击</td><td>10 年期主权债利差日度变化 <code>Δ(y_base_10y − y_quote_10y)</code></td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>5</td><td><code>d_us_slope_10_2</code></td><td>美债曲线斜率</td><td>美国 10Y−2Y 期限利差日度变化</td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>6</td><td><code>d_vix</code></td><td>全球风险偏好</td><td>VIX 恐慌指数日度一阶差分</td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>7</td><td><code>ret_spx_1d</code></td><td>权益市场冲击</td><td>S&amp;P 500 日频对数收益率</td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>8</td><td><code>ret_wti_1d</code></td><td>大宗能源冲击</td><td>WTI 原油日频对数收益率（OHLC 钳位后）</td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>9</td><td><code>ret_gold_1d</code></td><td>避险金属冲击</td><td>现货黄金日频对数收益率（OHLC 钳位后）</td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>10</td><td><code>d_ads</code></td><td>实时宏观冲击</td><td>因果 <code>ads_all_vintages</code> 指数日度变化 <code>ΔADS_t</code></td><td><code>FAST_SEQ_FEATURES</code></td></tr>
+            <tr><td>11</td><td><code>d_us_2y</code></td><td>美债短端</td><td>美国 2 年期国债收益率日度变化</td><td>View A 完整归档（14d）</td></tr>
+            <tr><td>12</td><td><code>d_us_10y</code></td><td>美债长端</td><td>美国 10 年期国债收益率日度变化</td><td>View A 完整归档</td></tr>
+            <tr><td>13</td><td><code>d_dxy_proxy</code></td><td>美元广义因子</td><td>G10 美元因子日度变化</td><td>View A 完整归档</td></tr>
+            <tr><td>14</td><td><code>d_cftc_net</code></td><td>头寸变化</td><td>CFTC 投机净头寸日度对齐差分（严格遵循周二统计/周五发布滞后）</td><td>View A 完整归档</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- View B -->
+    <div class="section-card">
+      <h2>View B：慢特征与技术面板 <code>fx_factors_panel.parquet</code>（32 维 = 9 宏观 + 23 技术） <span class="callout-badge">28d → 32d (v2)</span></h2>
+      <p class="desc">保留低频利差水平、波动率状态与分段保护技术指标；浅绿高亮行表示 Iteration 4 新增的 4 个 <code>v2</code> 极性对齐与短周期变化因子。</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>分组</th>
+              <th>维度</th>
+              <th>因子清单与关键构造</th>
+              <th>工程说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>X_macro (低频宏观与利差)</strong></td>
+              <td><code>9d</code></td>
+              <td><code>carry_2y</code>, <code>carry_10y</code>, <code>carry_short_diff</code>, <code>us_slope_10_2</code>, <code>vix_level</code>, <code>ads_level</code>, <code>ads_regime</code>, <code>usd_factor_level</code>, <code>cftc_net_z_52w</code></td>
+              <td>保留原始绝对水平（按 Fold 标准化，禁用 252d 去均值），支撑中长期 Carry 与 Regime 识别。</td>
+            </tr>
+            <tr>
+              <td><strong>X_tech (基线技术与波动率)</strong></td>
+              <td><code>19d</code></td>
+              <td><code>ret_5d</code>, <code>ret_20d</code>, <code>ret_60d</code>, <code>vol_5d</code>, <code>vol_20d</code>, <code>vol_60d</code>, <code>vol_ratio_5_20</code>, <code>ma_gap_20</code>, <code>ma_gap_60</code>, <code>rsi_14_norm</code>, <code>bb_pos_20</code>, <code>atr_14_norm</code>, <code>skew_20d</code>, <code>kurt_20d</code>, <code>spread_bps</code>, <code>spread_z_20</code>, <code>spx_ret_20d</code>, <code>wti_ret_20d</code>, <code>gold_ret_20d</code></td>
+              <td>所有窗口指标均受 <code>_segment_ids_for_long_gaps(5)</code> 分段隔离，不跨越长断层计算均线或波动率。</td>
+            </tr>
+            <tr class="row-new">
+              <td><strong>X_tech (v2 新增极性因子)</strong></td>
+              <td><code>+4d</code></td>
+              <td><code>d_carry_2y_5d</code>（5日短端利差变化）、<code>usd_factor_20d_pair</code>（极性对齐 20日美元动量）、<code>cftc_net_z_52w_pair</code>（极性对齐 CFTC 52周 Z-score）、<code>d_cftc_net_20d_pair</code>（极性对齐 20日头寸变化）</td>
+              <td><strong><code>v2</code> 核心新增</strong>：显式乘以报价极性（EURUSD/AUDUSD <code>-1</code>，USDJPY/USDCAD <code>+1</code>），修复 USD 极性对消。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- View C -->
+    <div class="section-card">
+      <h2>View C：双边相对宏观面板 <code>fx_relative_macro.parquet</code>（12 维 · 0.00% NaN） <span class="callout-badge">Run D 核心引擎</span></h2>
+      <p class="desc">严格按 <code>Base − Quote</code> 构造，美国序列采用 ALFRED 实时 Vintage（含 35 天断档 <code>asof</code> 兜底），非美序列采用 OECD/Eurostat 强制滞后对齐，非发布日零漂移。</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>因子名称</th>
+              <th>数据源与发布滞后规则</th>
+              <th>Run D (<code>MACRO_CORE</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><code>rel_cpi_yoy</code></td><td>US: ALFRED Vintage；非美: BIS CPI（AU <code>QE+35d</code>，其余 <code>MonthEnd+15d</code>）</td><td>核心 6 维</td></tr>
+            <tr><td>2</td><td><code>rel_cpi_chg_3m</code></td><td>双边 CPI 同比 3 个月动量差（仅发布日更新）</td><td>—</td></tr>
+            <tr><td>3</td><td><code>rel_core_cpi_yoy</code></td><td>双边核心 CPI 同比差（US ALFRED + OECD/Eurostat <code>+45d/+60d</code>）</td><td>—</td></tr>
+            <tr><td>4</td><td><code>rel_unemp_level</code></td><td>双边失业率水平差（OECD/Eurostat <code>+45d/+60d</code>）</td><td>核心 6 维</td></tr>
+            <tr><td>5</td><td><code>rel_unemp_chg_6m</code></td><td>双边失业率 6 个月变化差（含 <strong>35 天因果 <code>asof</code> 兜底</strong>修复 2026-05 断档）</td><td>核心 6 维</td></tr>
+            <tr><td>6</td><td><code>rel_ip_yoy</code></td><td>双边工业产出同比差（OECD/Eurostat <code>+45d/+60d</code>）</td><td>核心 6 维</td></tr>
+            <tr><td>7</td><td><code>rel_ip_chg_3m</code></td><td>双边工业产出 3 个月动量差</td><td>—</td></tr>
+            <tr><td>8</td><td><code>rel_gdp_yoy</code></td><td>双边实际 GDP 同比差（季度发布，强制滞后 <code>+75d</code>）</td><td>核心 6 维</td></tr>
+            <tr><td>9</td><td><code>rel_gdp_qoq</code></td><td>双边实际 GDP 环比折年率差（<code>+75d</code>）</td><td>—</td></tr>
+            <tr><td>10</td><td><code>rel_pmi_mfg</code></td><td>双边制造业景气度 / OECD CLI 扩散差</td><td>—</td></tr>
+            <tr><td>11</td><td><code>rel_real_rate_2y</code></td><td>双边 2 年期实际利率差（<code>y_2y − cpi_yoy</code>）</td><td>核心 6 维</td></tr>
+            <tr><td>12</td><td><code>rel_ca_gdp</code></td><td>双边经常账户占 GDP 比重差（季度滞后 <code>+75d</code>）</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Stage 1 -> Stage 4 Feature Consumption Matrix -->
+    <div class="section-card">
+      <h2>Stage 1 → Stage 4（v1 / v2 / v3）特征消费演化矩阵</h2>
+      <p class="desc">展示上游 58 维因果特征池如何被下游不同阶段的 Alpha 模型按需消费与组合。</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>模型演进阶段</th>
+              <th>Fast / 序列输入</th>
+              <th>Slow / 宏观水平输入</th>
+              <th>View C 相对宏观</th>
+              <th>关键演化结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Stage 1 (单分支 LSTM)</strong></td>
+              <td>View A (14d) + View B (28d)</td>
+              <td>混合 <code>252d</code> Z-score + <code>LayerNorm(14)</code></td>
+              <td>未使用</td>
+              <td>Carry 水平被 252d 去均值抹除，短期过拟合明显。</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 2–3 (双分支雏形)</strong></td>
+              <td><code>FAST_SEQ_FEATURES</code> (10d)</td>
+              <td><code>SLOW_FEATURES</code> (12d, Fold 标准化)</td>
+              <td>未使用</td>
+              <td>保留了利差水平，但缺乏跨货币对实体经济区分度。</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 4 v1 (Run D)</strong></td>
+              <td><code>FAST_SEQ_FEATURES</code> (10d)</td>
+              <td><code>SLOW_FEATURES</code> (12d)</td>
+              <td><code>MACRO_CORE</code> (6d)</td>
+              <td>View C 将 4 期限 <code>t+60</code> Pooled IC 从 0.0798 推升至 <code>0.1702</code>。</td>
+            </tr>
+            <tr class="row-new">
+              <td><strong>Stage 4 v2 (Dual-Expert 50/50)</strong></td>
+              <td><code>FAST_SEQ</code> (10d) + <code>*_pair</code> 动态冲击</td>
+              <td><code>SLOW_FEATURES_V2</code> (+4 极性因子 + <code>252d</code> Z)</td>
+              <td><code>MACRO_CORE</code> (6d)</td>
+              <td>Expert A（序列短周期）与 Expert B（树/慢宏观）50/50 融合，修复极性对消。</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 4 v3 (全量消融对照)</strong></td>
+              <td>View A (14d)</td>
+              <td>View B (32d)</td>
+              <td>View C (12d)</td>
+              <td>58 维全集通过零泄漏审计，作为 Stage 5 AKF 与 Stage 6 GARCH 的稳定上游。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>INFO 7374 · FX 量化交易系统演进文档矩阵 · Portal 2 (Layer 1–2 数据与 58 因子演进)</span>
+    <span><a href="/zh/fx-quant-trading-details/system_structure/" style="color:var(--cD); text-decoration:none; font-weight:600;">← 返回 Portal 1 系统总览</a> · <a href="/zh/fx-quant-trading-details/alpha_model_evolution/" style="color:var(--cD); text-decoration:none; font-weight:600;">前往 Portal 3 Alpha 模型迭代 →</a></span>
+  </footer>
+</div>
+
+<div id="lightbox" class="lightbox" aria-hidden="true"><img src="" alt="">
+<nav class="pf-pager" aria-label="章节翻页"><a class="pf-pager-card prev" href="/zh/fx-quant-trading-details/system_structure/"><span class="pf-pager-kicker">← 上一章 (1/5)</span><span class="pf-pager-title">系统总览与四层契约</span></a><a class="pf-pager-card center" href="/zh/projects/fx-quant-trading/"><span class="pf-pager-kicker">项目概览</span><span class="pf-pager-title">返回外汇量化交易项目页</span></a><a class="pf-pager-card next" href="/zh/fx-quant-trading-details/alpha_model_evolution/"><span class="pf-pager-kicker">下一章 (3/5) →</span><span class="pf-pager-title">阶段 1–4 预测模型演进</span></a></nav>
+</div>
+
+<script>
+// Tab switching + #hash sync
+const tabLinks = document.querySelectorAll("nav.tabs a");
+const pages = document.querySelectorAll(".page");
+const validTabs = new Set(["pivot", "audit", "factors", "catalog"]);
+
+function activateTab(tabId, pushHash = true) {
+  if (!validTabs.has(tabId)) tabId = "pivot";
+  tabLinks.forEach(a => a.setAttribute("aria-current", a.dataset.tab === tabId ? "page" : "false"));
+  pages.forEach(p => p.classList.toggle("active", p.id === `p-${tabId}`));
+  if (pushHash && location.hash !== `#${tabId}`) {
+    history.replaceState(null, "", `#${tabId}`);
+  }
+  if (tabId !== "pivot") closeDrawer();
+}
+
+tabLinks.forEach(a => {
+  a.addEventListener("click", e => {
+    e.preventDefault();
+    activateTab(a.dataset.tab, true);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash.replace("#", "");
+  if (validTabs.has(h)) activateTab(h, false);
+});
+
+const initHash = location.hash.replace("#", "");
+if (validTabs.has(initHash)) activateTab(initHash, false);
+
+// Interactive SVG Lineage & Drawer
+const svg = document.getElementById("lineageSvg");
+const drawer = document.getElementById("drawer");
+const shell = document.getElementById("diagramShell");
+const TOUR = ["planA", "planB", "ads_trap", "ingest", "clean", "viewA", "viewB", "viewC"];
+let cur = 0, pinned = null;
+
+const INFO = {
+  planA: {
+    k: "Initial Draft · 5-Layer Pods", c: "#8A6A2E",
+    t: "Plan A：5 层 Pods A/B/K 架构（已替换）", e: "Pod A + Pod B + meta_model.py",
+    one: "初期设计将低频月度宏观特征（Pod A）与高频市场特征（Pod B）拆分独立训练，再通过 meta_model.py 的时间衰减权重融合预测。",
+    fx: "$$\\hat{y} = \\sum_k w_k \\hat{y}_k e^{-\\gamma_k \\Delta t_k}$$",
+    io: [
+      ["主要限制 1", "FRED 非美月频利率在日频面板上形成 22 日零方差阶跃平线"],
+      ["主要限制 2", "Pod A/B 拆分使模型难以捕捉宏观背景 × 突发冲击的非线性交互"],
+      ["主要限制 3", "meta_model 权重在有限 OOS 折上容易过拟合"]
+    ],
+    ul: ["<strong>演进结果</strong>：在后续迭代中移除并调整为 Plan B 四层联合管线。"]
+  },
+  planB: {
+    k: "Active Pipeline · 4-Layer Architecture", c: "#17251F",
+    t: "Plan B：4 层联合表征与实时 ADS 管线", e: "17:00 ET Anchor · 44 Quarterly Folds",
+    one: "取消 Pods 拆分与 meta_model，统一以纽约时间 17:00 ET 为日频切分锚点，构建三视图正交因果特征喂入 Stage 4 双专家模型。",
+    io: [
+      ["时间锚点", "17:00 America/New_York（5,699 个交易日，2005-01-03 ~ 2026-11-16）"],
+      ["宏观对齐", "实时 Vintage 快照 + 发布滞后日历，零非发布日漂移"],
+      ["下游验证", "44 个季度 Walk-Forward 折，Stage 4 Run D t+60 IC 达 0.1702"]
+    ]
+  },
+  ads_trap: {
+    k: "Look-Ahead Audit · lstm_panel_metadata.json", c: "#8A6A2E",
+    t: "ADS 双向 Kalman 平滑器修正偏差", e: "Most_Current (已隔离) vs ads_all_vintages.zip",
+    one: "费城联储 Most_Current 文件使用全样本双向 Kalman 平滑器，事后新数据会回溯修订历史值。现已隔离其影响，改用 1,581 份历史 Vintage 快照。",
+    tb: [
+      ["Same-Obs-Date Corr", "0.5464", "46.94% 状态分歧；最大修正 30.7265 (2020-05-09)"],
+      ["Decision-Date Corr", "0.3835", "49.32% 符号分歧，51.24% 状态分歧；最大偏差 38.3981 (2020-05-14)"],
+      ["ads_all_vintages.zip", "1,581 份", "2008-12-05 ~ 2026-11-17，中位滞后 5.0d，4,674 活跃日 0.0% 缺失"]
+    ],
+    ul: ["强制约束 <code>ads_vintage_date &lt; as_of_date</code>，2008-12-08 前 1,025 天保留 <code>NaN</code>。"]
+  },
+  ingest: {
+    k: "Layer 1 · P-001 · Iteration 1", c: "#2F4A60",
+    t: "63 份异构混合采集（288 MB）", e: "Dukascopy .bi5 + ALFRED + BIS + Central Banks",
+    one: "替换常规聚合源（FRED noon-only、yfinance Vol/OI=0、访问受限接口），以小时级双边报价与官方历史文件拼接数据底座。",
+    io: [
+      ["Dukascopy .bi5", "~1.16M 条 1h Bid+Ask bar，0 缺失小时 / 0 OHLC 违规"],
+      ["利率历史桥接", "SOFR (2018-04-03+) 桥接 DFF；RBA CSV (2011/2013+) 拼接 .xls (1976–2013)"],
+      ["ALFRED 修复", "清空自定义 User-Agent (HTTP_HEADERS={})，chunk=12 防静默截断"]
+    ]
+  },
+  clean: {
+    k: "Layer 1.5 · P-002 · Pass 1 → Pass 2", c: "#2F4A60",
+    t: "两轮 Schema 审计与反泄漏清洗", e: "Pass 1 Schema Audit + Pass 2 Anti-Leakage",
+    one: "通过两轮清洗消除解析静默失败、跨源 OHLC 冲突、报价缺口伪尖峰与季度通胀发布日滞后偏差。",
+    io: [
+      ["Pass 1 修复", "BoC 'OBSERVATIONS'、JP MOF '-' (35,783 NaN)、BIS CPI 替代停更 FRED、20 条 OHLC 钳位"],
+      ["Pass 2 报价修复", "USDJPY 195 天 (3.42%) 缺口应用 both_quoted → 0 条 >10σ 尖峰；AUDUSD 2 天交叉盘置 NaN"],
+      ["Pass 2 日历修复", "BIS 澳洲季度 CPI freq='QE'+35d，其余 MonthEnd(0)+15d (days_since_release ≥ 0)"]
+    ]
+  },
+  viewA: {
+    k: "Layer 2 · View A · 14d", c: "#2F4A60",
+    t: "fx_lstm_panel.parquet（高频序列冲击）", e: "56/56 ADF p < 0.05 · Expert A",
+    one: "全部由日度一阶差分与对数收益组成，100% 平稳；Stage 4 抽取核心 10d FAST_SEQ_FEATURES，并在 v2 中动态构造极性对齐的 *_pair 增量。",
+    ul: [
+      "移除早期导致 Carry 归零的 252d 滚动 Z-score 与扭曲量纲的 LayerNorm(14)。",
+      "修复 USD 极性对消后，快分支不再出现负向排列重要度（原 ΔIC_t+3 = -0.0029）。"
+    ]
+  },
+  viewB: {
+    k: "Layer 2 · View B · 32d (28d → 32d)", c: "#2F4A60",
+    t: "fx_factors_panel.parquet（慢特征与技术）", e: "9 X_macro + 23 X_tech · Expert B",
+    one: "在 28d 基础上于 Iteration 4 新增 4 维极性对齐与短周期因子（d_carry_2y_5d, usd_factor_20d_pair, cftc_net_z_52w_pair, d_cftc_net_20d_pair），总维度升至 32d。",
+    ul: [
+      "使用 <code>_segment_ids_for_long_gaps(5)</code> 隔离长断层，规范化 <code>rsi_14_norm</code>。",
+      "在每个 Walk-Forward 折内做 Fold-Standardization，完整保留 Carry 水平信息。"
+    ]
+  },
+  viewC: {
+    k: "Layer 2 · View C · 12d (Run D)", c: "#21634B",
+    t: "fx_relative_macro.parquet（双边相对宏观）", e: "Base − Quote · 0.00% NaN across 48 series",
+    one: "针对 Run B（18f 市场衍生动量导致 t+60 IC 降至 0.0431）的退化而建，计算严格因果的 Base − Quote 实体宏观差分。",
+    io: [
+      ["滞后与兜底", "US 用 ALFRED Vintage（35 天因果 asof 兜底修复 2026-05 断档）；非美滞后 +45d/+60d/+75d"],
+      ["Run D 实证", "6d MACRO_CORE 将 4 期限 t+60 Pooled IC 从 0.0798 提升至 0.1702 (t=4.51)"]
+    ]
+  }
+};
+
+function tbl(rows) {
+  return `<table class="f"><thead><tr><th>项目</th><th>数值</th><th>说明</th></tr></thead><tbody>${rows.map(r => `<tr><td><code>${r[0]}</code></td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function highlight(id) {
+  const nodes = svg.querySelectorAll(".n");
+  const edges = svg.querySelectorAll(".e");
+  if (!id) {
+    svg.classList.remove("hl");
+    nodes.forEach(n => n.classList.remove("dim"));
+    edges.forEach(e => e.classList.remove("dim"));
+    return;
+  }
+  svg.classList.add("hl");
+  const rel = new Set([id]);
+  edges.forEach(e => {
+    const f = e.dataset.from, t = e.dataset.to;
+    const hit = (f === id || t === id);
+    e.classList.toggle("dim", !hit);
+    if (hit) { rel.add(f); rel.add(t); }
+  });
+  nodes.forEach(n => n.classList.toggle("dim", !rel.has(n.dataset.id)));
+}
+
+function show(key) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  let s = `<button class="x" aria-label="关闭">×</button><div class="kick"><i style="background:${d.c}"></i>${d.k}</div><h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.io) s += `<h3>关键细节</h3><div class="io">${d.io.map(r => `<b>${r[0]}</b><div>${r[1]}</div>`).join("")}</div>`;
+  if (d.tb) s += `<h3>审计对比</h3>${tbl(d.tb)}`;
+  if (d.ul) s += `<h3>工程验证</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← 上一步</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">下一步 →</button></div>`;
+  drawer.innerHTML = s;
+  if (window.renderMathInElement) {
+    renderMathInElement(drawer, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+  drawer.classList.add("open");
+  shell.classList.remove("drawer-closed");
+  drawer.querySelector(".x").onclick = closeDrawer;
+  drawer.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const el = svg.querySelector(`.n[data-id="${key}"]`);
+  if (el) el.classList.add("sel");
+  pinned = key;
+  highlight(pinned);
+}
+
+function closeDrawer() {
+  drawer.classList.remove("open");
+  shell.classList.add("drawer-closed");
+  pinned = null;
+  highlight(null);
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+}
+
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+
+svg.addEventListener("mouseover", e => {
+  const t = e.target.closest(".n[data-id]");
+  if (t) highlight(t.dataset.id);
+});
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("click", e => {
+  const t = e.target.closest(".n[data-id]");
+  if (t) show(t.dataset.id);
+  else closeDrawer();
+});
+
+document.getElementById("resetBtn").addEventListener("click", closeDrawer);
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeDrawer(); return; }
+  if (!document.getElementById("p-pivot").classList.contains("active")) return;
+  if (drawer.classList.contains("open")) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur - 1); }
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("p-pivot").classList.contains("active")) {
+    show("planB");
+  }
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

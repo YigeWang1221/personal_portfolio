@@ -113,6 +113,7 @@ skills:
   - group: { en: ML and LLM, zh: 机器学习与大模型 }
     items:
       - { name: "PyTorch (DDP, FSDP)", evidence: [ distributed-llm, quant-ai ] }
+      - { name: "PyTorch LSTM Seq2Seq", evidence: [ fx-quant-trading ] }
       - { name: NCCL / Slurm, evidence: [ distributed-llm, quant-ai ] }
       - { name: { en: whisper.cpp (on-device ASR), zh: whisper.cpp（端侧语音识别） }, evidence: [ kk-knock ] }
       - { name: vLLM multi-LoRA / QLoRA, evidence: [ personal-writing-lora ] }
@@ -123,7 +124,7 @@ skills:
       - { name: { en: Hierarchical Bayesian modeling, zh: 分层贝叶斯建模 }, evidence: [ f1-bayesian ] }
       - { name: { en: Monte Carlo simulation, zh: 蒙特卡罗模拟 }, evidence: [ f1-bayesian ] }
       - { name: { en: Walk-forward validation / backtesting, zh: 滚动验证与回测 }, evidence: [ quant-ai, fx-quant-trading ] }
-      - { name: { en: "State-space & volatility modeling (Kalman, GARCH)", zh: 状态空间与波动率建模（Kalman、GARCH） }, evidence: [ fx-quant-trading ] }
+      - { name: { en: "Adaptive Kalman / Student-t GARCH", zh: "Adaptive Kalman / Student-t GARCH" }, evidence: [ fx-quant-trading ] }
       - { name: pandas / NumPy, evidence: [ f1-bayesian, quant-ai, fx-quant-trading, distributed-llm ] }
   - group: { en: Engineering practice, zh: 工程实践 }
     items:

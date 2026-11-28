@@ -56,4 +56,7 @@ All measurements and counts live in `meta.yaml` `facts:` (backed by `internal/do
 - `content/pages/plan-and-design/`: Add `fx-pit-and-gateway` decision record and `architecture` thumbnail.
 - `content/profile.yaml`: Link `fx-quant-trading` as evidence under relevant Data Science / ML / Engineering skills.
 - `content/ai/aliases.yaml`: Add bilingual FX, Kalman, GARCH, VaR, and look-ahead/purge retrieval aliases.
+- Interactive specification suite (`fx-quant-trading-details`):
+  - Staged 11 bilingual HTML portals + 18 visual assets under `content/projects/fx-quant-trading/specs/{en,zh,assets}/`, served at `/fx-quant-trading-details/<spec>/` and `/zh/fx-quant-trading-details/<spec>/` via `src/pages/[...locale]/fx-quant-trading-details/[spec].astro`.
+  - Vendored KaTeX (`public/vendor/katex/`), removed Google Fonts / jsDelivr CDNs, added portfolio top return bar + bottom Prev/Next chapter pagination, added `FxSpecsCallout.astro` visual 5-chapter entry point on the case study page, and added scoped `_headers` / `check-dist.mjs` rules.
 - Verify with `npm run diagrams && npm run build && npm test`, `npm run chat:preview`, and public-repo safety grep.

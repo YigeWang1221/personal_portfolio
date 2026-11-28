@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFO 7374 · ③ Stages 1–4 Alpha Model Evolution &amp; Dual-Expert 50/50</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --soft: #F1F4F1;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --forest-border: #B9CFC2;
+
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --slate-border: #BCC8D3;
+
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --ochre-border: #DDD0B0;
+
+  --cA: #2F4A60;
+  --cB: #8A6A2E;
+  --cC: #2F4A60;
+  --cD: #21634B;
+  --cG: #8A6A2E;
+  --navy: #21634B;
+
+  --sans: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cond: "Barlow Semi Condensed", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1540px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 30px) 56px;
+}
+
+/* Header */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 28px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.top h1 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.top p.sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 96ch;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+}
+
+.lang-toggle {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--forest);
+  background: var(--forest);
+  color: #FFFFFF;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.lang-toggle:hover { opacity: 0.88; }
+
+/* Shared Suite Navigation */
+nav.suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 14px 0 6px;
+  padding: 9px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 12.8px;
+}
+
+.suite-label {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+nav.suite-nav a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.suite-nav a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+nav.suite-nav a.active {
+  color: #FFFFFF;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+nav.suite-nav a.map-link {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  border: 1px dashed var(--border);
+  color: var(--ink);
+}
+
+nav.suite-nav a.map-link:hover {
+  border-style: solid;
+  border-color: var(--forest);
+}
+
+/* Intra-Page Navigation Tabs */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+nav.tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14.5px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.tabs a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+nav.tabs a[aria-current="page"] {
+  color: var(--forest);
+  border-color: var(--border);
+  border-bottom-color: var(--forest);
+  border-bottom-width: 2px;
+  background: var(--surface);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ HINT BAR & TOOLBAR ============ */
+.hint-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--forest-wash);
+  border: 1px solid var(--forest-border);
+  border-left: 4px solid var(--forest);
+  border-radius: 8px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  font-size: 13.2px;
+  color: var(--ink);
+}
+
+.hint-banner strong { color: var(--forest); }
+
+.arch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 14px;
+  margin-bottom: 14px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tools-right button {
+  font: 600 12.2px var(--sans);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.tools-right button:hover {
+  border-color: var(--forest);
+  background: var(--forest-wash);
+  color: var(--forest);
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--surface);
+}
+
+/* ============ SPLIT EVOLUTION TREE + DETAIL PANEL ============ */
+.journey-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(490px, 0.96fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 1180px) {
+  .journey-grid { grid-template-columns: 1fr; }
+}
+
+.stage {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(23,37,31,0.05);
+  padding: 12px;
+  overflow-x: auto;
+}
+
+.stage svg {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  height: auto;
+}
+
+svg text { font-family: var(--sans); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11.5px; letter-spacing: .09em; fill: var(--muted); }
+.e { fill: none; transition: opacity .2s; }
+.n { cursor: pointer; transition: opacity .2s; outline: none; }
+.n:hover .card, .n:focus-visible .card { stroke: var(--forest); stroke-width: 2; filter: url(#lift); }
+.n.sel .card { stroke: var(--forest); stroke-width: 2.5; }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--forest); stroke-width: 2; stroke-dasharray: 4 2; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 13.8px; fill: var(--ink); }
+.pill-bg { fill: var(--soft); stroke: var(--border-light); stroke-width: 1; }
+.pill-txt { font-family: var(--mono); font-size: 9.8px; fill: var(--ink); font-weight: 500; }
+.cta-txt { font-family: var(--sans); font-size: 10.5px; font-weight: 600; fill: var(--forest); }
+.n[data-tone="ochre"] .cta-txt { fill: var(--ochre); }
+.n[data-tone="slate"] .cta-txt { fill: var(--slate); }
+svg.hl .dim { opacity: .22; }
+
+/* Docked Detail Panel (pre-selected on load) */
+.detail-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--forest);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(23,37,31,0.06);
+  padding: 18px 20px;
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+
+@media (max-width: 1180px) {
+  .detail-panel { position: static; max-height: none; }
+}
+
+.kick {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.kick i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.detail-panel h2 {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.25;
+  margin: 5px 0 3px;
+  color: var(--ink);
+}
+
+.detail-panel .en {
+  color: var(--muted);
+  font-size: 12px;
+  font-family: var(--mono);
+  margin: 0 0 10px;
+}
+
+.detail-panel .one {
+  font-size: 13.6px;
+  line-height: 1.58;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+.arch-diagram-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px 8px;
+  margin: 10px 0 12px;
+}
+
+.arch-diagram-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--slate);
+  margin-bottom: 6px;
+}
+
+.arch-diagram-label span.badge-mono {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  text-transform: none;
+}
+
+.arch-diagram-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.detail-panel h3 {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 14.5px;
+  margin: 12px 0 6px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-light);
+  color: var(--ink);
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.6px;
+  margin-top: 4px;
+}
+
+.spec-table th, .spec-table td {
+  padding: 6px 8px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.spec-table th {
+  background: var(--soft);
+  color: var(--muted);
+  font-family: var(--cond);
+  font-weight: 700;
+  width: 112px;
+}
+
+.detail-panel ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.1px; line-height: 1.55; }
+.detail-panel li { margin-bottom: 4px; }
+
+.fx {
+  font-size: 12.8px;
+  background: var(--soft);
+  border-left: 3px solid var(--forest);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+  align-items: center;
+}
+
+.nav button {
+  flex: 1;
+  padding: 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  cursor: pointer;
+  font: 600 12.8px var(--sans);
+  color: var(--ink);
+}
+
+.nav button:hover {
+  border-color: var(--forest);
+  background: var(--forest-wash);
+  color: var(--forest);
+}
+
+.nav span { font-size: 12.2px; color: var(--muted); min-width: 52px; text-align: center; font-family: var(--mono); }
+
+/* ============ SHARED CARD & TABLE STYLES ============ */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 6px rgba(23,37,31,0.03);
+}
+
+.section-card h2 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card h3.sub-h {
+  margin: 18px 0 10px;
+  font-family: var(--cond);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card p.desc {
+  margin: 0 0 16px;
+  font-size: 13.8px;
+  color: var(--muted);
+}
+
+.callout-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--forest-wash);
+  color: var(--forest);
+  border: 1px solid var(--forest-border);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.callout-badge.warn, .callout-badge.red {
+  background: var(--ochre-wash);
+  color: var(--ochre);
+  border-color: var(--ochre-border);
+}
+
+.callout-badge.blue {
+  background: var(--slate-wash);
+  color: var(--slate);
+  border-color: var(--slate-border);
+}
+
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+  min-width: 720px;
+}
+
+table.data-table th, table.data-table td {
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+table.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 12.8px;
+}
+
+table.data-table tr:nth-child(even) td { background: var(--bg); }
+table.data-table tr.highlight-row td { background: var(--forest-wash); font-weight: 600; }
+table.data-table tr.fail-row td { background: var(--ochre-wash); }
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--slate);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Signature 4-Box Iteration Component */
+.iter-card {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--ic, var(--slate));
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.iter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.iter-head h3 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.iter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1120px) {
+  .iter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .iter-grid { grid-template-columns: 1fr; }
+}
+
+.iter-box {
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-top: 3px solid var(--ic, var(--slate));
+  border-radius: 7px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.56;
+}
+
+.iter-box .ib-title {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ic, var(--ink));
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.iter-box ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.iter-box li { margin-bottom: 4px; }
+
+/* Charts & Lightbox */
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.chart-triple {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.chart-figure {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(23,37,31,0.05);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.chart-figure:hover {
+  border-color: var(--forest);
+  box-shadow: 0 4px 14px rgba(33,99,75,0.12);
+}
+
+.chart-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.chart-figure figcaption {
+  padding: 8px 12px;
+  font-size: 12.2px;
+  color: var(--muted);
+  background: var(--soft);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 37, 31, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 9999;
+  cursor: zoom-out;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox img {
+  max-width: min(1320px, 95vw);
+  max-height: 88vh;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-cap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(23, 37, 31, 0.92);
+  color: #FAF9F5;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.point-notes {
+  margin-top: 12px;
+  padding: 11px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--fc, var(--forest));
+  border-radius: 6px;
+  font-size: 13.2px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--kc, var(--forest));
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.kpi-tile .kl { font-size: 11.8px; color: var(--muted); font-weight: 600; }
+.kpi-tile .kv { font-family: var(--cond); font-size: 22px; font-weight: 700; color: var(--ink); margin: 2px 0; }
+.kpi-tile .ks { font-family: var(--mono); font-size: 11.2px; color: var(--muted); }
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="Specification navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/fx-quant-trading/">← FX Quant Trading Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Chapter 3 / 5</span><a class="pf-btn" href="/fx-quant-trading-details/data_and_factor_evolution/">← Prev</a><a class="pf-btn" href="/fx-quant-trading-details/state_and_risk_evolution/">Next →</a></div></nav>
+
+  <header class="top">
+    <div>
+      <h1>Stages 1–4 Alpha Model Evolution &amp; Dual-Expert Decoupling (Portal 3)</h1>
+      <p class="sub">
+        From pure LSTM regression spot-lag testing (Stage 1), Triple-Barrier 3-class validation (Stage 2), and the 44-fold Walk-Forward SNR wall (Stage 3), to multi-horizon Seq2Seq &amp; 12f→18f bilateral macro integration (Stage 4A/4B), culminating in the regime-decoupled <code>Dual-Expert 50/50</code> ensemble (Stage 4C).
+      </p>
+    </div>
+    <div class="header-actions">
+      <span class="meta-tag">Stages 1–4 · 44-Fold WF</span>
+      <span class="meta-tag">OOS Panel: 76,839 rows</span>
+      <a class="lang-toggle" href="/zh/fx-quant-trading-details/alpha_model_evolution/">中文</a>
+    </div>
+  </header>
+
+  <nav class="suite-nav" aria-label="Design &amp; R&amp;D Suite">
+    <span class="suite-label">Design &amp; R&amp;D Suite · 5 Portals</span>
+    <a href="/fx-quant-trading-details/system_structure/">① System Overview &amp; Roadmap</a>
+    <a href="/fx-quant-trading-details/data_and_factor_evolution/">② Layer 1–2 Data &amp; 58-Factor R&amp;D</a>
+    <a href="/fx-quant-trading-details/alpha_model_evolution/" class="active">③ Stages 1–4 Alpha Evolution</a>
+    <a href="/fx-quant-trading-details/state_and_risk_evolution/">④ Stages 5–6 AKF &amp; GARCH R&amp;D</a>
+    <a href="/fx-quant-trading-details/trading_strategy_and_gateway/">⑤ Stage 7 Strategy &amp; Gateway</a>
+    <a href="/zh/fx-quant-trading-details/system_structure_map/" class="map-link">1-Screen Map (ZH)</a>
+  </nav>
+
+  <nav class="tabs" aria-label="Intra-Page Navigation">
+    <a href="#journey" data-tab="journey" aria-current="page">1. Stage 1–4 Evolution Tree &amp; Layer Diagrams</a>
+    <a href="#s123" data-tab="s123">2. Stages 1–3 Trials &amp; SNR Wall</a>
+    <a href="#s4ab" data-tab="s4ab">3. Stage 4A/4B Seq2Seq &amp; 12f→18f Macro</a>
+    <a href="#dual" data-tab="dual">4. Stage 4C Regime Blind Spot &amp; Dual-Expert 50/50</a>
+  </nav>
+
+  <!-- ==================== TAB 1: #journey ==================== -->
+  <section id="p-journey" class="page active">
+    <div class="kpi-strip">
+      <div class="kpi-tile" style="--kc:var(--ochre);">
+        <div class="kl">Stage 1 Pure LSTM Baseline</div>
+        <div class="kv">OOS R² -2.77%</div>
+        <div class="ks">std(ŷ)/std(y) = 8%–13% Spot Lag</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--slate);">
+        <div class="kl">Stage 2 3-Class (h5_tb_cls3)</div>
+        <div class="kv">IC 0.3614</div>
+        <div class="ks">Demeaned 0.2155 · 47/48 Hold Rate</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--slate);">
+        <div class="kl">Stage 3 t+5 44-Fold WF</div>
+        <div class="kv">IC +0.0077</div>
+        <div class="ks">Demeaned +0.0004 · SNR ≈ 0.06 Wall</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--slate);">
+        <div class="kl">Stage 4B Run D (18f, t+60)</div>
+        <div class="kv">IC 0.1702</div>
+        <div class="ks">Demeaned 0.1611 (t=4.51) · DA 56.73%</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--forest);">
+        <div class="kl">Stage 4C Dual-Expert 50/50</div>
+        <div class="kv">t+60 IC 0.1688</div>
+        <div class="ks">15x +667.23% (SR 0.964) · All-Regime +IC</div>
+      </div>
+    </div>
+
+    <div class="hint-banner">
+      <span><strong>Interactive Inspector:</strong> Click any stage card to inspect its PyTorch layer structure, tensor shapes, and hyperparameters (<code>Stage 4C · Dual-Expert 50/50</code> is pre-selected on load).</span>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--muted);">Use <kbd>←</kbd> <kbd>→</kbd> keys to step</span>
+    </div>
+
+    <div class="arch-toolbar">
+      <div class="legend">
+        <span><i style="background:var(--ochre)"></i>Baseline Failure Mode / Overfitting Controls (Stage 1 / Controls)</span>
+        <span><i style="background:var(--slate)"></i>Classification, Rolling WF &amp; Seq2Seq Evolution (Stages 2–4B)</span>
+        <span><i style="background:var(--forest)"></i>Dual-Expert Production Architecture (Stage 4C)</span>
+      </div>
+      <div class="tools-right">
+        <button id="resetBtn" type="button">Reset to Stage 4C</button>
+      </div>
+    </div>
+
+    <div class="journey-grid">
+      <!-- Left: Minimalist Clickable Evolution Tree -->
+      <div class="stage">
+        <svg id="treeSvg" viewBox="0 0 760 712" role="img" aria-label="Stages 1 to 4 Alpha Model Evolution Tree">
+          <defs>
+            <filter id="lift" x="-8%" y="-8%" width="116%" height="120%">
+              <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#17251F" flood-opacity="0.12"/>
+            </filter>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#526159"/>
+            </marker>
+            <marker id="arrOchre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#8A6A2E"/>
+            </marker>
+            <marker id="arrForest" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#21634B"/>
+            </marker>
+          </defs>
+
+          <!-- Stage Swimlanes -->
+          <rect x="12" y="12" width="736" height="152" rx="10" fill="#F6EFDF" fill-opacity="0.5" stroke="#DDD0B0"/>
+          <text x="26" y="32" class="glay">STAGE 1 · SEQUENCE REGRESSION BASELINE</text>
+
+          <rect x="12" y="176" width="736" height="160" rx="10" fill="#EBF0F4" fill-opacity="0.48" stroke="#BCC8D3"/>
+          <text x="26" y="196" class="glay">STAGE 2–3 · TARGET REFORM &amp; 44-FOLD WALK-FORWARD</text>
+
+          <rect x="12" y="348" width="736" height="164" rx="10" fill="#EBF0F4" fill-opacity="0.65" stroke="#BCC8D3"/>
+          <text x="26" y="368" class="glay">STAGE 4A/4B · SEQ2SEQ MULTI-HORIZON &amp; MACRO CORE</text>
+
+          <rect x="12" y="524" width="736" height="176" rx="10" fill="#EDF3EE" fill-opacity="0.78" stroke="#B9CFC2"/>
+          <text x="26" y="544" class="glay">STAGE 4C · REGIME DECOUPLING &amp; DUAL-EXPERT 50/50</text>
+
+          <!-- Edges -->
+          <g id="edges">
+            <path class="e" data-from="S1_Reg" data-to="S2_Ridge" d="M 310 150 L 310 164 L 137 164 L 137 208" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S1_Reg" data-to="S2_Cls3" d="M 380 150 L 380 208" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S2_Ridge" data-to="S2_Cls3" d="M 250 266 L 265 266" stroke="#8A6A2E" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrOchre)"/>
+            <path class="e" data-from="S2_Cls3" data-to="S3_WF" d="M 493 266 L 508 266" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S3_WF" data-to="S4_RunAC" d="M 623 322 L 623 340 L 137 340 L 137 380" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S4_RunAC" data-to="S4_Trap" d="M 250 440 L 265 440" stroke="#8A6A2E" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrOchre)"/>
+            <path class="e" data-from="S4_RunAC" data-to="S4_RunDv1" d="M 137 498 C 137 516, 623 516, 623 498" stroke="#2F4A60" stroke-width="2" marker-end="url(#arr)"/>
+            <path class="e" data-from="S4_RunDv1" data-to="S4_v2" d="M 623 498 L 623 518 L 137 518 L 137 556" stroke="#21634B" stroke-width="2" marker-end="url(#arrForest)"/>
+            <path class="e" data-from="S4_v2" data-to="S4_v3" d="M 250 620 L 265 620" stroke="#8A6A2E" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrOchre)"/>
+            <path class="e" data-from="S4_RunDv1" data-to="S4_Dual" d="M 638 498 L 638 556" stroke="#21634B" stroke-width="2.2" marker-end="url(#arrForest)"/>
+            <path class="e" data-from="S4_v2" data-to="S4_Dual" d="M 137 682 C 137 698, 623 698, 623 682" stroke="#21634B" stroke-width="2.2" marker-end="url(#arrForest)"/>
+          </g>
+
+          <!-- Minimalist Clickable Cards -->
+          <!-- Stage 1 -->
+          <g class="n" data-id="S1_Reg" data-tone="ochre" tabindex="0">
+            <rect class="card" x="235" y="44" width="290" height="106" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="235" y="44" width="290" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="231" y="40" width="298" height="114" rx="10"/>
+            <text x="250" y="68" class="ct">Stage 1 · PureLstmModel</text>
+            <rect class="pill-bg" x="250" y="79" width="126" height="20" rx="4"/>
+            <text x="257" y="93" class="pill-txt">3L · hid=48 · Huber</text>
+            <rect class="pill-bg" x="382" y="79" width="126" height="20" rx="4"/>
+            <text x="389" y="93" class="pill-txt">LayerNorm(14) · 252d</text>
+            <rect class="pill-bg" x="250" y="104" width="108" height="20" rx="4"/>
+            <text x="257" y="118" class="pill-txt">OOS R² -2.77%</text>
+            <text x="388" y="138" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <!-- Stage 2 & 3 -->
+          <g class="n" data-id="S2_Ridge" data-tone="ochre" tabindex="0">
+            <rect class="card" x="24" y="210" width="226" height="112" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="24" y="210" width="226" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="20" y="206" width="234" height="120" rx="10"/>
+            <text x="36" y="234" class="ct">Stage 2 · Ridge Baseline</text>
+            <rect class="pill-bg" x="36" y="245" width="104" height="20" rx="4"/>
+            <text x="42" y="259" class="pill-txt">Linear Closed-Form</text>
+            <rect class="pill-bg" x="145" y="245" width="94" height="20" rx="4"/>
+            <text x="151" y="259" class="pill-txt">Fast10 + Slow12</text>
+            <rect class="pill-bg" x="36" y="270" width="118" height="20" rx="4"/>
+            <text x="42" y="284" class="pill-txt">Demeaned IC 0.004</text>
+            <text x="116" y="310" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <g class="n" data-id="S2_Cls3" data-tone="slate" tabindex="0">
+            <rect class="card" x="267" y="210" width="226" height="112" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="267" y="210" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="263" y="206" width="234" height="120" rx="10"/>
+            <text x="279" y="234" class="ct">Stage 2 · TwoBranchLstm</text>
+            <rect class="pill-bg" x="279" y="245" width="136" height="20" rx="4"/>
+            <text x="285" y="259" class="pill-txt">Fast LSTM + Slow Linear</text>
+            <rect class="pill-bg" x="279" y="270" width="104" height="20" rx="4"/>
+            <text x="285" y="284" class="pill-txt">3-Class CE · hid=16</text>
+            <rect class="pill-bg" x="388" y="270" width="92" height="20" rx="4"/>
+            <text x="394" y="284" class="pill-txt">IC 0.3614</text>
+            <text x="359" y="310" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <g class="n" data-id="S3_WF" data-tone="slate" tabindex="0">
+            <rect class="card" x="510" y="210" width="226" height="112" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="510" y="210" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="506" y="206" width="234" height="120" rx="10"/>
+            <text x="522" y="234" class="ct">Stage 3 · 44-Fold WF</text>
+            <rect class="pill-bg" x="522" y="245" width="142" height="20" rx="4"/>
+            <text x="528" y="259" class="pill-txt">t+5 · 5d Purge · 44 Folds</text>
+            <rect class="pill-bg" x="522" y="270" width="104" height="20" rx="4"/>
+            <text x="528" y="284" class="pill-txt">TwoBranch · 3 Seeds</text>
+            <rect class="pill-bg" x="631" y="270" width="92" height="20" rx="4"/>
+            <text x="637" y="284" class="pill-txt">IC +0.0077</text>
+            <text x="602" y="310" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <!-- Stage 4A/4B -->
+          <g class="n" data-id="S4_RunAC" data-tone="slate" tabindex="0">
+            <rect class="card" x="24" y="382" width="226" height="116" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="24" y="382" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="20" y="378" width="234" height="124" rx="10"/>
+            <text x="36" y="406" class="ct">Stage 4A · Seq2Seq 12f</text>
+            <rect class="pill-bg" x="36" y="418" width="114" height="20" rx="4"/>
+            <text x="42" y="432" class="pill-txt">t+60 · 60d Purge</text>
+            <rect class="pill-bg" x="155" y="418" width="84" height="20" rx="4"/>
+            <text x="161" y="432" class="pill-txt">ignore=-100</text>
+            <rect class="pill-bg" x="36" y="443" width="122" height="20" rx="4"/>
+            <text x="42" y="457" class="pill-txt">Run A t+60 IC 0.081</text>
+            <text x="116" y="486" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <g class="n" data-id="S4_Trap" data-tone="ochre" tabindex="0">
+            <rect class="card" x="267" y="382" width="226" height="116" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="267" y="382" width="226" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="263" y="378" width="234" height="124" rx="10"/>
+            <text x="279" y="406" class="ct">Stage 4A · Overfit Controls</text>
+            <rect class="pill-bg" x="279" y="418" width="100" height="20" rx="4"/>
+            <text x="285" y="432" class="pill-txt">Run B (min_ep=5)</text>
+            <rect class="pill-bg" x="384" y="418" width="96" height="20" rx="4"/>
+            <text x="390" y="432" class="pill-txt">IC-Sel (by=ic)</text>
+            <rect class="pill-bg" x="279" y="443" width="132" height="20" rx="4"/>
+            <text x="285" y="457" class="pill-txt">Rule: SELECT_BY="loss"</text>
+            <text x="359" y="486" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <g class="n" data-id="S4_RunDv1" data-tone="slate" tabindex="0">
+            <rect class="card" x="510" y="382" width="226" height="116" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="510" y="382" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="506" y="378" width="234" height="124" rx="10"/>
+            <text x="522" y="406" class="ct">Stage 4B · 7-Horizon v1</text>
+            <rect class="pill-bg" x="522" y="418" width="118" height="20" rx="4"/>
+            <text x="528" y="432" class="pill-txt">(B,20,10) + (B,18)</text>
+            <rect class="pill-bg" x="645" y="418" width="78" height="20" rx="4"/>
+            <text x="651" y="432" class="pill-txt">3L hid=12</text>
+            <rect class="pill-bg" x="522" y="443" width="128" height="20" rx="4"/>
+            <text x="528" y="457" class="pill-txt">Run D t+60 IC 0.170</text>
+            <text x="602" y="486" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <!-- Stage 4C -->
+          <g class="n" data-id="S4_v2" data-tone="forest" tabindex="0">
+            <rect class="card" x="24" y="558" width="226" height="124" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="24" y="558" width="226" height="4" rx="2" fill="#21634B"/>
+            <rect class="ring" x="20" y="554" width="234" height="132" rx="10"/>
+            <text x="36" y="582" class="ct">Stage 4C · v2 FiLM+GRU</text>
+            <rect class="pill-bg" x="36" y="594" width="118" height="20" rx="4"/>
+            <text x="42" y="608" class="pill-txt">FiLM + GRUCell (hid=24)</text>
+            <rect class="pill-bg" x="36" y="619" width="118" height="20" rx="4"/>
+            <text x="42" y="633" class="pill-txt">252d Z + *_pair + 4y</text>
+            <rect class="pill-bg" x="159" y="619" width="80" height="20" rx="4"/>
+            <text x="165" y="633" class="pill-txt">IC +0.3071</text>
+            <text x="116" y="668" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <g class="n" data-id="S4_v3" data-tone="ochre" tabindex="0">
+            <rect class="card" x="267" y="558" width="226" height="124" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="267" y="558" width="226" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="263" y="554" width="234" height="132" rx="10"/>
+            <text x="279" y="582" class="ct">Stage 4C · v3 21f Single-Net</text>
+            <rect class="pill-bg" x="279" y="594" width="124" height="20" rx="4"/>
+            <text x="285" y="608" class="pill-txt">21f Shared MLP(24)</text>
+            <rect class="pill-bg" x="279" y="619" width="108" height="20" rx="4"/>
+            <text x="285" y="633" class="pill-txt">Level + Impulse</text>
+            <rect class="pill-bg" x="392" y="619" width="88" height="20" rx="4"/>
+            <text x="398" y="633" class="pill-txt">Val 0.1440</text>
+            <text x="359" y="668" class="cta-txt">Inspect layer structure →</text>
+          </g>
+
+          <g class="n" data-id="S4_Dual" data-tone="forest" tabindex="0">
+            <rect class="card" x="510" y="558" width="226" height="124" rx="8" fill="#EDF3EE" stroke="#21634B" stroke-width="1.8"/>
+            <rect x="510" y="558" width="226" height="5" rx="2" fill="#21634B"/>
+            <rect class="ring" x="506" y="554" width="234" height="132" rx="10"/>
+            <text x="522" y="582" class="ct">Stage 4C · Dual-Expert 50/50</text>
+            <rect class="pill-bg" x="522" y="594" width="144" height="20" rx="4"/>
+            <text x="528" y="608" class="pill-txt">50/50 v1+v2 · 7 Horizons</text>
+            <rect class="pill-bg" x="522" y="619" width="124" height="20" rx="4"/>
+            <text x="528" y="633" class="pill-txt">(B,20,10)+(B,18)+Pair</text>
+            <rect class="pill-bg" x="651" y="619" width="72" height="20" rx="4"/>
+            <text x="657" y="633" class="pill-txt">SR 0.964</text>
+            <text x="602" y="668" class="cta-txt">Inspect layer structure →</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Right: Pre-selected Docked Detail Panel with PyTorch Layer SVG -->
+      <aside id="detailPanel" class="detail-panel" aria-label="PyTorch Layer Structure and Hyperparameter Inspector"></aside>
+    </div>
+
+    <div class="section-card">
+      <h2>Stages 1–4 End-to-End Quantitative Progression Ledger <span class="callout-badge blue">76,839-Row Panel</span></h2>
+      <p class="desc">Summary of OOS statistical metrics, failure modes, and architectural transitions across all four Alpha R&amp;D stages.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Stage / Experiment</th>
+              <th>Architecture &amp; Features</th>
+              <th>Evaluation Protocol</th>
+              <th>Key OOS Metrics (IC / Demeaned / DA)</th>
+              <th>Core Finding &amp; Transition Driver</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="fail-row">
+              <td><strong>Stage 1</strong><br><code>step1_baseline</code></td>
+              <td><code>PureLstmModel</code> / 3L MLP Reg<br><code>LayerNorm(14)</code> + <code>HuberLoss(δ=0.02)</code></td>
+              <td>Single Holdout<br><code>6y / 15y</code>, <code>h=2,3,5</code></td>
+              <td><code>un-refit OOS R² -2.77%</code><br><code>AUDUSD 15y_h5</code>: DA <code>61.67%</code> vs IC <code>-0.4926</code></td>
+              <td>Bayes-optimal shrinkage (<code>std(ŷ)/std(y)=8%–13%</code>) causes $h$-day spot lag; <code>252d</code> Z-score erases Carry levels.</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 2</strong><br><code>step2_cls3</code></td>
+              <td><code>TwoBranchLstm</code> 3-Class (Fast 10d + Slow 12d)<br><code>v1 2,015p</code> / <code>v2 6,506p</code></td>
+              <td>Single-Quarter Holdout<br>(<code>N=240</code>)</td>
+              <td><code>h5_tb_cls3</code> IC <code>0.3614</code> · Demeaned <code>0.2155</code><br>AUC <code>0.6918</code> (vs <code>ridge</code> Demeaned <code>0.0038</code>)</td>
+              <td>3-class strips away static long-USD bias; fixed <code>|score|&gt;0.10</code> yields <code>47/48</code> Hold rate; <code>N=240</code> CI is wide.</td>
+            </tr>
+            <tr class="fail-row">
+              <td><strong>Stage 3</strong><br><code>step3_wf</code></td>
+              <td><code>tb_cls3</code> / <code>tb_reg</code> / <code>ridge</code><br>44-Fold Rolling Retrain (5d Purge)</td>
+              <td>11-Year 44-Fold WF<br>(<code>t+5</code> horizon)</td>
+              <td><code>tb_cls3</code> IC <code>+0.0077</code> · Demeaned <code>+0.0004</code><br>Sharpe <code>+0.111</code> · <code>7/11</code> years negative</td>
+              <td>Hits <code>t+5</code> SNR wall (<code>0.08%</code> 5d drift vs <code>1.4%</code> vol, $\text{SNR}\approx 0.06$); <code>carry_short/2y/real</code> <code>0.90–0.98</code> collinearity.</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 4A</strong><br><code>Run A / C</code></td>
+              <td>Seq2Seq Multi-Horizon<br><code>12f</code> + 60d purge / <code>split_realtime</code></td>
+              <td>Multi-Fold WF<br>(<code>t+5..t+60</code>)</td>
+              <td><code>Run A</code> <code>t+60</code> IC <code>0.0807</code> (Demeaned <code>0.0673</code>, <code>t=2.16</code>)<br><code>Run C</code> <code>t+60</code> IC <code>0.0798</code></td>
+              <td>Extending horizon to <code>t+60</code> overcomes short-end noise; confirms <code>select_by="ic"</code> overfits (<code>0.0149</code>), establishing <code>SELECT_BY="loss"</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 4B</strong><br><code>Run D / 7h v1</code></td>
+              <td><code>Seq2SeqSoftmaxLstm</code> <code>18f = 12f + 6 MACRO_CORE</code><br>7-Horizon <code>(1,3,5,10,20,40,60)</code></td>
+              <td>WF / Full Panel<br><code>76,839</code> rows</td>
+              <td><code>Run D</code> <code>t+60</code> IC <code>0.1702</code> (Demeaned <code>0.1611</code>, <code>t=4.51</code>, DA <code>56.73%</code>)<br><code>7h v1</code> <code>t+40</code> <code>0.1156</code> · <code>t+60</code> <code>0.1390</code></td>
+              <td>Bilateral macro features double <code>t+60</code> IC; however <code>v1</code> exhibits a <code>-49.90%</code> blind spot in <code>2023–2025H1</code> (<code>t+60</code> IC <code>-0.1154</code>).</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>Stage 4C</strong><br><code>Dual-Expert 50/50</code></td>
+              <td><strong>Dual-Expert 50/50</strong><br><code>0.5 P_v1 + 0.5 P_v2 (FiLM+GRU)</code></td>
+              <td>Full-Sample OOS<br><code>76,839</code> rows (2016–2026)</td>
+              <td><code>t+3</code> <code>0.0338</code> · <code>t+10</code> <code>0.0449</code> · <code>t+40</code> <code>0.1411</code> · <code>t+60</code> <code>0.1688</code><br>DA <code>56.76%</code> · All 4 subperiods positive IC</td>
+              <td>Equal-weight probability blend of long-cycle <code>v1</code> and short-cycle <code>v2</code> avoids <code>v3</code> gradient conflict; <code>15x</code> return <code>+667.23%</code> (SR <code>0.964</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: #s123 ==================== -->
+  <section id="p-s123" class="page">
+    <!-- STAGE 1 -->
+    <div class="section-card">
+      <h2>Stage 1: Pure LSTM Regression Baseline &amp; Spot-Lag Analysis <span class="callout-badge red">step1_pure_lstm_baseline.ipynb</span></h2>
+      <p class="desc">Directly regressing $h$-day log-returns with <code>HuberLoss(δ=0.02)</code> on a single holdout exposed three structural limitations: Bayes-optimal shrinkage, Carry level erasure, and quote-polarity split.</p>
+
+      <div class="iter-card" style="--ic:var(--ochre);">
+        <div class="iter-head">
+          <h3>Iteration 1: Why Did Pure Sequence Regression Look Accurate Yet Fail to Trade?</h3>
+          <span class="callout-badge red">Baseline Discontinued · Replaced by 3-Class Softmax</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Problem &amp; Motivation</div>
+            <ul>
+              <li>Hypothesis: FX series exhibit short-term autocorrelation and mean-reversion capturable by an LSTM predicting $t+h$ cumulative returns.</li>
+              <li>Tested <code>v1</code> (31,201p PairEmb) and <code>v2</code> (3-layer MLP) across <code>6y/15y</code> windows and <code>h=2,3,5</code>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. Design &amp; Failure Mechanisms</div>
+            <ul>
+              <li><strong>Bayes-Optimal Shrinkage</strong>: Output std contracted to <code>8%–13%</code> of target std (<code>std(ŷ)/std(y)</code>), turning predictions into an $h$-day lagged spot shadow.</li>
+              <li><strong><code>252d</code> Z-Score Carry Erasure</strong>: Long rolling normalization zeroed out cross-pair interest rate differentials.</li>
+              <li><strong><code>LayerNorm(14)</code> Shock Warping</strong>: Per-step cross-feature normalization amplified single-day macro jumps.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. Metrics &amp; Diagnosis</div>
+            <ul>
+              <li><code>un-refit OOS R² = -2.77%</code>, with clear $h$-day right-shifted spot lag (bottom-left chart).</li>
+              <li><code>AUDUSD</code> (<code>15y_h5</code>): <code>DA = 61.67%</code> vs <code>IC = -0.4926</code> (high DA came purely from unconditional drift).</li>
+              <li><code>v2</code> suffered <strong>quote-polarity split</strong>: <code>USDJPY +0.4499</code> vs <code>AUDUSD -0.4767</code>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Key Takeaway &amp; Next Step</div>
+            <ul>
+              <li>Continuous return regression in low-SNR FX shrinks toward zero, failing to separate conviction from noise.</li>
+              <li><strong>Next (Stage 2)</strong>: Replace regression with <strong>Triple-Barrier 3-Class (Up / Flat / Down)</strong> + Fast/Slow feature split.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ablation Slice / Version</th>
+              <th>Model Config</th>
+              <th>Loss &amp; Normalization</th>
+              <th>Key OOS Result</th>
+              <th>Diagnosis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>6y_h5</code> / <code>15y_h5</code></td>
+              <td><code>v1</code> LSTM (31,201p, PairEmb)</td>
+              <td><code>HuberLoss(δ=0.02)</code>, <code>252d</code> Z</td>
+              <td><code>un-refit OOS R² -2.77%</code>; <code>AUDUSD 15y_h5</code> DA <code>61.67%</code>, IC <code>-0.4926</code></td>
+              <td><code>std(ŷ)/std(y) = 8%–13%</code>; predictions degenerate into $h$-day lagged spot.</td>
+            </tr>
+            <tr>
+              <td><code>15y_h3</code> / <code>15y_h2</code></td>
+              <td><code>v1</code> shorter horizons</td>
+              <td><code>LayerNorm(14)</code></td>
+              <td>Higher short-horizon noise; <code>LayerNorm</code> warps macro shocks</td>
+              <td>Shortening $h$ does not cure shrinkage and worsens effective SNR.</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>v2</code> Architecture</td>
+              <td>3-Layer MLP (non-recurrent)</td>
+              <td><code>HuberLoss(δ=0.02)</code></td>
+              <td><code>USDJPY IC +0.4499</code> vs <code>AUDUSD IC -0.4767</code></td>
+              <td>Unaligned USD quote polarity splits USD strength into opposite signs.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage1_spot_lag.png" alt="Stage 1 Spot Lag">
+          <figcaption><span>Stage 1: Visual h-day spot lag and amplitude shrinkage (std(ŷ)/std(y)=8%–13%)</span><span>Click to zoom</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage1_version_comparison.svg" alt="Stage 1 Version Comparison">
+          <figcaption><span>Stage 1: v1 (PairEmb LSTM) vs v2 (3L MLP) ablation &amp; quote-polarity split</span><span>Click to zoom</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- STAGE 2 -->
+    <div class="section-card">
+      <h2>Stage 2: Triple-Barrier 3-Class Leap &amp; Single-Holdout Limitations <span class="callout-badge blue">step2_softmax_vs_regression.ipynb</span></h2>
+      <p class="desc">Reformulating the target into path-dependent Triple-Barrier 3-class labels with Fast (<code>10d</code>) + Slow (<code>12d</code>) inputs exposed Ridge's static-bet bias, while revealing fixed-threshold inactivity and single-quarter sample noise.</p>
+
+      <div class="iter-card" style="--ic:var(--slate);">
+        <div class="iter-head">
+          <h3>Iteration 2: How 3-Class Beat Ridge—and Why "High IC" Needed Multi-Fold Proof</h3>
+          <span class="callout-badge blue">Local Breakthrough · Pending Walk-Forward</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Problem &amp; Motivation</div>
+            <ul>
+              <li>Address Stage 1 shrinkage via path-dependent <code>Triple-Barrier</code> labels: Up (+1), Flat/Timeout (0), Down (-1).</li>
+              <li>Split Fast (<code>10d</code> technical) + Slow (<code>12d</code> macro/carry) streams; compare <code>v1</code> (<code>2,015p</code>) vs <code>v2</code> (<code>6,506p</code>).</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. Mechanism Validation</div>
+            <ul>
+              <li><strong>Anti-Lag Check</strong>: <code>corr_past = -0.0074</code>, eliminating Stage 1's $h$-day spot shadow.</li>
+              <li><strong>Static-Bet Bias</strong>: <code>ridge</code> scored <code>0.2749</code> raw IC but dropped to <code>0.0038</code> demeaned IC—proving it merely bet on unconditional USD appreciation.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. Metrics &amp; Observed Limitations</div>
+            <ul>
+              <li><code>h5_tb_cls3</code> achieved Holdout IC <code>0.3614</code>, Demeaned IC <code>0.2155</code>, <code>AUC = 0.6918</code>, outperforming <code>tb_reg</code> &amp; <code>tb_cls</code>.</li>
+              <li><strong>47/48 Hold Rate</strong>: Fixed <code>|score| &gt; 0.10</code> threshold kept the strategy flat for 47 out of 48 days.</li>
+              <li><strong>Single-Quarter Noise</strong>: Holdout <code>N=240</code> yielded wide bootstrap CIs, risking regime coincidence.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Key Takeaway &amp; Next Step</div>
+            <ul>
+              <li>3-class Softmax (<code>P_up - P_down</code>) is a valid Alpha carrier, but hard thresholds must be replaced by continuous sizing.</li>
+              <li><strong>Next (Stage 3)</strong>: Stress-test <code>tb_cls3</code> across an 11-year <strong>44-Fold Walk-Forward</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model / Target</th>
+              <th>Params (v1 / v2)</th>
+              <th>Holdout Raw IC</th>
+              <th>Demeaned IC</th>
+              <th>AUC / Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ridge</code> (Linear)</td>
+              <td>Closed-form</td>
+              <td><code>0.2749</code></td>
+              <td><code>0.0038</code></td>
+              <td>Static long-USD bias; zero cross-period timing skill</td>
+            </tr>
+            <tr>
+              <td><code>tb_reg</code> (Barrier Reg)</td>
+              <td><code>2,015p</code> / <code>6,506p</code></td>
+              <td>Below cls</td>
+              <td>Weak</td>
+              <td>Still suffers from conditional-mean shrinkage</td>
+            </tr>
+            <tr>
+              <td><code>tb_cls</code> (2-Class)</td>
+              <td><code>2,015p</code> / <code>6,506p</code></td>
+              <td>Moderate</td>
+              <td>Positive</td>
+              <td>Lacks neutral class; forced binary calls in chop</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>h5_tb_cls3</code> (3-Class)</td>
+              <td><code>2,015p</code> / <code>6,506p</code></td>
+              <td><strong><code>0.3614</code></strong></td>
+              <td><strong><code>0.2155</code></strong></td>
+              <td><code>AUC 0.6918</code>, <code>corr_past = -0.0074</code>; fixed <code>|score|&gt;0.10</code> → <code>47/48</code> Hold</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-triple">
+        <figure class="chart-figure">
+          <img src="assets/stage2_all_hold.png" alt="Stage 2 All Hold Rate">
+          <figcaption><span>47/48 Hold Rate under fixed |score|&gt;0.10 threshold</span><span>Click to zoom</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage2_ic_ci.png" alt="Stage 2 Bootstrap IC CI">
+          <figcaption><span>Single-quarter N=240 bootstrap IC CI noise</span><span>Click to zoom</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage2_version_comparison.svg" alt="Stage 2 Version Comparison">
+          <figcaption><span>Stage 2 Model Comparison: ridge static bet vs tb_cls3 timing</span><span>Click to zoom</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- STAGE 3 -->
+    <div class="section-card">
+      <h2>Stage 3: 44-Fold Walk-Forward &amp; the t+5 SNR Wall <span class="callout-badge warn">step3_walk_forward.ipynb</span></h2>
+      <p class="desc">Deploying Stage 2's <code>tb_cls3</code> into an 11-year 44-fold rolling Walk-Forward reduced OOS IC to near zero, showing that single-horizon <code>t+5</code> FX forecasting hits the short-horizon SNR limit.</p>
+
+      <div class="iter-card" style="--ic:var(--slate);">
+        <div class="iter-head">
+          <h3>Iteration 3: Why Did Stage 2's 0.3614 IC Drop to +0.0077 Across 44 Walk-Forward Folds?</h3>
+          <span class="callout-badge warn">Hit SNR Wall · Discontinued t+5 Single-Horizon</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Problem &amp; Motivation</div>
+            <ul>
+              <li>Test whether Stage 2's high IC was a single-quarter artifact by running a strictly causal 11-year 44-fold Walk-Forward.</li>
+              <li>Benchmarked <code>tb_cls3</code>, <code>tb_reg</code>, and <code>ridge</code> under quarterly retraining.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. Physics &amp; Collinearity</div>
+            <ul>
+              <li><strong><code>t+5</code> SNR Wall</strong>: 5-day FX macro drift is only ~<code>0.08%</code> against <code>1.4%</code> volatility ($\text{SNR} \approx 0.06$).</li>
+              <li><strong>Collinearity</strong>: <code>carry_short</code>, <code>carry_2y</code>, and <code>carry_real</code> exhibit <code>0.90–0.98</code> correlation, inviting overfitting on noisy 5-day labels.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 44-Fold Results</div>
+            <ul>
+              <li><code>tb_cls3</code>: 44-fold mean IC fell to <code>+0.0077</code>, Demeaned IC <code>+0.0004</code>, Sharpe <code>+0.111</code>, <code>7/11</code> years negative, with <strong><code>best_epoch=1</code> in half of all folds</strong>.</li>
+              <li>Mean stayed positive mainly due to a <code>2026 +0.130</code> outlier; <code>tb_reg</code> hit <code>-0.0143</code>, <code>ridge</code> hit <code>-0.0192</code>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Key Takeaway &amp; Next Step</div>
+            <ul>
+              <li>Macro fundamentals cannot materialize within 5 days; the network early-stops at epoch 1 to avoid fitting noise.</li>
+              <li><strong>Next (Stage 4A/4B)</strong>: Move to <strong>Seq2Seq Multi-Horizon</strong> forecasting, extending supervision to <code>t+40 / t+60</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>44-Fold WF Model</th>
+              <th>Mean Raw IC</th>
+              <th>Mean Demeaned IC</th>
+              <th>Negative Years / Training Dynamics</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="fail-row">
+              <td><code>tb_cls3</code> (t+5)</td>
+              <td><code>+0.0077</code></td>
+              <td><code>+0.0004</code></td>
+              <td><code>7 / 11</code> yrs neg; Sharpe <code>+0.111</code>; half folds <code>best_epoch=1</code></td>
+              <td>Carried by <code>2026 +0.130</code> outlier; no stable Alpha</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>tb_reg</code> (t+5)</td>
+              <td><code>-0.0143</code></td>
+              <td>Negative</td>
+              <td>Shrinkage + noise overfitting</td>
+              <td>Negative OOS IC</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>ridge</code> (t+5)</td>
+              <td><code>-0.0192</code></td>
+              <td>Negative</td>
+              <td>Static USD bet reverses across regimes</td>
+              <td>Linear baseline fails multi-regime WF</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage3_wf_t5_collapse.png" alt="Stage 3 Walk-Forward Decline">
+          <figcaption><span>Stage 3: 44-Fold Walk-Forward annual IC decline (7/11 years negative at t+5 SNR ≈ 0.06)</span><span>Click to zoom</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: #s4ab ==================== -->
+  <section id="p-s4ab" class="page">
+    <div class="section-card">
+      <h2>Stage 4A/4B: Seq2Seq Multi-Horizon &amp; 12f → 18f Macro Breakthrough <span class="callout-badge blue">Run A/B/C/D · 7-Horizon v1</span></h2>
+      <p class="desc">Extending supervision to <code>t+60</code> via Seq2Seq shared representations broke the SNR wall. After two overfitting control experiments (<code>Run B</code> derived momentum and <code>IC-Sel</code> rank selection), adding 6 bilateral <code>MACRO_CORE</code> features doubled <code>t+60</code> IC to <code>0.1702</code>.</p>
+
+      <div class="iter-card" style="--ic:var(--slate);">
+        <div class="iter-head">
+          <h3>Iteration 4A: Horizon Shift &amp; Overfitting Controls (Run A / B / C / IC-Sel)</h3>
+          <span class="callout-badge blue">Established 60d Purge + Loss Early-Stopping</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Run A &amp; Run C (Baseline)</div>
+            <ul>
+              <li><strong><code>Run A</code></strong>: <code>12f</code> + strict <code>60d</code> purge to prevent label leakage; <code>t+60</code> IC jumped to <code>0.0807</code> (Demeaned <code>0.0673</code>, <code>t=2.16</code>).</li>
+              <li><strong><code>Run C</code></strong>: Added <code>split_realtime</code> with <code>ignore_index=-100</code> masking, retaining <code>t+60</code> IC <code>0.0798</code> while utilizing recent short-horizon labels.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. Control Run B (Momentum Overfit)</div>
+            <ul>
+              <li>Added 6 market-derived momentum features (<code>18f</code>) and forced <code>min_epochs=5</code>.</li>
+              <li><strong>Result</strong>: Collinear derived momentum + forced training caused overfitting, halving <code>t+60</code> IC to <code>0.0431</code>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. Control IC-Sel (Rank Chasing)</div>
+            <ul>
+              <li>Switched checkpoint selection from cross-entropy loss to <code>select_by="ic"</code>.</li>
+              <li><strong>Result</strong>: Chasing validation rank IC peaks overfitted to finite-sample noise; <code>t+60</code> OOS IC dropped to <strong><code>0.0149</code></strong> (Demeaned <strong><code>-0.0008</code></strong>).</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Engineering Rules Established</div>
+            <ul>
+              <li><code>t+60</code> breaks the Stage 3 SNR wall when strict training discipline is enforced:</li>
+              <li>① <strong><code>SELECT_BY="loss"</code></strong>; ② Avoid redundant derived price momentum; ③ Keep <code>60d</code> purge &amp; <code>ignore_index=-100</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="iter-card" style="--ic:var(--forest);">
+        <div class="iter-head">
+          <h3>Iteration 4B: Run D Bilateral Macro Leap (12f → 18f) &amp; 7-Horizon v1 Refactor</h3>
+          <span class="callout-badge">t+60 IC 0.0807 → 0.1702 (t=4.51)</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Run D: 6 MACRO_CORE Features</div>
+            <ul>
+              <li>Replaced Run B's price momentum with 6 orthogonal <strong>bilateral macro core features (<code>MACRO_CORE</code>)</strong> capturing rate-curve slopes, inflation spreads, and macro impulses.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. Run D Performance Leap</div>
+            <ul>
+              <li><code>t+60</code> OOS IC doubled to <strong><code>0.1702 [+0.063, +0.310]</code></strong>, Demeaned IC <strong><code>0.1611</code></strong> (<code>t=4.51</code>).</li>
+              <li><code>DA = 56.73%</code>, <code>AUC = 0.5939</code> (vs linear <code>mh_ridge</code> Demeaned IC <code>-0.0192</code>).</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 7-Horizon v1 Refactor (76,839 rows)</div>
+            <ul>
+              <li>Expanded output head to 7 horizons <code>(1,3,5,10,20,40,60)</code> over <code>76,839</code> rows.</li>
+              <li>Tight generalization: <code>train CE 1.0474</code> vs <code>val CE 1.0545</code> (<code>+0.0071</code>); OOS <code>t+40</code> IC <code>0.1156</code>, <code>t+60</code> IC <code>0.1390</code>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Permutation Importance &amp; Risk</div>
+            <ul>
+              <li>Importance: <strong><code>MACRO_CORE +0.1163</code></strong>, <strong><code>SLOW_FEATURES_V2 +0.1031</code></strong>, whereas Fast LSTM inputs scored <code>-0.0029</code> at <code>t+3</code>.</li>
+              <li><strong>Latent Risk</strong>: Heavy reliance on macro levels foreshadowed Stage 4C's hiking-plateau blind spot.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Run / Version</th>
+              <th>Features &amp; Training Config</th>
+              <th>t+60 Raw IC</th>
+              <th>t+60 Demeaned IC</th>
+              <th>DA / AUC / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Run A</code></td>
+              <td><code>12f</code> + <code>60d</code> purge + <code>SELECT_BY="loss"</code></td>
+              <td><code>0.0807</code></td>
+              <td><code>0.0673</code> (<code>t=2.16</code>)</td>
+              <td>Established long-horizon baseline</td>
+            </tr>
+            <tr>
+              <td><code>Run C</code></td>
+              <td><code>12f</code> + <code>split_realtime</code> (<code>ignore_index=-100</code>)</td>
+              <td><code>0.0798</code></td>
+              <td>Positive</td>
+              <td>Utilizes recent short-horizon labels without leakage</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>Run B</code> (Control)</td>
+              <td><code>18f</code> (derived momentum) + <code>min_epochs=5</code></td>
+              <td><code>0.0431</code></td>
+              <td>Degraded</td>
+              <td>Overfitting halved <code>t+60</code> IC</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>IC-Sel</code> (Control)</td>
+              <td><code>select_by="ic"</code> checkpointing</td>
+              <td><code>0.0149</code></td>
+              <td><code>-0.0008</code></td>
+              <td>Validation rank chasing degraded OOS</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>Run D</code> (Leap)</td>
+              <td><code>18f = 12f + 6 MACRO_CORE</code>, <code>SELECT_BY="loss"</code></td>
+              <td><strong><code>0.1702</code></strong><br><span style="font-size:11.5px;color:var(--muted);">[+0.063, +0.310]</span></td>
+              <td><strong><code>0.1611</code></strong> (<code>t=4.51</code>)</td>
+              <td><code>DA 56.73%</code> · <code>AUC 0.5939</code> (vs <code>mh_ridge</code> Demeaned <code>-0.0192</code>)</td>
+            </tr>
+            <tr>
+              <td><code>7h v1</code> (Refactor)</td>
+              <td>7 horizons <code>(1,3,5,10,20,40,60)</code> · <code>76,839</code> rows</td>
+              <td><code>0.1390</code><br>(<code>t+40: 0.1156</code>)</td>
+              <td>Positive</td>
+              <td><code>train CE 1.0474</code> vs <code>val CE 1.0545</code> (<code>+0.0071</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage4a_runs_comparison.png" alt="Stage 4A Runs Comparison">
+          <figcaption><span>Stage 4A: Run A / B / C / IC-Sel horizon IC comparison (Run B &amp; IC-Sel controls)</span><span>Click to zoom</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage4b_rund_ic.png" alt="Stage 4B Run D IC">
+          <figcaption><span>Stage 4B: Run D (18f) vs mh_ridge &amp; Run A t+60 IC leap (0.1702)</span><span>Click to zoom</span></figcaption>
+        </figure>
+      </div>
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage4b_rund_eurusd.png" alt="Stage 4B Run D EURUSD">
+          <figcaption><span>Stage 4B: Run D long-horizon probability &amp; trend capture on EURUSD</span><span>Click to zoom</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage4_version_comparison.svg" alt="Stage 4 Version Comparison">
+          <figcaption><span>Stage 4 Overview: Seq2Seq 12f → 18f MACRO_CORE → 7-Horizon v1</span><span>Click to zoom</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: #dual ==================== -->
+  <section id="p-dual" class="page">
+    <div class="section-card">
+      <h2>Stage 4C: 2023–2025H1 Regime Blind Spot &amp; Dual-Expert 50/50 <span class="callout-badge">76,839-Row OOS Production</span></h2>
+      <p class="desc">Full-sample 2016–2026 backtesting of <code>7h v1</code> revealed a stark regime split: <code>+571.55%</code> in <code>2016–2022</code> vs <code>-49.90%</code> in <code>2023–2025H1</code>. Three architectural iterations (<code>v1</code> / <code>v2</code> / <code>v3</code>) converged on the decoupled <code>Dual-Expert 50/50</code> ensemble.</p>
+
+      <div class="iter-card" style="--ic:var(--ochre);">
+        <div class="iter-head">
+          <h3>Diagnosis: Four Structural Blind Spots of v1 (Long-Cycle Macro-Level Expert)</h3>
+          <span class="callout-badge red">2016–2022 +571.55% vs 2023–2025H1 -49.90%</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. 2009 ZIRP +2σ Offset</div>
+            <ul>
+              <li><code>v1</code> used an expanding window anchored to 2009–2021 ZIRP history, mapping post-2023 global high-rate levels to persistent <code>+2σ</code> outliers.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. USD Quote-Polarity Cancelation</div>
+            <ul>
+              <li>Unaligned USD-base vs USD-quote signs caused cross-pair macro level signals to cancel out during range-bound USD plateaus.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. Dropped pair_ids &amp; May-2026 NaN</div>
+            <ul>
+              <li>Dropping <code>pair_ids</code> removed pair-specific carry sensitivity; a May-2026 <code>NaN</code> gap also caused localized inference distortion.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Blind-Spot Metrics</div>
+            <ul>
+              <li><code>2016–2022</code> @ 15x: <strong><code>+571.55%</code></strong>.</li>
+              <li><code>2023–2025H1</code> @ 15x: <strong><code>-49.90%</code></strong>, with <code>t+10</code> IC <strong><code>-0.0989</code></strong> and <code>t+60</code> IC <strong><code>-0.1154</code></strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="iter-card" style="--ic:var(--forest);">
+        <div class="iter-head">
+          <h3>Evolution: v2 Short-Cycle Expert, v3 Single-Model Ablation &amp; Dual-Expert 50/50</h3>
+          <span class="callout-badge">0.5 P_v1 + 0.5 P_v2 · All-Regime Positive IC</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. v2 (FiLM + GRUCell, ~14kp)</div>
+            <ul>
+              <li>Switched to <strong><code>252d</code> Z-score + <code>*_pair</code> + <code>4y</code> exponential decay</strong> inside a <code>FiLM + GRUCell</code> architecture.</li>
+              <li>Repaired <code>2023–2025H1</code>: <strong><code>+67.07%</code></strong> @ 15x, <code>t+60</code> IC <strong><code>+0.3071</code></strong>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. v2's Symmetric Tradeoff</div>
+            <ul>
+              <li>Forgetting long-term rate levels dropped <code>2016–2022</code> return to <strong><code>+5.07%</code></strong>.</li>
+              <li><code>2020–2022</code> <code>t+10</code> IC fell to <code>-0.0838</code>, with <code>train_ic 0.3009</code> vs <code>val_ic 0.1112</code> overfitting.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. v3 (21f Hybrid, ~6kp) Ablation</div>
+            <ul>
+              <li>Merging level and impulse features into <code>21f</code> inside a shared <code>MLP(24)</code> caused <strong>representation conflict</strong>.</li>
+              <li><code>t+60</code> <code>train_ic 0.4294</code> vs <code>val_ic 0.1440</code>; <code>2023–2025H1</code> reverted to <strong><code>-34.32%</code></strong>.</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Dual-Expert 50/50 Production</div>
+            <ul>
+              <li>Decoupled probability blend: $P_{\text{dual}} = 0.5 P_{v1} + 0.5 P_{v2}$.</li>
+              <li>Positive IC across all 4 historical subperiods; <code>15x</code> end-to-end return <strong><code>+667.23%</code></strong> (SR <code>0.964</code>).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">Dual-Expert 50/50 Full-Sample 7-Horizon OOS Performance (76,839 rows)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th>t+1</th>
+              <th>t+3</th>
+              <th>t+5</th>
+              <th>t+10</th>
+              <th>t+20</th>
+              <th>t+40</th>
+              <th>t+60</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td><strong>Dual-Expert 50/50 OOS IC</strong></td>
+              <td><code>0.0235</code></td>
+              <td><strong><code>0.0338</code></strong></td>
+              <td><code>0.0398</code></td>
+              <td><strong><code>0.0449</code></strong></td>
+              <td><code>0.0956</code></td>
+              <td><strong><code>0.1411</code></strong></td>
+              <td><strong><code>0.1688</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>Directional Accuracy (DA)</strong></td>
+              <td><code>52.10%</code></td>
+              <td><code>52.84%</code></td>
+              <td><code>53.21%</code></td>
+              <td><code>53.68%</code></td>
+              <td><code>54.92%</code></td>
+              <td><code>55.89%</code></td>
+              <td><strong><code>56.76%</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-h">4-Subperiod Regime Comparison: v1 vs v2 vs v3 vs Dual-Expert 50/50</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model Version</th>
+              <th>2016–2019<br>(Low-Vol Divergence)</th>
+              <th>2020–2022<br>(COVID &amp; Aggressive Hikes)</th>
+              <th>2023–2025H1<br>(High-Rate Plateau)</th>
+              <th>2025H2–2026<br>(Cutting Cycle Shift)</th>
+              <th>15x Return / SR / MDD</th>
+              <th>25x Return / SR / MDD</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>v1</code> (Long-Cycle)</td>
+              <td>Strong +IC</td>
+              <td>Strong +IC<br>(2016–22 <code>+571.55%</code>)</td>
+              <td style="color:#8A6A2E;font-weight:700;"><code>-49.90%</code><br>(<code>t+10 -0.0989</code>, <code>t+60 -0.1154</code>)</td>
+              <td>+IC Recovery</td>
+              <td>High early volatility</td>
+              <td>Plateau drawdown</td>
+            </tr>
+            <tr>
+              <td><code>v2</code> (Short-Cycle)</td>
+              <td>Weak</td>
+              <td style="color:#8A6A2E;"><code>t+10 -0.0838</code><br>(2016–22 only <code>+5.07%</code>)</td>
+              <td style="color:#21634B;font-weight:700;"><code>+67.07%</code><br>(<code>t+60 IC +0.3071</code>)</td>
+              <td>+IC</td>
+              <td>Missed early cycle</td>
+              <td>Not standalone viable</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>v3</code> (21f Hybrid)</td>
+              <td>+IC</td>
+              <td>Moderate</td>
+              <td style="color:#8A6A2E;font-weight:700;"><code>-34.32%</code><br>(<code>train 0.4294</code> vs <code>val 0.1440</code>)</td>
+              <td>Decayed</td>
+              <td>Gradient conflict (not adopted)</td>
+              <td>Gradient conflict (not adopted)</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>Dual-Expert 50/50</strong></td>
+              <td><strong>Positive IC</strong></td>
+              <td><strong>Positive IC</strong></td>
+              <td><strong>Positive IC</strong></td>
+              <td><strong>Positive IC</strong></td>
+              <td><strong><code>+667.23%</code> · SR <code>0.964</code> · MDD <code>-28.57%</code></strong></td>
+              <td><strong><code>+1939.86%</code> · SR <code>0.976</code> · MDD <code>-40.48%</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="point-notes" style="--fc:var(--forest);">
+        <strong>Architectural Conclusion:</strong> Why static 50/50 instead of a learned MoE gating network? In non-stationary FX regimes, a gating network requires regime supervision and easily overfits out-of-sample (much like <code>IC-Sel</code>). Equal-weight averaging of two structurally orthogonal experts (<code>Expanding Macro</code> vs <code>252d FiLM+GRU</code>) provides free variance reduction and regime hedging, serving as the stable Alpha foundation for Stage 5 AKF and Stage 7 Gateway.
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Lightbox Modal -->
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Chart Zoom Preview">
+  <img id="lightboxImg" src="" alt="">
+  <div id="lightboxCap" class="lightbox-cap"></div>
+
+<nav class="pf-pager" aria-label="Chapter pagination"><a class="pf-pager-card prev" href="/fx-quant-trading-details/data_and_factor_evolution/"><span class="pf-pager-kicker">← Previous (2/5)</span><span class="pf-pager-title">Point-in-Time Data & 58 Factors</span></a><a class="pf-pager-card center" href="/projects/fx-quant-trading/"><span class="pf-pager-kicker">Overview</span><span class="pf-pager-title">FX Case Study Overview</span></a><a class="pf-pager-card next" href="/fx-quant-trading-details/state_and_risk_evolution/"><span class="pf-pager-kicker">Next (4/5) →</span><span class="pf-pager-title">Kalman Filter & USD GARCH(1,1)-t</span></a></nav>
+</div>
+
+<script>
+const TAB_IDS = ["journey", "s123", "s4ab", "dual"];
+const tabLinks = document.querySelectorAll("nav.tabs a[data-tab]");
+const pages = document.querySelectorAll(".page");
+
+function activateTab(tabId, updateHash = true) {
+  if (!TAB_IDS.includes(tabId)) tabId = "journey";
+  tabLinks.forEach(a => a.setAttribute("aria-current", a.dataset.tab === tabId ? "page" : "false"));
+  pages.forEach(p => p.classList.toggle("active", p.id === "p-" + tabId));
+  if (updateHash && location.hash !== "#" + tabId) {
+    history.replaceState(null, "", "#" + tabId);
+  }
+}
+
+tabLinks.forEach(a => {
+  a.addEventListener("click", e => {
+    e.preventDefault();
+    activateTab(a.dataset.tab, true);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash.replace("#", "");
+  if (TAB_IDS.includes(h)) activateTab(h, false);
+});
+
+/* ============ PYTORCH LAYER STRUCTURE SVG TEMPLATES ============ */
+const ARCH_SVG = {
+  S1_Reg: `
+  <svg viewBox="0 0 560 225" role="img" aria-label="PureLstmModel PyTorch Layer Architecture">
+    <defs>
+      <marker id="pa1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="14" y="20" width="118" height="44" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="73" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Input Tensor x</text>
+    <text x="73" y="54" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2F4A60">(B, 20, 14)</text>
+    <path d="M132 42 L152 42" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <rect x="155" y="20" width="118" height="44" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="214" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">nn.LayerNorm(14)</text>
+    <text x="214" y="54" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">(B, 20, 14) step-norm</text>
+    <path d="M273 42 L293 42" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <rect x="296" y="16" width="144" height="52" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.4"/>
+    <text x="368" y="35" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">3× nn.LSTM(14→48)</text>
+    <text x="368" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">hid=48 · dropout=0.25</text>
+    <text x="368" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#526159">out: (B, 20, 48)</text>
+    <path d="M440 42 L460 42" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <rect x="463" y="20" width="84" height="44" rx="6" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.3"/>
+    <text x="505" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Slice [:, -1, :]</text>
+    <text x="505" y="54" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#526159">(B, 48)</text>
+
+    <path d="M505 64 L505 88 L78 88 L78 106" stroke="#526159" stroke-width="1.4" fill="none" marker-end="url(#pa1)"/>
+
+    <rect x="18" y="109" width="244" height="50" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="140" y="127" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Sequential MLP Readout Head</text>
+    <text x="140" y="143" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">Dropout(0.25)→Linear(48→32)→ReLU</text>
+    <text x="140" y="155" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#526159">→Dropout(0.25)→Linear(32→1)</text>
+    <path d="M262 134 L286 134" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <rect x="289" y="109" width="112" height="50" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="345" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Output ŷ.squeeze</text>
+    <text x="345" y="146" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2F4A60">(B,) log-ret</text>
+    <path d="M401 134 L421 134" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <rect x="424" y="109" width="122" height="50" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="485" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#8A6A2E">HuberLoss(δ=0.02)</text>
+    <text x="485" y="146" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#526159">std(ŷ)/std(y)=8–13%</text>
+
+    <rect x="18" y="176" width="528" height="34" rx="5" fill="#F6EFDF" stroke="#DDD0B0"/>
+    <text x="282" y="197" text-anchor="middle" font-size="10.5" fill="#6E521F" font-weight="600">Failure Mode: 252d Z erases Carry · LayerNorm(14) warps shocks · predictions lag spot by h days</text>
+  </svg>`,
+
+  S2_Ridge: `
+  <svg viewBox="0 0 560 190" role="img" aria-label="Ridge Linear Control Architecture">
+    <defs>
+      <marker id="pa2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="14" y="24" width="132" height="50" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="80" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Step-t Feature Slice</text>
+    <text x="80" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#2F4A60">[Fast(10); Slow(12)] (B,22)</text>
+    <path d="M146 49 L172 49" stroke="#526159" stroke-width="1.4" marker-end="url(#pa2)"/>
+
+    <rect x="175" y="24" width="175" height="50" rx="6" fill="#FFFFFF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="262" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Ridge Closed-Form Solver</text>
+    <text x="262" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#8A6A2E">w = (XᵀX + αI)⁻¹ Xᵀy</text>
+    <path d="M350 49 L376 49" stroke="#526159" stroke-width="1.4" marker-end="url(#pa2)"/>
+
+    <rect x="379" y="24" width="166" height="50" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="462" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#8A6A2E">Static USD Bias Output</text>
+    <text x="462" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">Raw 0.2749 → Demean 0.0038</text>
+
+    <rect x="14" y="98" width="531" height="72" rx="6" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="122" text-anchor="middle" font-size="11.2" font-weight="700" fill="#17251F">Cross-Sectional Demeaning Diagnostic</text>
+    <text x="280" y="141" text-anchor="middle" font-size="10.5" fill="#526159">Linear weights learn the unconditional in-sample USD drift; cross-sectional ranking per day drops IC to 0.0038.</text>
+    <text x="280" y="158" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2F4A60">→ Established Demeaned IC as mandatory test for genuine timing Alpha</text>
+  </svg>`,
+
+  S2_Cls3: `
+  <svg viewBox="0 0 560 235" role="img" aria-label="TwoBranchLstm PyTorch Layer Architecture">
+    <defs>
+      <marker id="pa3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="10" y="66" width="92" height="52" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="56" y="86" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Input x</text>
+    <text x="56" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">(B, 20, 22)</text>
+
+    <path d="M102 80 L122 80 L122 44 L138 44" stroke="#526159" stroke-width="1.3" fill="none" marker-end="url(#pa3)"/>
+    <path d="M102 104 L122 104 L122 142 L138 142" stroke="#526159" stroke-width="1.3" fill="none" marker-end="url(#pa3)"/>
+
+    <rect x="141" y="18" width="142" height="52" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="212" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast: 3× nn.LSTM(10→16)</text>
+    <text x="212" y="49" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">x[:,:,:10] (B,20,10)</text>
+    <text x="212" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#526159">slice [:, -1, :] → (B, 16)</text>
+    <path d="M283 44 L301 44" stroke="#526159" stroke-width="1.3" marker-end="url(#pa3)"/>
+
+    <rect x="304" y="18" width="134" height="52" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="371" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast MLP Head</text>
+    <text x="371" y="49" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#2F4A60">Do→Lin(16→16)→ReLU</text>
+    <text x="371" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#526159">→Do→Lin(16→3) (B,3)</text>
+
+    <rect x="141" y="116" width="297" height="50" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="290" y="135" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Slow Direct Linear Head: nn.Linear(12 → 3)</text>
+    <text x="290" y="152" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">x[:,-1,10:] (B, 12) → slow_out: (B, 3)</text>
+
+    <path d="M438 44 L456 44 L456 80" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <path d="M438 142 L456 142 L456 104" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <circle cx="456" cy="92" r="12" fill="#EDF3EE" stroke="#21634B" stroke-width="1.5"/>
+    <text x="456" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#21634B">+</text>
+    <path d="M468 92 L482 92" stroke="#526159" stroke-width="1.3" marker-end="url(#pa3)"/>
+
+    <rect x="485" y="64" width="66" height="56" rx="6" fill="#21634B"/>
+    <text x="518" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Softmax</text>
+    <text x="518" y="99" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EDF3EE">(B, 3)</text>
+    <text x="518" y="112" text-anchor="middle" font-size="8.5" fill="#EDF3EE">Down/Flat/Up</text>
+
+    <rect x="10" y="182" width="541" height="40" rx="5" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="200" text-anchor="middle" font-size="10.5" font-weight="600" fill="#17251F">TwoBranchLstm · Triple-Barrier 3-Class CE (corr_past = -0.0074, spot lag removed)</text>
+    <text x="280" y="215" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">Limitation: |score|&gt;0.10 yields 47/48 Hold rate; N=240 single-quarter CI is wide</text>
+  </svg>`,
+
+  S3_WF: `
+  <svg viewBox="0 0 560 220" role="img" aria-label="44-Fold 5d-Purge Walk-Forward Split and Model">
+    <defs>
+      <marker id="pa4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <text x="14" y="24" font-size="11" font-weight="700" fill="#2F4A60">44-Fold 5d-Purge Split Protocol (2016Q1–2026Q4, 11 Years)</text>
+    <rect x="14" y="34" width="210" height="36" rx="5" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="119" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Train (Expanding)</text>
+    <text x="119" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#2F4A60">fit Z-score + weights</text>
+
+    <rect x="228" y="34" width="52" height="36" rx="4" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.2"/>
+    <text x="254" y="50" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A6A2E">5d</text>
+    <text x="254" y="62" text-anchor="middle" font-size="8.8" fill="#8A6A2E">Purge</text>
+
+    <rect x="284" y="34" width="102" height="36" rx="5" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="335" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Val (12m)</text>
+    <text x="335" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#21634B">Early-Stop</text>
+
+    <rect x="390" y="34" width="52" height="36" rx="4" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.2"/>
+    <text x="416" y="50" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A6A2E">5d</text>
+    <text x="416" y="62" text-anchor="middle" font-size="8.8" fill="#8A6A2E">Purge</text>
+
+    <rect x="446" y="34" width="100" height="36" rx="5" fill="#2F4A60"/>
+    <text x="496" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Holdout (3m)</text>
+    <text x="496" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#EBF0F4">OOS Eval (44×)</text>
+
+    <path d="M280 72 L280 94" stroke="#526159" stroke-width="1.4" marker-end="url(#pa4)"/>
+    <rect x="14" y="98" width="532" height="58" rx="6" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.3"/>
+    <text x="280" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Per-Fold TwoBranchLstm (3 Seeds: 42, 102, 202) → t+5 Triple-Barrier CE</text>
+    <text x="280" y="135" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#2F4A60">v1 (~2,015p): 1L LSTM(16) + PairEmb(4,4)  |  v2 (~6,506p): 3L LSTM(16) + MLP(16→16→3)</text>
+    <text x="280" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">Zero-Gap Train+Val Refit (max(best_epoch, 2)) · half of folds stop at best_epoch=1</text>
+
+    <rect x="14" y="170" width="532" height="36" rx="5" fill="#F6EFDF" stroke="#DDD0B0"/>
+    <text x="280" y="192" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6E521F">SNR Wall: 5d drift 0.08% vs 1.4% vol (SNR≈0.06) + carry_short/2y/real collinearity 0.90–0.98</text>
+  </svg>`,
+
+  S4_RunAC: `
+  <svg viewBox="0 0 560 220" role="img" aria-label="Stage 4A Seq2Seq 12f Architecture">
+    <defs>
+      <marker id="pa5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="12" y="18" width="150" height="44" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="87" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast: (B, 20, 10)</text>
+    <text x="87" y="51" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">1L LSTM(hid=32) → (B,32)</text>
+
+    <rect x="12" y="72" width="150" height="36" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="87" y="94" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">Slow: V2 (B, 12) + PairEmb(4,4)</text>
+
+    <path d="M162 40 L185 40 L185 62" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <path d="M162 90 L185 90 L185 68" stroke="#526159" stroke-width="1.3" fill="none"/>
+
+    <rect x="188" y="34" width="136" height="60" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="256" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Concat &amp; MLP Head</text>
+    <text x="256" y="70" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">[h_T; slow; p_emb] (B,48)</text>
+    <text x="256" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#526159">→ Linear → (B, H, 3)</text>
+
+    <path d="M324 64 L344 64" stroke="#526159" stroke-width="1.3" marker-end="url(#pa5)"/>
+    <rect x="347" y="28" width="200" height="72" rx="6" fill="#2F4A60"/>
+    <text x="447" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Multi-Horizon Masked CE</text>
+    <text x="447" y="65" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EBF0F4">ignore_index = -100</text>
+    <text x="447" y="82" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EDF3EE">t+60 IC: Run A 0.0807 · C 0.0798</text>
+
+    <rect x="12" y="128" width="535" height="76" rx="6" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Run A (60d Purge) vs Run C (split_realtime Causal Mask)</text>
+    <text x="280" y="167" text-anchor="middle" font-size="10.2" fill="#526159">Run A drops 60 days at Train/Val boundaries; Run C masks only (i, h) labels crossing the split,</text>
+    <text x="280" y="183" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#21634B">preserving recent short-horizon supervision under SELECT_BY="loss".</text>
+  </svg>`,
+
+  S4_Trap: `
+  <svg viewBox="0 0 560 215" role="img" aria-label="Stage 4A Overfitting Controls">
+    <rect x="14" y="18" width="255" height="106" rx="7" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.4"/>
+    <text x="141" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8A6A2E">Control A · Run B (Momentum + Min Ep)</text>
+    <text x="141" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">12f V2 + 6 derived momentum (18f)</text>
+    <text x="141" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">min_epochs = 5, lr = 3e-4</text>
+    <text x="141" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="700" fill="#6E521F">t+60 IC: 0.0807 → 0.0431 (halved)</text>
+    <text x="141" y="112" text-anchor="middle" font-size="9.5" fill="#526159">Collinear features + forced epochs overfit</text>
+
+    <rect x="291" y="18" width="255" height="106" rx="7" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.4"/>
+    <text x="418" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8A6A2E">Control B · IC-Sel (Rank Chasing)</text>
+    <text x="418" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">12f V2, split_realtime</text>
+    <text x="418" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">checkpoint: select_by = "ic"</text>
+    <text x="418" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="700" fill="#6E521F">t+60 IC: 0.0149 · Demean -0.0008</text>
+    <text x="418" y="112" text-anchor="middle" font-size="9.5" fill="#526159">Chasing val rank IC selects sample noise</text>
+
+    <rect x="14" y="140" width="532" height="58" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.4"/>
+    <text x="280" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#21634B">Core Training Rules Locked for Stage 4B/4C</text>
+    <text x="280" y="182" text-anchor="middle" font-family="JetBrains Mono" font-size="10.2" fill="#17251F">1) SELECT_BY="loss" (Cross-Entropy)  2) Exclude collinear derived momentum  3) min_epochs=1</text>
+  </svg>`,
+
+  S4_RunDv1: `
+  <svg viewBox="0 0 560 235" role="img" aria-label="Seq2SeqSoftmaxLstm PyTorch Layer Architecture">
+    <defs>
+      <marker id="pa6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="12" y="16" width="110" height="44" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="67" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast Shocks</text>
+    <text x="67" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">(B, 20, 10)</text>
+    <path d="M122 38 L140 38" stroke="#526159" stroke-width="1.3" marker-end="url(#pa6)"/>
+
+    <rect x="143" y="14" width="146" height="48" rx="6" fill="#FFFFFF" stroke="#21634B" stroke-width="1.3"/>
+    <text x="216" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">3× nn.LSTM(10→12)</text>
+    <text x="216" y="47" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">do=0.25 → h_T (B, 12)</text>
+
+    <rect x="12" y="74" width="277" height="42" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="150" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Slow Macro Stream: (B, 18) [Expanding Z]</text>
+    <text x="150" y="107" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">12 SLOW_FEATURES_V2 + 6 MACRO_CORE</text>
+
+    <rect x="12" y="126" width="277" height="36" rx="6" fill="#F1F4F1" stroke="#C5D0C8" stroke-width="1.2"/>
+    <text x="150" y="148" text-anchor="middle" font-family="JetBrains Mono" font-size="9.6" fill="#526159">Run D: PairEmb(4,4) | 7h v1: pair_ids removed</text>
+
+    <path d="M289 38 L308 38 L308 78" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <path d="M289 95 L308 95" stroke="#526159" stroke-width="1.3" marker-end="url(#pa6)"/>
+
+    <rect x="311" y="34" width="136" height="84" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.4"/>
+    <text x="379" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Concat + MLP Head</text>
+    <text x="379" y="71" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">[h_T ; x_slow] (B, 30)</text>
+    <text x="379" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">Lin(30→24)→ReLU</text>
+    <text x="379" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#526159">→Do(0.25)→Lin(24→21)</text>
+
+    <path d="M447 76 L465 76" stroke="#526159" stroke-width="1.3" marker-end="url(#pa6)"/>
+    <rect x="468" y="42" width="80" height="68" rx="6" fill="#2F4A60"/>
+    <text x="508" y="64" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">7-Horizon</text>
+    <text x="508" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#EBF0F4">(B, 7, 3)</text>
+    <text x="508" y="96" text-anchor="middle" font-size="8.8" fill="#EDF3EE">Softmax</text>
+
+    <rect x="12" y="176" width="536" height="44" rx="5" fill="#EDF3EE" stroke="#B9CFC2"/>
+    <text x="280" y="194" text-anchor="middle" font-size="10.5" font-weight="600" fill="#17251F">Horizons: (1, 3, 5, 10, 20, 40, 60) · train CE 1.0474 vs val CE 1.0545 (+0.0071)</text>
+    <text x="280" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">Attribution: MACRO_CORE +0.1163 · SLOW_V2 +0.1031 · Fast LSTM t+3 -0.0029</text>
+  </svg>`,
+
+  S4_v2: `
+  <svg viewBox="0 0 560 235" role="img" aria-label="v2 Short-Cycle FiLM and GRUCell Architecture">
+    <defs>
+      <marker id="pa7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#21634B"/>
+      </marker>
+    </defs>
+    <rect x="12" y="16" width="126" height="44" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="75" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast Shocks</text>
+    <text x="75" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">(B, 20, 10)</text>
+
+    <rect x="12" y="68" width="126" height="46" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="75" y="86" text-anchor="middle" font-size="10.2" font-weight="700" fill="#17251F">Slow *_pair (252d Z)</text>
+    <text x="75" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">(B, 18) + 4y Decay</text>
+
+    <rect x="12" y="122" width="126" height="38" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="75" y="138" text-anchor="middle" font-size="10.2" font-weight="700" fill="#17251F">PairEmb(4, 4)</text>
+    <text x="75" y="152" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#8A6A2E">→ FiLM(γ, β)</text>
+
+    <path d="M138 38 L160 38" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+    <path d="M138 91 L160 91" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+    <path d="M138 141 L212 141 L212 118" stroke="#8A6A2E" stroke-width="1.3" fill="none" marker-end="url(#pa7)"/>
+
+    <rect x="163" y="16" width="136" height="44" rx="6" fill="#FFFFFF" stroke="#21634B" stroke-width="1.3"/>
+    <text x="231" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">2× nn.LSTM(10→24)</text>
+    <text x="231" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">do=0.20 · ~14k params</text>
+
+    <rect x="163" y="68" width="136" height="46" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="231" y="87" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">FiLM Conditioning</text>
+    <text x="231" y="103" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">γ⊙[h_T; x_slow] + β</text>
+
+    <path d="M299 38 L318 38 L318 76" stroke="#21634B" stroke-width="1.3" fill="none"/>
+    <path d="M299 91 L322 91" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+
+    <rect x="325" y="40" width="132" height="74" rx="6" fill="#FFFFFF" stroke="#21634B" stroke-width="1.4"/>
+    <text x="391" y="60" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">GRUCell Decoder</text>
+    <text x="391" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">7-step Horizon Unroll</text>
+    <text x="391" y="93" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#526159">h_1 → h_3 → ... → h_60</text>
+    <text x="391" y="107" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#526159">Shared Linear(→3)</text>
+
+    <path d="M457 77 L474 77" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+    <rect x="477" y="48" width="72" height="58" rx="6" fill="#21634B"/>
+    <text x="513" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">P_v2</text>
+    <text x="513" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EDF3EE">(B, 7, 3)</text>
+
+    <rect x="12" y="176" width="537" height="44" rx="5" fill="#EDF3EE" stroke="#B9CFC2"/>
+    <text x="280" y="194" text-anchor="middle" font-size="10.5" font-weight="600" fill="#17251F">Repairs 2023–25H1 plateau: 15x +67.07% (t+60 IC +0.3071) · Fixes May-2026 NaN</text>
+    <text x="280" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">Symmetric Tradeoff: drops 2016–22 trend return to +5.07%</text>
+  </svg>`,
+
+  S4_v3: `
+  <svg viewBox="0 0 560 210" role="img" aria-label="v3 Single-Model 21f Representation Conflict">
+    <defs>
+      <marker id="pa8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#8A6A2E"/>
+      </marker>
+    </defs>
+    <rect x="14" y="20" width="150" height="42" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="89" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">18f Expanding Levels</text>
+    <text x="89" y="53" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">v1 static macro levels</text>
+
+    <rect x="14" y="72" width="150" height="42" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="89" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">3f Short Impulses</text>
+    <text x="89" y="105" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">d_carry_5d, ma_5_20, cftc</text>
+
+    <path d="M164 41 L188 41 L188 64" stroke="#8A6A2E" stroke-width="1.3" fill="none"/>
+    <path d="M164 93 L188 93 L188 70" stroke="#8A6A2E" stroke-width="1.3" fill="none"/>
+
+    <rect x="192" y="34" width="168" height="68" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.5"/>
+    <text x="276" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8A6A2E">Shared Bottleneck MLP(24)</text>
+    <text x="276" y="71" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#17251F">2L LSTM(16) + 21f (~6kp)</text>
+    <text x="276" y="88" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6E521F">Level vs Impulse Conflict</text>
+
+    <path d="M360 68 L382 68" stroke="#8A6A2E" stroke-width="1.3" marker-end="url(#pa8)"/>
+    <rect x="385" y="34" width="160" height="68" rx="6" fill="#FFFFFF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="465" y="55" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8A6A2E">OOS Overfit &amp; Drawdown</text>
+    <text x="465" y="72" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#17251F">train 0.4294 → val 0.1440</text>
+    <text x="465" y="89" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" font-weight="700" fill="#6E521F">2023–25H1: -34.32%</text>
+
+    <rect x="14" y="132" width="531" height="60" rx="6" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="155" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Empirical Conclusion: One MLP bottleneck cannot reconcile expanding levels and 252d impulses</text>
+    <text x="280" y="175" text-anchor="middle" font-size="10.2" fill="#526159">→ Not adopted; moved to physically decoupled Dual-Expert 50/50 ensemble</text>
+  </svg>`,
+
+  S4_Dual: `
+  <svg viewBox="0 0 560 275" role="img" aria-label="Dual-Expert 50/50 PyTorch Layer and Tensor Structure">
+    <defs>
+      <marker id="pa9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#21634B"/>
+      </marker>
+    </defs>
+
+    <!-- Expert v1 Box -->
+    <rect x="10" y="10" width="420" height="114" rx="8" fill="#EBF0F4" fill-opacity="0.65" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="20" y="27" font-size="10.5" font-weight="700" fill="#2F4A60">EXPERT v1 · Macro-Level (Expanding Window Z)</text>
+
+    <rect x="20" y="36" width="114" height="36" rx="5" fill="#FFFFFF" stroke="#2F4A60"/>
+    <text x="77" y="51" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Fast (B, 20, 10)</text>
+    <text x="77" y="65" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#2F4A60">→ 3×LSTM(hid=12)</text>
+
+    <rect x="20" y="78" width="114" height="36" rx="5" fill="#FFFFFF" stroke="#2F4A60"/>
+    <text x="77" y="93" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Slow (B, 18)</text>
+    <text x="77" y="107" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#526159">12 V2 + 6 MACRO_CORE</text>
+
+    <path d="M134 54 L152 54 L152 72" stroke="#2F4A60" stroke-width="1.2" fill="none"/>
+    <path d="M134 96 L152 96 L152 78" stroke="#2F4A60" stroke-width="1.2" fill="none"/>
+
+    <rect x="156" y="40" width="164" height="68" rx="5" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.2"/>
+    <text x="238" y="57" text-anchor="middle" font-size="10" font-weight="700" fill="#17251F">Seq2SeqSoftmaxLstm</text>
+    <text x="238" y="72" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#2F4A60">+ PairEmb(4,4) → Concat</text>
+    <text x="238" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#2F4A60">MLP(24→7×3) → Softmax</text>
+    <text x="238" y="100" text-anchor="middle" font-size="8.5" fill="#526159">2016–22 15x: +571.55%</text>
+
+    <path d="M320 74 L340 74" stroke="#2F4A60" stroke-width="1.3" marker-end="url(#pa9)"/>
+    <rect x="343" y="52" width="76" height="44" rx="5" fill="#2F4A60"/>
+    <text x="381" y="71" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">P_v1</text>
+    <text x="381" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#EBF0F4">(B, 7, 3)</text>
+
+    <!-- Expert v2 Box -->
+    <rect x="10" y="136" width="420" height="122" rx="8" fill="#EDF3EE" fill-opacity="0.75" stroke="#21634B" stroke-width="1.3"/>
+    <text x="20" y="153" font-size="10.5" font-weight="700" fill="#21634B">EXPERT v2 · Regime-Impulse (252d Z + *_pair + 4y Decay)</text>
+
+    <rect x="20" y="162" width="114" height="38" rx="5" fill="#FFFFFF" stroke="#21634B"/>
+    <text x="77" y="178" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Fast (B, 20, 10)</text>
+    <text x="77" y="192" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">→ 2×LSTM(hid=24)</text>
+
+    <rect x="20" y="206" width="114" height="42" rx="5" fill="#FFFFFF" stroke="#21634B"/>
+    <text x="77" y="222" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Slow (B, 18) *_pair</text>
+    <text x="77" y="236" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#8A6A2E">+ PairEmb(4,4) FiLM</text>
+
+    <path d="M134 181 L152 181 L152 199" stroke="#21634B" stroke-width="1.2" fill="none"/>
+    <path d="M134 227 L152 227 L152 205" stroke="#21634B" stroke-width="1.2" fill="none"/>
+
+    <rect x="156" y="166" width="164" height="76" rx="5" fill="#FFFFFF" stroke="#21634B" stroke-width="1.2"/>
+    <text x="238" y="183" text-anchor="middle" font-size="10" font-weight="700" fill="#17251F">FiLM + GRUCell Decoder</text>
+    <text x="238" y="198" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">γ⊙feat+β → 7-step GRU</text>
+    <text x="238" y="213" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">Linear(24→3) → Softmax</text>
+    <text x="238" y="229" text-anchor="middle" font-size="8.5" fill="#526159">2023–25H1: +67.07% (IC +0.307)</text>
+
+    <path d="M320 204 L340 204" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa9)"/>
+    <rect x="343" y="182" width="76" height="44" rx="5" fill="#21634B"/>
+    <text x="381" y="201" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">P_v2</text>
+    <text x="381" y="216" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#EDF3EE">(B, 7, 3)</text>
+
+    <!-- 50/50 Blend -->
+    <path d="M419 74 L446 74 L446 122" stroke="#21634B" stroke-width="1.6" fill="none"/>
+    <path d="M419 204 L446 204 L446 156" stroke="#21634B" stroke-width="1.6" fill="none"/>
+    <rect x="434" y="114" width="118" height="50" rx="7" fill="#21634B"/>
+    <text x="493" y="133" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">0.5 P_v1 + 0.5 P_v2</text>
+    <text x="493" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#EDF3EE">Dual-Expert (B,7,3)</text>
+    <text x="493" y="176" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">t+1,3,5,10,20,40,60</text>
+    <text x="493" y="190" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#17251F">→ Stage 5 AKF</text>
+  </svg>`
+};
+
+const svg = document.getElementById("treeSvg");
+const detailPanel = document.getElementById("detailPanel");
+
+const INFO = {
+  S1_Reg: {
+    k: "Stage 1 · Sequence Regression Baseline", c: "#8A6A2E",
+    t: "PureLstmModel Sequence Regression (HuberLoss)", e: "fx_models/alpha/step1_pure_lstm_baseline.ipynb",
+    one: "Regressing h-day log-returns directly suffered Bayes-optimal shrinkage, reducing predictions into an h-day lagged spot shadow.",
+    fx: "$$\\text{HuberLoss}(\\delta=0.02), \\quad \\frac{\\text{std}(\\hat{y})}{\\text{std}(y)} = 8\\%\\text{–}13\\%, \\quad R^2_{\\text{OOS}} = -2.77\\%$$",
+    specs: [
+      ["Input Tensor", "<code>x: (B, 20, 14)</code> with <code>252d</code> rolling Z-score"],
+      ["Layers", "<code>LayerNorm(14)</code> → <code>3×LSTM(hid=48, do=0.25)</code> → <code>Linear(48→32)+ReLU+Do(0.25)→Linear(32→1)</code>"],
+      ["Ablations", "<code>6y_h5</code>, <code>15y_h5</code>, <code>15y_h3</code>, <code>15y_h2</code>; <code>v1</code> (31,201p) vs <code>v2</code> (3L MLP)"],
+      ["Findings", "<code>252d</code> Z erased Carry; <code>v2</code> split polarity (<code>USDJPY +0.4499</code> vs <code>AUDUSD -0.4767</code>)"]
+    ],
+    ul: [
+      "<code>AUDUSD 15y_h5</code> showed <code>DA 61.67%</code> vs <code>IC -0.4926</code>, proving high DA came from unconditional drift."
+    ]
+  },
+  S2_Ridge: {
+    k: "Stage 2 · Linear Control", c: "#8A6A2E",
+    t: "Ridge / tb_reg Static-Bet Control", e: "fx_models/alpha/step2_softmax_vs_regression.ipynb",
+    one: "Revealed that high raw IC in linear models came from a static long-USD bias that vanished after cross-sectional demeaning.",
+    fx: "$$\\text{Raw IC} = 0.2749 \\xrightarrow{\\text{Cross-Sectional Demean}} \\text{Demeaned IC} = 0.0038$$",
+    specs: [
+      ["Features", "<code>Fast (10d) + Slow (12d)</code> step-t slice <code>(B, 22)</code>"],
+      ["Solver", "Closed-form Ridge $w = (X^\\top X + \\alpha I)^{-1} X^\\top y$"],
+      ["Diagnosis", "Linear regression captured unconditional USD appreciation with zero cross-pair timing skill"]
+    ],
+    ul: [
+      "Established <strong>Demeaned IC</strong> as the primary test for genuine timing Alpha."
+    ]
+  },
+  S2_Cls3: {
+    k: "Stage 2 · Two-Branch 3-Class", c: "#2F4A60",
+    t: "TwoBranchLstm 3-Class (h5_tb_cls3)", e: "fx_models/alpha/step2_softmax_vs_regression.ipynb",
+    one: "Path-dependent 3-class Softmax eliminated spot lag (corr_past = -0.0074), while revealing threshold inactivity and single-quarter CI width.",
+    fx: "$$\\text{IC}_{\\text{raw}} = 0.3614, \\quad \\text{IC}_{\\text{demeaned}} = 0.2155, \\quad \\text{AUC} = 0.6918$$",
+    specs: [
+      ["Input Tensors", "<code>Fast x[:,:,:10]: (B, 20, 10)</code> + <code>Slow x[:,-1,10:]: (B, 12)</code>"],
+      ["Layers", "Fast <code>3×LSTM(hid=16)→MLP(16→16→3)</code> + Slow <code>Linear(12→3)</code> → <code>Softmax(3)</code>"],
+      ["Capacity", "<code>v1</code> (<code>2,015p</code>) &amp; <code>v2</code> (<code>6,506p</code>); beat <code>tb_reg</code> and 2-class <code>tb_cls</code>"],
+      ["Limitations", "Fixed <code>|score| &gt; 0.10</code> gave <code>47/48</code> Hold rate; <code>N=240</code> holdout had wide bootstrap CIs"]
+    ],
+    ul: [
+      "Motivated continuous probability sizing and multi-year Walk-Forward validation."
+    ]
+  },
+  S3_WF: {
+    k: "Stage 3 · Rolling Validation", c: "#2F4A60",
+    t: "44-Fold Walk-Forward (t+5)", e: "fx_models/alpha/step3_walk_forward.ipynb",
+    one: "Rolling 11-year 44-fold WF reduced tb_cls3 OOS IC to +0.0077, confirming that single-horizon t+5 FX forecasting hits the SNR limit.",
+    fx: "$$\\text{SNR}_{t+5} \\approx \\frac{0.08\\%}{1.4\\%} \\approx 0.06, \\quad \\text{IC}_{\\text{WF}} = +0.0077\\;(\\text{Demeaned }+0.0004)$$",
+    specs: [
+      ["Split Protocol", "11-year 44-Fold WF with <code>5d Purge</code> + <code>12m Val</code> + Zero-Gap <code>Train+Val</code> Refit"],
+      ["44-Fold Results", "<code>tb_cls3</code> IC <code>+0.0077</code> (Sharpe <code>+0.111</code>, <code>7/11</code> yrs neg); <code>tb_reg -0.0143</code>; <code>ridge -0.0192</code>"],
+      ["Pathology", "Half of folds stopped at <code>best_epoch=1</code>; <code>2026 +0.130</code> outlier; <code>carry</code> <code>0.90–0.98</code> collinearity"]
+    ],
+    ul: [
+      "Proved macro factors require longer horizons (<code>t+40 / t+60</code>) to materialize."
+    ]
+  },
+  S4_RunAC: {
+    k: "Stage 4A · Horizon Shift", c: "#2F4A60",
+    t: "Run A & Run C (12f Seq2Seq)", e: "fx_models/alpha/step4_seq2seq_multi_horizon.ipynb",
+    one: "Seq2Seq joint multi-horizon learning with 60d purge (Run A) and realtime masking (Run C) cleared the SNR wall at t+60.",
+    fx: "$$\\text{Run A } t+60\\text{ IC} = 0.0807\\;(\\text{Demeaned } 0.0673,\\; t=2.16), \\quad \\text{Run C} = 0.0798$$",
+    specs: [
+      ["Architecture", "<code>1L LSTM(hid=32)</code> + <code>Slow V2 (12f)</code> + <code>PairEmb(4,4)</code> → multi-horizon logits"],
+      ["Mechanisms", "<code>Run A</code>: <code>60d</code> purge; <code>Run C</code>: <code>split_realtime</code> <code>ignore_index=-100</code>"],
+      ["Milestone", "First statistically significant (<code>t=2.16</code>) cross-sectional Alpha in strict Walk-Forward"]
+    ],
+    ul: [
+      "Provided the clean multi-horizon base for Stage 4B bilateral macro injection."
+    ]
+  },
+  S4_Trap: {
+    k: "Stage 4A · Overfitting Controls", c: "#8A6A2E",
+    t: "Run B & IC-Sel Overfitting Controls", e: "Ablation Controls :: Run B & IC-Sel",
+    one: "Run B's derived momentum + min_epochs=5 and IC-Sel's validation rank selection both degraded OOS generalization.",
+    fx: "$$\\text{Run B } t+60\\text{ IC} = 0.0431, \\quad \\text{IC-Sel } t+60\\text{ IC} = 0.0149\\;(\\text{Demeaned }-0.0008)$$",
+    specs: [
+      ["Run B Control", "Collinear derived momentum (<code>18f</code>) + forced 5 epochs halved <code>t+60</code> IC"],
+      ["IC-Sel Control", "<code>select_by=\"ic\"</code> overfits validation rank noise, degrading OOS generalization"],
+      ["Training Rule", "Established <code>SELECT_BY=\"loss\"</code> and <code>min_epochs=1</code>"]
+    ],
+    ul: [
+      "Validation early-stopping must track calibrated cross-entropy loss rather than single-fold rank peaks."
+    ]
+  },
+  S4_RunDv1: {
+    k: "Stage 4B · Macro Leap", c: "#2F4A60",
+    t: "Run D (18f MACRO_CORE) & 7-Horizon v1", e: "fx_models/alpha/step4_seq2seq_multi_horizon.ipynb",
+    one: "Injecting 6 orthogonal MACRO_CORE features doubled t+60 IC to 0.1702, followed by a 7-horizon (76,839-row) v1 refactor.",
+    fx: "$$\\text{Run D } t+60\\text{ IC} = 0.1702\\;[+0.063, +0.310], \\quad \\text{Demeaned} = 0.1611\\;(t=4.51)$$",
+    specs: [
+      ["Input Shapes", "Fast <code>(B, 20, 10)</code> + Slow <code>(B, 18)</code> = <code>12 SLOW_V2 + 6 MACRO_CORE</code>"],
+      ["7h v1 Layers", "<code>3×LSTM(hid=12, do=0.25)</code> + <code>Concat(30)</code> → <code>Linear(30→24)+ReLU+Do→Linear(24→21)</code> → <code>(B,7,3)</code>"],
+      ["Run D Metrics", "<code>DA = 56.73%</code>, <code>AUC = 0.5939</code> (vs <code>mh_ridge</code> Demeaned <code>-0.0192</code>)"],
+      ["7h v1 Stats", "76,839 rows; <code>train CE 1.0474</code> vs <code>val CE 1.0545</code>; <code>t+40 0.1156</code>, <code>t+60 0.1390</code>"]
+    ],
+    ul: [
+      "Permutation importance: <code>MACRO_CORE +0.1163</code>, <code>SLOW_FEATURES_V2 +0.1031</code>, Fast LSTM <code>t+3 -0.0029</code>."
+    ]
+  },
+  S4_v2: {
+    k: "Stage 4C · Short-Cycle Expert", c: "#21634B",
+    t: "v2 Regime-Impulse Expert (FiLM + GRUCell)", e: "Stage 4C Regime-Impulse Expert",
+    one: "Built with 252d Z-score + *_pair + 4y decay (~14kp) to repair v1's -49.90% blind spot in 2023–2025H1.",
+    fx: "$$\\text{2023–25H1: }+67.07\\%\\text{ @ 15x}\\;(\\text{t+60 IC }+0.3071), \\quad \\text{2016–22: }+5.07\\%$$",
+    specs: [
+      ["Inputs & Norm", "<code>Fast (B,20,10)</code> + <code>Slow (B,18) *_pair</code>, <code>252d</code> rolling Z + <code>4y</code> exponential decay"],
+      ["Architecture", "<code>2×LSTM(hid=24, do=0.20)</code> + <code>PairEmb(4,4) FiLM(γ,β)</code> → <code>GRUCell</code> 7-step unroll (~14k params)"],
+      ["Tradeoff", "Forgetting rate levels dropped <code>2020–2022</code> <code>t+10</code> IC to <code>-0.0838</code>; <code>train_ic 0.3009</code> vs <code>val_ic 0.1112</code>"]
+    ],
+    ul: [
+      "Complements <code>v1</code> across regimes: <code>v1</code> handles low-rate trends, <code>v2</code> handles high-rate plateaus."
+    ]
+  },
+  S4_v3: {
+    k: "Stage 4C · Single-Model Ablation", c: "#8A6A2E",
+    t: "v3 Single-Model 21f Hybrid (Conflict)", e: "Stage 4C Single-Model Ablation",
+    one: "Combining level and impulse features into 21f inside a single MLP(24) (~6kp) caused representation conflict.",
+    fx: "$$t+60\\;\\text{train\\_ic}=0.4294 \\;\\text{vs}\\; \\text{val\\_ic}=0.1440, \\quad \\text{2023–25H1}=-34.32\\%$$",
+    specs: [
+      ["Combined Input", "<code>18f</code> expanding levels + <code>3f</code> short impulses (<code>d_carry_5d, ma_5_20, cftc</code>) = <code>21f</code>"],
+      ["Root Cause", "Shared bottleneck cannot reconcile expanding-window levels with 252d relative impulses"],
+      ["Decision", "Not adopted; moved to physically decoupled Dual-Expert 50/50 ensemble"]
+    ],
+    ul: [
+      "Confirmed structural decoupling is required for non-stationary FX regimes."
+    ]
+  },
+  S4_Dual: {
+    k: "Stage 4C · Production Alpha", c: "#21634B",
+    t: "Dual-Expert 50/50 Probability Ensemble", e: "dual_expert_v1_v2_50_50 :: 76,839 rows OOS",
+    one: "Equal-weight probability blend of long-cycle v1 and short-cycle v2 achieves positive IC across all 4 historical subperiods.",
+    fx: "$$P_{\\text{dual}} = 0.5\\,P_{v1} + 0.5\\,P_{v2}, \\quad \\text{IC}_{t+60}=0.1688\\;(\\text{DA }56.76\\%)$$",
+    specs: [
+      ["Dual Inputs", "<code>Seq2SeqSoftmaxLstm (B,20,10)+(B,18)+PairEmb(4,4)</code> (<code>v1</code> Expanding Z + <code>v2</code> FiLM/GRU 252d Z)"],
+      ["7-Horizon IC", "<code>t+1 0.0235</code> · <code>t+3 0.0338</code> · <code>t+5 0.0398</code> · <code>t+10 0.0449</code> · <code>t+20 0.0956</code> · <code>t+40 0.1411</code> · <code>t+60 0.1688</code>"],
+      ["End-to-End", "<code>15x</code>: <code>+667.23%</code> (SR <code>0.964</code>, MDD <code>-28.57%</code>); <code>25x</code>: <code>+1939.86%</code> (SR <code>0.976</code>, MDD <code>-40.48%</code>)"]
+    ],
+    ul: [
+      "Production Alpha engine feeding Stage 5 AKF and Stage 7 Safety Gateway."
+    ]
+  }
+};
+
+const TOUR = ["S1_Reg", "S2_Ridge", "S2_Cls3", "S3_WF", "S4_RunAC", "S4_Trap", "S4_RunDv1", "S4_v2", "S4_v3", "S4_Dual"];
+let cur = TOUR.indexOf("S4_Dual");
+let pinned = "S4_Dual";
+
+function highlight(id) {
+  if (!id) {
+    svg.classList.remove("hl");
+    svg.querySelectorAll(".dim").forEach(e => e.classList.remove("dim"));
+    return;
+  }
+  svg.classList.add("hl");
+  const keep = new Set([id]);
+  svg.querySelectorAll("#edges .e").forEach(e => {
+    if (e.dataset.from === id || e.dataset.to === id) {
+      keep.add(e.dataset.from);
+      keep.add(e.dataset.to);
+    }
+  });
+  svg.querySelectorAll(".n").forEach(n => n.classList.toggle("dim", !keep.has(n.dataset.id)));
+  svg.querySelectorAll("#edges .e").forEach(e => {
+    const on = e.dataset.from === id || e.dataset.to === id;
+    e.classList.toggle("dim", !on);
+  });
+}
+
+function show(key) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  detailPanel.style.borderTopColor = d.c;
+
+  let s = `<div class="kick"><i style="background:${d.c}"></i>${d.k}</div>`;
+  s += `<h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+
+  if (ARCH_SVG[key]) {
+    s += `<div class="arch-diagram-card">
+      <div class="arch-diagram-label">
+        <span>PyTorch Layer &amp; Tensor Structure</span>
+        <span class="badge-mono">nn.Module · Tensor Flow</span>
+      </div>
+      ${ARCH_SVG[key]}
+    </div>`;
+  }
+
+  if (d.specs) {
+    s += `<h3>Hyperparameters &amp; Tensor Dimensions</h3><table class="spec-table"><tbody>${d.specs.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</tbody></table>`;
+  }
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.ul) s += `<h3>Key Takeaways</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← Prev</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">Next →</button></div>`;
+
+  detailPanel.innerHTML = s;
+  if (window.renderMathInElement) {
+    renderMathInElement(detailPanel, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+  detailPanel.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const el = svg.querySelector(`.n[data-id="${key}"]`);
+  if (el) el.classList.add("sel");
+  pinned = key;
+  highlight(pinned);
+}
+
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+
+svg.addEventListener("mouseover", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) highlight(t.dataset.id);
+});
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("click", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) show(t.dataset.id);
+});
+svg.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") {
+    const t = e.target.closest("[data-id]");
+    if (t) { e.preventDefault(); show(t.dataset.id); }
+  }
+});
+document.getElementById("resetBtn").addEventListener("click", () => show("S4_Dual"));
+
+document.addEventListener("keydown", e => {
+  const treeActive = document.getElementById("p-journey").classList.contains("active");
+  if (!treeActive) return;
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    go(cur + 1);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    go(cur - 1);
+  }
+});
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCap = document.getElementById("lightboxCap");
+document.querySelectorAll(".chart-figure img").forEach(img => {
+  img.addEventListener("click", () => {
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    const cap = img.closest("figure")?.querySelector("figcaption span");
+    lightboxCap.textContent = cap ? cap.textContent : img.alt;
+    lightbox.classList.add("open");
+  });
+});
+lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && lightbox.classList.contains("open")) {
+    lightbox.classList.remove("open");
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  const initialHash = location.hash.replace("#", "");
+  if (TAB_IDS.includes(initialHash)) activateTab(initialHash, false);
+  show("S4_Dual");
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

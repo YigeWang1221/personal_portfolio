@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Trading System · 现代四层架构漏斗图与回测实证</title>
+<style>
+:root {
+  --bg: #FAF9F5; --ink: #17251F; --muted: #526159; --rule: #C5D0C8; --border-light: #DCE3DD; --soft: #F1F4F1; --surface: #FFFFFF;
+  --cA: #2F4A60; --cB: #8A6A2E; --cC: #526159; --cD: #21634B; --cG: #8A6A2E; --navy: #2F4A60;
+  --forest: #21634B; --forest-wash: #EDF3EE; --slate: #2F4A60; --slate-wash: #EBF0F4; --ochre: #8A6A2E; --ochre-wash: #F6EFDF;
+  --sans: "Barlow", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --cond: "Barlow Semi Condensed", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font-family: var(--sans); background: #FAF9F5; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 18px clamp(12px, 2.5vw, 28px) 30px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { font-family: var(--cond); font-weight: 700; font-size: clamp(24px, 3vw, 34px); margin: 0; letter-spacing: -.01em; }
+header p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.tools { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.tools button, .tools a { font: 600 13px var(--sans); border: 1px solid var(--rule); background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; color: var(--ink); box-shadow: 0 1px 2px rgba(23,37,31,.06); text-decoration: none; }
+.tools button:hover, .tools a:hover { border-color: var(--forest); }
+kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; }
+
+.hint-bar {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 9px 14px; margin-bottom: 14px; font-size: 12.8px; color: var(--muted);
+}
+.hint-bar button {
+  font: 600 12.5px var(--sans); border: 1px solid var(--rule); background: var(--soft);
+  border-radius: 6px; padding: 4px 10px; cursor: pointer; color: var(--ink);
+}
+.hint-bar button:hover { border-color: var(--forest); background: #fff; }
+.arch-grid { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; align-items: start; }
+.stage { background: var(--surface); border-radius: 16px; border: 1px solid var(--rule); box-shadow: 0 8px 24px rgba(23,37,31,.07), 0 2px 6px rgba(23,37,31,.04); padding: 10px; overflow-x: auto; }
+.stage svg { display: block; width: 100%; min-width: 580px; height: auto; margin: 0 auto; }
+body.fit .stage svg { width: auto; height: calc(100vh - 180px); min-width: 0; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 10px 8px 4px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* svg */
+svg text { font-family: var(--sans); }
+.gnum { font-family: var(--cond); font-weight: 700; font-size: 27px; fill: var(--ink); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .12em; fill: var(--muted); }
+.glab { font-size: 12.5px; fill: var(--muted); }
+.cap { font-size: 11.5px; fill: var(--muted); }
+.cap.b { font-family: var(--cond); font-weight: 700; font-size: 13px; fill: var(--ink); }
+.sq { cursor: pointer; transition: opacity .25s; }
+.sq:hover { stroke: var(--ink); stroke-width: 1.5; }
+.e { fill: none; transition: opacity .25s; }
+.n { cursor: pointer; transition: opacity .25s; outline: none; }
+.n:hover .card, .n:focus-visible .card { filter: url(#lift); }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 17px; fill: #fff; }
+.cs { font-size: 12.2px; fill: rgba(255,255,255,.9); }
+.cm { font-family: var(--mono); font-size: 11.6px; fill: #fff; }
+.tagt { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .1em; fill: rgba(255,255,255,.78); }
+.cue { font-family: var(--mono); font-size: 10.5px; fill: rgba(255,255,255,.74); }
+.chip rect { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.35); }
+.chip text { font-size: 11.2px; fill: #fff; }
+.bar rect.bb { fill: #fff; stroke: var(--ink); stroke-width: 1.3; }
+.bar rect.bt { fill: var(--ink); }
+.bar .bl { font-family: var(--cond); font-weight: 700; font-size: 12.5px; fill: #fff; }
+.bar .bf { font-family: var(--mono); font-size: 11px; fill: var(--ink); }
+.flow { display: none; }
+@keyframes flow { to { stroke-dashoffset: -30; } }
+@media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+svg.hl .dim { opacity: .12; }
+
+/* docked inspector */
+.drawer { position: sticky; top: 14px; max-height: calc(100vh - 28px); background: #fff; border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 8px 24px rgba(23,37,31,.08); padding: 18px 20px; overflow-y: auto; }
+.kick { display: inline-flex; gap: 7px; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.kick i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.drawer h2 { font-family: var(--cond); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 2px; }
+.drawer .en { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.drawer .one { font-size: 14px; line-height: 1.6; margin: 0 0 10px; }
+.drawer h3 { font-family: var(--cond); font-weight: 700; font-size: 15px; margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--soft); }
+.drawer ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
+.drawer li { margin-bottom: 4px; }
+.io { display: grid; grid-template-columns: 82px 1fr; gap: 5px 10px; font-size: 13.2px; line-height: 1.55; }
+.io b { font-family: var(--cond); color: var(--muted); }
+code { font-family: var(--mono); font-size: 12px; background: var(--soft); color: var(--slate); padding: 1px 5px; border-radius: 4px; }
+.fx { font-family: var(--mono); font-size: 12px; background: var(--soft); border-left: 3px solid var(--forest); border-radius: 6px; padding: 8px 10px; margin: 6px 0; line-height: 1.75; overflow-x: auto; }
+table.f { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+table.f th, table.f td { text-align: left; padding: 5px 5px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+table.f th { font-family: var(--cond); color: var(--muted); }
+.nav { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--soft); align-items: center; }
+.nav button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--rule); background: var(--soft); cursor: pointer; font: 600 13.5px var(--sans); color: var(--ink); }
+.nav button:hover { border-color: var(--forest); background: #fff; }
+.nav span { font-size: 12.5px; color: var(--muted); min-width: 46px; text-align: center; }
+
+/* tabs & page 2 results */
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 10px; flex-wrap: wrap; }
+.tab-btn { font: 600 14px var(--cond); letter-spacing: .01em; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--rule); background: #fff; color: var(--muted); cursor: pointer; transition: all .18s ease; box-shadow: 0 1px 2px rgba(23,37,31,.04); }
+.tab-btn:hover { border-color: var(--ink); color: var(--ink); }
+.tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 4px 12px rgba(23,37,31,.15); }
+.pane { display: none; }
+.pane.active { display: block; }
+
+.res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.res-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 16px 18px; box-shadow: 0 6px 20px rgba(23,37,31,.05); }
+.res-card h2 { font-family: var(--cond); font-weight: 700; font-size: 18px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.res-card .sub { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
+.kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.kpi { background: var(--soft); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 12px; }
+.kpi .lbl { font-size: 11.5px; color: var(--muted); font-family: var(--cond); font-weight: 600; }
+.kpi .val { font-family: var(--cond); font-weight: 700; font-size: 20px; color: var(--ink); margin-top: 2px; }
+.kpi .note { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+.kpi.hi { background: var(--forest-wash); border-color: var(--rule); }
+.kpi.hi .val { color: var(--forest); }
+.badge { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--soft); color: var(--slate); font-weight: 600; }
+.badge.pos { background: var(--forest-wash); color: var(--forest); }
+.badge.warn { background: var(--ochre-wash); color: var(--ochre); }
+.res-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.res-tbl th, .res-tbl td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--soft); vertical-align: middle; }
+.res-tbl th { font-family: var(--cond); font-weight: 700; color: var(--muted); font-size: 12.5px; background: var(--soft); }
+.res-tbl tr:last-child td { border-bottom: 0; }
+.num { font-family: var(--mono); font-size: 12.5px; }
+.pos-txt { color: var(--forest); font-weight: 600; }
+.neg-txt { color: var(--ochre); font-weight: 600; }
+@media (max-width: 1180px) {
+  .arch-grid { grid-template-columns: 1fr; }
+  .drawer { position: static; max-height: none; }
+}
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="文档章节导航"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/zh/projects/fx-quant-trading/">← 返回外汇量化交易项目页</a><a class="pf-btn" href="/zh/">作品集首页</a></div><div class="pf-topbar-group"><span class="pf-badge">独立漏斗图 · Standalone Funnel View</span><a class="pf-btn" href="/zh/fx-quant-trading-details/system_structure/">← 上一章</a><a class="pf-btn" href="/zh/fx-quant-trading-details/data_and_factor_evolution/">下一章 →</a></div></nav>
+
+  <header>
+    <div>
+      <h1>FX Trading System · 现代四层架构与实证总览</h1>
+      <p>ADS + 五国宏观代理 → 17:00 ET 三视图特征目录 (58 因子) → Dual-Expert 50/50 + AKF + USD GARCH(1,1)-t → Layer 4 策略与安全网关</p>
+    </div>
+    <div class="tools">
+      <a href="/zh/fx-quant-trading-details/system_structure/">1. 总览文档</a>
+      <a href="/zh/fx-quant-trading-details/data_and_factor_evolution/">2. 数据与58因子</a>
+      <a href="/zh/fx-quant-trading-details/alpha_model_evolution/">3. Alpha迭代</a>
+      <a href="/zh/fx-quant-trading-details/state_and_risk_evolution/">4. AKF与GARCH</a>
+      <a href="/zh/fx-quant-trading-details/trading_strategy_and_gateway/">5. 策略与网关</a>
+      <a href="/fx-quant-trading-details/system_structure/">EN</a>
+      <button id="fitBtn">一屏显示</button>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="视图切换">
+    <button class="tab-btn active" data-tab="p-funnel" role="tab" aria-selected="true">1. 四层漏斗架构图</button>
+    <button class="tab-btn" data-tab="p-results" role="tab" aria-selected="false">2. 交易结果、调仓统计与关键点位</button>
+  </nav>
+  <section id="p-funnel" class="pane active" role="tabpanel">
+    <div class="hint-bar">
+      <span id="funnelHint"><strong>交互提示</strong>：悬停追踪数据流向 · 点击左侧任意层级、接口栏或节点更新右侧详情面板（默认显示系统总览） · <kbd>←</kbd><kbd>→</kbd> 切换节点</span>
+      <button id="resetMapBtn" type="button">重置高亮</button>
+    </div>
+    <div class="arch-grid">
+      <div class="stage">
+        <svg id="map" viewBox="0 0 1160 1015" role="img" aria-label="FX 交易系统现代四层漏斗结构图"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <aside class="drawer" id="drawer" aria-live="polite"></aside>
+    </div>
+  </section>
+  <section id="p-results" class="pane" role="tabpanel">
+    <div class="res-grid">
+      <div class="res-card">
+        <h2><span>核心回测结果</span><span class="badge pos">11 年 10 年正收益</span></h2>
+        <div class="sub">回测区间：<code>2016-01-04</code> 至 <code>2026-11-13</code> · 初始本金 <code>$10,000</code> · 扣 1bp 换手 + 0.30% p.a. 融资 + 隔夜 Carry</div>
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="lbl">1x 基准敞口</div>
+            <div class="val">+14.88%</div>
+            <div class="note">SR 0.946 · MDD -1.99%</div>
+          </div>
+          <div class="kpi hi">
+            <div class="lbl">15x @ 8% 均衡档</div>
+            <div class="val">+667.23%</div>
+            <div class="note"><code>$76,722.81</code> · CAGR 19.90%</div>
+          </div>
+          <div class="kpi hi">
+            <div class="lbl">25x @ 10% 进取档</div>
+            <div class="val">+1939.86%</div>
+            <div class="note"><code>$203,985.62</code> · CAGR 30.81%</div>
+          </div>
+        </div>
+        <table class="res-tbl">
+          <thead><tr><th>组合档位</th><th>累计收益</th><th>期末净值</th><th>CAGR</th><th>Sharpe</th><th>最大回撤 (MDD)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1x 无杠杆基准</strong></td><td class="num pos-txt">+14.88%</td><td class="num"><code>$11,488.00</code></td><td class="num">—</td><td class="num">0.946</td><td class="num neg-txt">-1.99%</td></tr>
+            <tr><td><strong>15x @ 8% 均衡档</strong></td><td class="num pos-txt">+667.23%</td><td class="num"><code>$76,722.81</code></td><td class="num">19.90%</td><td class="num">0.964</td><td class="num neg-txt">-28.57%</td></tr>
+            <tr><td><strong>25x @ 10% 进取档</strong></td><td class="num pos-txt">+1939.86%</td><td class="num"><code>$203,985.62</code></td><td class="num">30.81%</td><td class="num">0.976</td><td class="num neg-txt">-40.48%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="res-card">
+        <h2><span>分阶段样本外表现</span><span class="badge">15x @ 8% / 25x @ 10%</span></h2>
+        <div class="sub">跨宏观周期稳健性验证：低息 QE、2022 激进加息与 2023–2026 高利率震荡期均录得正超额</div>
+        <table class="res-tbl">
+          <thead><tr><th>阶段区间</th><th>15x @ 8% 收益</th><th>25x @ 10% 收益</th><th>宏观特征</th></tr></thead>
+          <tbody>
+            <tr><td><strong>2016–2022</strong></td><td class="num pos-txt">+381.85%</td><td class="num pos-txt">+935.98%</td><td>低息周期 → 美联储强加息趋势</td></tr>
+            <tr><td><strong>2023–2025H1</strong></td><td class="num pos-txt">+29.01%</td><td class="num pos-txt">+45.74%</td><td>高利率平台与套息平仓切换</td></tr>
+            <tr><td><strong>2023–2026</strong></td><td class="num pos-txt">+59.23%</td><td class="num pos-txt">+96.90%</td><td>后半程延续稳健复利增长</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="res-grid">
+      <div class="res-card">
+        <h2><span>调仓次数与交易频率</span><span class="badge">低换手因果过滤</span></h2>
+        <div class="sub">统计口径：四货币对日频调仓与完整方向性持仓波段（含显式 0x 空仓过滤）</div>
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="lbl">总调仓次数</div>
+            <div class="val">1,057 次</div>
+            <div class="note">年均 94.2 次</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">活跃调仓日</div>
+            <div class="val">880 天</div>
+            <div class="note">占 31.1% · 周均 ~1.56 天</div>
+          </div>
+          <div class="kpi hi">
+            <div class="lbl">完整方向性波段</div>
+            <div class="val">130 次</div>
+            <div class="note">胜率 56.9% · 均持 47.3d (中位 29d)</div>
+          </div>
+        </div>
+        <table class="res-tbl">
+          <thead><tr><th>货币对</th><th>调仓次数</th><th>完整波段</th><th>波段胜率</th><th>累计贡献</th></tr></thead>
+          <tbody>
+            <tr><td><strong>USDJPY</strong></td><td class="num">282 次</td><td class="num">30 次</td><td class="num">—</td><td class="num pos-txt">+71.40%</td></tr>
+            <tr><td><strong>USDCAD</strong></td><td class="num">321 次</td><td class="num">34 次</td><td class="num">64.7%</td><td class="num pos-txt">+51.34%</td></tr>
+            <tr><td><strong>EURUSD</strong></td><td class="num">274 次</td><td class="num">36 次</td><td class="num">—</td><td class="num pos-txt">+48.20%</td></tr>
+            <tr><td><strong>AUDUSD</strong></td><td class="num">180 次</td><td class="num">30 次</td><td class="num">60.0%</td><td class="num pos-txt">+47.19%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="res-card">
+        <h2><span>9 笔代表性历史波段与关键交易点位</span><span class="badge pos">宏观趋势 + 尾部风控</span></h2>
+        <div class="sub">代表性进出场价格区间与策略归因（未注明杠杆者为 15x @ 8% 口径贡献）</div>
+        <table class="res-tbl">
+          <thead><tr><th>#</th><th>货币对 / 时段</th><th>进出场点位</th><th>收益 / 风控表现</th><th>波段特征</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td><strong>USDJPY</strong></td><td class="num">108.09 → 134.31</td><td class="num pos-txt">+70.04% @ 15x / +117.23% @ 25x</td><td>2022 美日利差主升浪</td></tr>
+            <tr><td class="num">2</td><td><strong>EURUSD</strong></td><td class="num">1.1103 → 1.2377</td><td class="num pos-txt">+26.50%</td><td>欧强美弱多头趋势波段</td></tr>
+            <tr><td class="num">3</td><td><strong>AUDUSD</strong></td><td class="num">0.7914 → 0.7109</td><td class="num pos-txt">+23.84%</td><td>商品货币空头下行捕获</td></tr>
+            <tr><td class="num">4</td><td><strong>EURUSD</strong></td><td class="num">1.1720 → 1.0878</td><td class="num pos-txt">+19.82%</td><td>美联储紧缩周期欧元做空</td></tr>
+            <tr><td class="num">5</td><td><strong>USDJPY</strong></td><td class="num">106.13 → 113.63</td><td class="num pos-txt">+19.53%</td><td>美债收益率上行驱动多头</td></tr>
+            <tr><td class="num">6</td><td><strong>USDCAD</strong></td><td class="num">1.3494 → 1.4089</td><td class="num pos-txt">+8.63%</td><td>美加利差与美元走强波段</td></tr>
+            <tr><td class="num">7</td><td><strong>EURUSD</strong></td><td class="num">1.0834 → 1.0361</td><td class="num pos-txt">+8.28%</td><td>欧元二次探底空头延续</td></tr>
+            <tr><td class="num">8</td><td><strong>USDCAD</strong></td><td class="num">1.3767 → 1.4205</td><td class="num pos-txt">+13.37%</td><td>美元/加元突破顺势波段</td></tr>
+            <tr><td class="num">9</td><td><strong>USDJPY (2024-07)</strong></td><td class="num">161.45 → 149.98</td><td class="num warn">锁定 -7.58% · 接回 +5.72%</td><td>套息平仓前减仓至空仓风控，随后 142.41 → 151.63 接回</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+<nav class="pf-pager" aria-label="章节翻页"><a class="pf-pager-card prev" href="/zh/fx-quant-trading-details/system_structure/"><span class="pf-pager-kicker">← 返回第 1 章</span><span class="pf-pager-title">系统总览与四层契约</span></a><a class="pf-pager-card center" href="/zh/projects/fx-quant-trading/"><span class="pf-pager-kicker">项目概览</span><span class="pf-pager-title">返回外汇量化交易项目页</span></a><a class="pf-pager-card next" href="/zh/fx-quant-trading-details/data_and_factor_evolution/"><span class="pf-pager-kicker">下一章 (2/5) →</span><span class="pf-pager-title">数据对齐与 58 因子工程</span></a></nav>
+</div>
+
+<script>
+"use strict";
+/* ============ data ============ */
+const CATS = [
+  { id: "ads",  n: "ADS / ALFRED 宏观", c: "#21634B", cols: 4, grp: "viewA" },
+  { id: "rate", n: "五国利率 / 国债",   c: "#49667D", cols: 6, grp: "viewB" },
+  { id: "cpi",  n: "CPI / OECD 周期",  c: "#8A6A2E", cols: 3, grp: "viewC" },
+  { id: "fx",   n: "汇率 OHLCV",       c: "#3A755E", cols: 5, grp: "viewA" },
+  { id: "fut",  n: "期货量仓 / COT",    c: "#2F4A60", cols: 3, grp: "viewB" },
+  { id: "cmd",  n: "大宗商品",         c: "#526159", cols: 3, grp: "viewA" },
+  { id: "vol",  n: "VIX / 股指风险",   c: "#607B91", cols: 4, grp: "viewB" }
+];
+
+const FGROUPS = {
+  viewA: { n: "View A · 14 维 (fx_lstm_panel)",     c: "#21634B", nf: 14 },
+  viewB: { n: "View B · 32 维 (fx_factors_panel)",  c: "#2F4A60", nf: 32 },
+  viewC: { n: "View C · 12 维 (fx_relative_macro)", c: "#8A6A2E", nf: 12 }
+};
+
+const ROWS = 3, CELL = 33, SQ = 25, GX0 = 655 - (28 * CELL) / 2 + (CELL - SQ) / 2, GY0 = 46;
+const FY = 256, FCELL = 14, FSQ = 11;
+
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/* ============ svg build ============ */
+const svg = document.getElementById("map");
+let h = "";
+const add = s => (h += s);
+
+add(`<defs>
+  <linearGradient id="funnel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FAF9F5"/><stop offset=".55" stop-color="#F1F4F1"/><stop offset="1" stop-color="#DCE3DD"/>
+  </linearGradient>
+  <linearGradient id="trunk" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2F4A60"/><stop offset=".35" stop-color="#21634B"/><stop offset=".7" stop-color="#8A6A2E"/><stop offset="1" stop-color="#17251F"/>
+  </linearGradient>
+  <linearGradient id="gAlpha" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F4A60"/><stop offset="1" stop-color="#1E3342"/></linearGradient>
+  <linearGradient id="gVol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21634B"/><stop offset="1" stop-color="#174534"/></linearGradient>
+  <linearGradient id="gPos" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21634B"/><stop offset="1" stop-color="#17251F"/></linearGradient>
+  <linearGradient id="gGate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A6A2E"/><stop offset="1" stop-color="#634B1F"/></linearGradient>
+  <linearGradient id="gOut" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17251F"/><stop offset="1" stop-color="#25362E"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".98"/><stop offset="1" stop-color="#FAF9F5" stop-opacity=".98"/></linearGradient>
+  <filter id="sh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#17251F" flood-opacity=".07"/></filter>
+  <filter id="lift" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#17251F" flood-opacity=".13"/></filter>
+  <marker id="arT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#21634B"/></marker>
+  <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#526159"/></marker>
+</defs>`);
+
+/* funnel silhouette */
+add(`<path d="M140 24 H1145 V245 C1145 485, 835 610, 825 995 H485 C475 610, 140 485, 140 245 Z" fill="url(#funnel)" stroke="#C5D0C8" stroke-width="1.5"/>`);
+
+/* gutter labels */
+[
+  [88,  "LAYER 1",     "84",    "高频化与实证源"],
+  [205, "LAYER 2",     "17:00", "ET 统一对齐"],
+  [276, "LAYER 2 产出", "58",    "三视图特征目录"],
+  [416, "LAYER 3",     "2",     "Dual-Expert & GARCH"],
+  [608, "LAYER 4.1",   "定仓",  "多尺度因果策略"],
+  [760, "LAYER 4.2",   "风控",  "VaR 与尾部网关"],
+  [904, "LAYER 4.3",   "结算",  "净值 E_t (+667% | +1940%)"]
+].forEach(([y, l, n, t]) => {
+  add(`<text class="glay" x="18" y="${y - 29}">${l}</text><text class="gnum" x="16" y="${y}">${n}</text><text class="glab" x="18" y="${y + 17}">${t}</text>`);
+});
+
+/* ---- dataset squares ---- */
+const DS = []; let col = 0;
+CATS.forEach(cat => {
+  for (let c = 0; c < cat.cols; c++, col++) for (let r = 0; r < ROWS; r++) {
+    const x = GX0 + col * CELL, y = GY0 + r * CELL;
+    DS.push({ id: "d" + DS.length, cat: cat.id, grp: cat.grp, x, y, cx: x + SQ / 2, cy: y + SQ / 2, op: .68 + rnd() * .32 });
+  }
+  const x0 = GX0 + (col - cat.cols) * CELL, x1 = GX0 + col * CELL - (CELL - SQ);
+  add(`<text class="cap" x="${(x0 + x1) / 2}" y="${GY0 + ROWS * CELL + 11}" text-anchor="middle" data-cat="${cat.id}" style="${cat.id === "ads" ? "fill:#21634B;font-weight:700" : ""}">${cat.n}</text>`);
+});
+
+/* ---- unified feature panel squares (Three-View 58 causal factors) ---- */
+const FS = []; let fx = 655 - (58 * FCELL + 4 * FCELL) / 2;
+["viewA", "viewB", "viewC"].forEach(k => {
+  const g = FGROUPS[k], start = fx;
+  for (let i = 0; i < g.nf; i++, fx += FCELL) FS.push({ id: "f" + FS.length, grp: k, x: fx, y: FY, cx: fx + FSQ / 2, cy: FY + FSQ / 2 });
+  add(`<text class="cap b" x="${(start + fx - (FCELL - FSQ)) / 2}" y="${FY - 9}" text-anchor="middle" style="fill:${g.c}">${g.n}</text>`);
+  fx += 2 * FCELL;
+});
+
+/* ---- edges: datasets -> three-view feature catalog ---- */
+const EDGES = [];
+let eid = 0;
+const curve = (x1, y1, x2, y2) => { const m = (y1 + y2) / 2; return `M${x1} ${y1} C${x1} ${m}, ${x2} ${m}, ${x2} ${y2}`; };
+FS.forEach(f => {
+  const pool = DS.filter(d => d.grp === f.grp);
+  const picked = new Set();
+  while (picked.size < Math.min(2, pool.length)) picked.add(pool[Math.floor(rnd() * pool.length)]);
+  picked.forEach(d => {
+    const col = CATS.find(c => c.id === d.cat).c, id = "e" + eid++;
+    add(`<path class="e" id="${id}" d="${curve(d.cx, d.y + SQ, f.cx, f.y)}" stroke="${col}" stroke-width="1.1" stroke-opacity=".28"/>`);
+    EDGES.push([d.id, f.id, id]);
+  });
+});
+
+/* cleaning band */
+add(`<g class="n" data-id="clean" tabindex="0" role="button">
+  <path class="card" d="M190 172 H1115 L1065 222 H240 Z" fill="url(#band)" stroke="#C5D0C8" stroke-width="1.2" filter="url(#sh)"/>
+  <text x="655" y="193" text-anchor="middle" style="font-family:var(--cond);font-weight:700;font-size:15px;fill:var(--ink)">统一日频清洗与三视图特征目录 · 每日 17:00 ET 唯一锚点</text>
+  <text x="655" y="212" text-anchor="middle" style="font-size:11.8px;fill:var(--muted)">ADS / ALFRED 次日生效 · 14×4=56 序列 100% ADF p &lt; 0.05 · 0 非发布日宏观跳变 · 产出 58 维三视图</text>
+  <text x="1038" y="201" text-anchor="end" style="font-family:var(--mono);font-size:10.5px;fill:var(--forest)">详情 →</text>
+  <path class="ring" d="M190 172 H1115 L1065 222 H240 Z"/></g>`);
+
+/* squares on top */
+DS.forEach(d => { const c = CATS.find(x => x.id === d.cat); add(`<rect class="sq" data-id="${d.id}" data-go="data" x="${d.x}" y="${d.y}" width="${SQ}" height="${SQ}" rx="5" fill="${c.c}" fill-opacity="${d.op.toFixed(2)}"/>`); });
+FS.forEach(f => { const col = FGROUPS[f.grp].c; add(`<rect class="sq" data-id="${f.id}" data-go="factors" x="${f.x}" y="${f.y}" width="${FSQ}" height="${FSQ}" rx="4" fill="#fff" stroke="${col}" stroke-width="1.8"/><rect x="${f.x + 3}" y="${f.y + 3}" width="${FSQ - 6}" height="${FSQ - 6}" rx="1.5" fill="${col}" pointer-events="none" data-ref="${f.id}"/>`); });
+
+/* ---- edges: three-view catalog -> Contract A -> Layer 3.1 & 3.2 ---- */
+const L3Y = 356, L3H = 112;
+FS.forEach((f, i) => {
+  const ax = 260 + (i / (FS.length - 1)) * 360, id1 = "e" + eid++;
+  add(`<path class="e" id="${id1}" d="${curve(f.cx, f.y + FSQ, ax, L3Y)}" stroke="${FGROUPS[f.grp].c}" stroke-width="1.2" stroke-opacity=".30"/>`);
+  EDGES.push([f.id, "cA", id1], ["cA", "alpha", id1]);
+});
+[0, 1, 7, 13, 21, 35].forEach((idx, j) => {
+  const f = FS[idx], vx = 720 + j * 62, id2 = "e" + eid++;
+  add(`<path class="e" id="${id2}" d="${curve(f.cx, f.y + FSQ, vx, L3Y)}" stroke="#21634B" stroke-width="2.1" stroke-opacity=".42"/>`);
+  EDGES.push([f.id, "cA", id2], ["cA", "vol", id2]);
+});
+
+/* ---- Layer 3.1 & 3.2 -> Contract B ---- */
+const idA = "e" + eid++, idV = "e" + eid++;
+add(`<path class="e" id="${idA}" d="${curve(445, L3Y + L3H, 585, 512)}" stroke="#2F4A60" stroke-width="11" stroke-opacity=".6"/>`);
+add(`<path class="e" id="${idV}" d="${curve(865, L3Y + L3H, 725, 512)}" stroke="#21634B" stroke-width="11" stroke-opacity=".6"/>`);
+EDGES.push(["alpha", "cB", idA], ["vol", "cB", idV]);
+
+/* ---- trunk ---- */
+const seg = (a, b, y1, y2) => { const id = "e" + eid++; add(`<path class="e" id="${id}" d="M655 ${y1} V${y2}" stroke="url(#trunk)" stroke-width="14" stroke-linecap="butt"/>`); EDGES.push([a, b, id]); };
+add(`<g>`);
+seg("cB", "pos", 536, 562); seg("pos", "cC", 646, 668); seg("cC", "gate", 692, 714); seg("gate", "out", 798, 830);
+add(`</g>`);
+
+/* ---- bypass rail & feedback ---- */
+const railA = "M190 132 C154 156, 154 256, 154 416 V560 C154 720, 315 756, 423 756";
+const railB = "M154 620 C154 850, 335 900, 483 900";
+add(`<path class="e" id="rail1" d="${railA}" stroke="#526159" stroke-width="2.3" stroke-dasharray="6 5" marker-end="url(#arR)"/>`);
+add(`<path class="e" id="rail2" d="${railB}" stroke="#526159" stroke-width="2.3" stroke-dasharray="6 5" marker-end="url(#arR)"/>`);
+add(`<text class="cap" id="railtxt" transform="translate(169 515) rotate(-90)" text-anchor="middle">旁路：次日 spot_ret · carry_short_diff · 1bp 换手成本 → 网关与结算</text>`);
+DS.filter(d => d.cat === "fx" || d.cat === "rate").forEach(d => EDGES.push([d.id, "rail", "rail1"]));
+EDGES.push(["rail", "gate", "rail1"], ["rail", "out", "rail2"], ["rail", "out", "railtxt"]);
+add(`<path class="e" id="fb" d="M827 900 C985 900, 985 604, 917 604" stroke="#21634B" stroke-width="2.3" stroke-dasharray="6 5" marker-end="url(#arT)"/>`);
+add(`<text class="cap" id="fbtxt" x="945" y="756" style="fill:#21634B;font-weight:600">E_t 回写</text><text class="cap" x="945" y="772" style="fill:#21634B">复利结算</text>`);
+EDGES.push(["out", "pos", "fb"]);
+
+/* ---- cards ---- */
+const card = (id, x, y, w, ht, fill, inner) => add(`<g class="n" data-id="${id}" tabindex="0" role="button">
+  <rect class="card" x="${x}" y="${y}" width="${w}" height="${ht}" rx="12" fill="${fill}" filter="url(#sh)"/>
+  ${inner}<rect class="ring" x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${ht + 8}" rx="15"/></g>`);
+const chips = (list, x, y, gap = 6, ch = 22) => {
+  let s = "", cx = x;
+  list.forEach(t => { const w = t.length * 11.4 + 14; s += `<g class="chip"><rect x="${cx}" y="${y}" width="${w}" height="${ch}" rx="11"/><text x="${cx + w / 2}" y="${y + 15}" text-anchor="middle">${t}</text></g>`; cx += w + gap; });
+  return { s, w: cx - x - gap };
+};
+const bar = (id, x0, x1, y, label, fields) => add(`<g class="n bar" data-id="${id}" tabindex="0" role="button">
+  <rect class="bb card" x="${x0}" y="${y}" width="${x1 - x0}" height="24" rx="12"/>
+  <rect class="bt" x="${x0}" y="${y}" width="64" height="24" rx="12"/><rect class="bt" x="${x0 + 50}" y="${y}" width="14" height="24"/>
+  <text class="bl" x="${x0 + 32}" y="${y + 16.5}" text-anchor="middle">${label}</text>
+  <text class="bf" x="${(x0 + 64 + x1) / 2}" y="${y + 16}" text-anchor="middle">${fields}</text>
+  <rect class="ring" x="${x0 - 3}" y="${y - 3}" width="${x1 - x0 + 6}" height="30" rx="15"/></g>`);
+
+bar("cA", 250, 1060, 302, "接口 A", "as_of_date · pair · View A (14) · View B (32) · View C (12) · y_fwd_h (Purge ≥ h)");
+
+card("alpha", 240, L3Y, 410, L3H, "url(#gAlpha)", `
+  <text class="tagt" x="258" y="${L3Y + 22}">LAYER 3.1 · DUAL-EXPERT ALPHA &amp; AKF</text>
+  <text class="cue" x="634" y="${L3Y + 22}" text-anchor="end">详情 →</text>
+  <text class="ct" x="258" y="${L3Y + 45}">Dual-Expert 50/50 + AKF</text>
+  <text class="cs" x="258" y="${L3Y + 65}">50/50 多尺度融合 · 自适应卡尔曼滤波 (AKF)</text>
+  ${chips(["7-H Seq2Seq", "AKF 降噪", "44 折 OOS"], 258, L3Y + 78).s}`);
+
+card("vol", 670, L3Y, 400, L3H, "url(#gVol)", `
+  <text class="tagt" x="688" y="${L3Y + 22}">LAYER 3.2 · VOLATILITY ENGINE</text>
+  <text class="cue" x="1054" y="${L3Y + 22}" text-anchor="end">详情 →</text>
+  <text class="ct" x="688" y="${L3Y + 45}">USD GARCH(1,1)-t 波动率引擎</text>
+  <text class="cs" x="688" y="${L3Y + 65}">44 折滚动因果 MLE · 99% Student-t VaR 估计</text>
+  ${chips(["USD GARCH(1,1)-t", "99% VaR", "44 折 OOS"], 688, L3Y + 78).s}`);
+
+bar("cB", 330, 980, 512, "接口 B", "akf_predictions (mu/sigma/z) · sigma_1d_garch_t · var99 · ads_regime");
+
+card("pos", 395, 562, 520, 84, "url(#gPos)", `
+  <text class="tagt" x="413" y="583">LAYER 4.1 · TRADING STRATEGY (system/strategy.py)</text>
+  <text class="cue" x="899" y="583" text-anchor="end">详情 →</text>
+  <text class="ct" x="413" y="604">多尺度因果信号定仓 · 零新增 ML 拟合</text>
+  ${chips(["多尺度融合", "SNR 定仓", "Carry 息差", "显式 0x"], 413, 614).s}`);
+
+bar("cC", 385, 925, 668, "接口 C", "pos_prop = L_max · pos_1x · gross_1x ∈ [0, 1.80]");
+
+card("gate", 425, 714, 460, 84, "url(#gGate)", `
+  <text class="tagt" x="443" y="734">LAYER 4.2 · SAFETY GATEWAY (gateway/risk_gateway.py)</text>
+  <text class="cue" x="869" y="734" text-anchor="end">详情 →</text>
+  <text class="ct" x="443" y="755">安全网关 · 组合 VaR 与尾部风控</text>
+  ${chips(["Signed VaR", "60d DD", "ADS 压力", "快刹慢放"], 443, 766).s}`);
+
+/* output (final product) */
+const OX = 485, OY = 830, OW = 340, OH = 142;
+const rows = [["USD/JPY", .55], ["USD/CAD", -.3], ["AUD/USD", .2], ["EUR/USD", 0]];
+let rowsSvg = "";
+rows.forEach(([p, v], i) => {
+  const y = OY + 50 + i * 17, mid = OX + 175;
+  rowsSvg += `<text class="cm" x="${OX + 18}" y="${y + 9}" style="font-size:11.5px">${p}</text>
+    <line x1="${mid}" x2="${mid}" y1="${y}" y2="${y + 12}" stroke="rgba(255,255,255,.35)"/>
+    ${v ? `<rect x="${v > 0 ? mid : mid + v * 110}" y="${y + 1}" width="${Math.abs(v) * 110}" height="10" rx="3" fill="${v > 0 ? "#4D9078" : "#C5A059"}"/>` : `<text x="${mid + 8}" y="${y + 9}" style="font-size:10.5px;fill:rgba(255,255,255,.6)">0x 空仓</text>`}`;
+});
+let eq = "M" + (OX + 18) + " " + (OY + 128);
+for (let i = 1; i <= 26; i++) eq += " L" + (OX + 18 + i * 11.4).toFixed(1) + " " + (OY + 128 - i * .55 - Math.sin(i * 1.3) * 3).toFixed(1);
+card("out", OX, OY, OW, OH, "url(#gOut)", `
+  <text class="tagt" x="${OX + 18}" y="${OY + 21}">LAYER 4.3 · 成本与净值结算 (settle_portfolio_pnl)</text>
+  <text class="ct" x="${OX + 18}" y="${OY + 41}">执行头寸 pos_approved = G_t · pos_prop</text>
+  ${rowsSvg}
+  <text x="${OX + OW - 16}" y="${OY + 21}" text-anchor="end" style="font-size:10.5px;fill:rgba(255,255,255,.65)">OOS · 详情 →</text>
+  <path d="${eq}" fill="none" stroke="#C5D0C8" stroke-width="1.8"/>
+  <text x="${OX + OW - 16}" y="${OY + 130}" text-anchor="end" style="font-size:10.8px;fill:rgba(255,255,255,.78)">净值 E_t (+667% | +1940%)</text>`);
+
+svg.innerHTML = h;
+
+/* legend */
+document.getElementById("legend").innerHTML =
+  CATS.map(c => `<span><i style="background:${c.c}"></i>${c.n}</span>`).join("") +
+  `<span style="margin-left:8px;color:#21634B;font-weight:700">· 全链路实证 (2016–2026)：58 维三视图 + Dual-Expert 50/50 + AKF + USD GARCH(1,1)-t + 安全网关</span>`;
+
+/* ============ lineage highlight ============ */
+const up = {}, down = {};
+EDGES.forEach(([a, b]) => { (down[a] = down[a] || []).push(b); (up[b] = up[b] || []).push(a); });
+const walk = (start, g) => { const seen = new Set([start]), st = [start]; while (st.length) { const n = st.pop(); (g[n] || []).forEach(m => { if (!seen.has(m)) { seen.add(m); st.push(m); } }); } return seen; };
+function highlight(id) {
+  if (!id) { svg.classList.remove("hl"); svg.querySelectorAll(".dim").forEach(e => e.classList.remove("dim")); return; }
+  if (id === "data") {
+    svg.classList.add("hl");
+    const dSet = new Set(DS.map(d => d.id));
+    svg.querySelectorAll("[data-id]").forEach(e => e.classList.toggle("dim", !dSet.has(e.dataset.id)));
+    svg.querySelectorAll("[data-ref]").forEach(e => e.classList.add("dim"));
+    svg.querySelectorAll(".e, #railtxt, #fbtxt").forEach(e => e.classList.add("dim"));
+    return;
+  }
+  if (id === "clean") {
+    svg.classList.add("hl");
+    const fSet = new Set(["clean", ...FS.map(f => f.id)]);
+    svg.querySelectorAll("[data-id]").forEach(e => e.classList.toggle("dim", !fSet.has(e.dataset.id)));
+    svg.querySelectorAll("[data-ref]").forEach(e => e.classList.toggle("dim", !fSet.has(e.dataset.ref)));
+    svg.querySelectorAll(".e, #railtxt, #fbtxt").forEach(e => e.classList.add("dim"));
+    return;
+  }
+  const set = new Set([...walk(id, up), ...walk(id, down)]);
+  svg.classList.add("hl");
+  svg.querySelectorAll("[data-id]").forEach(e => e.classList.toggle("dim", !set.has(e.dataset.id)));
+  svg.querySelectorAll("[data-ref]").forEach(e => e.classList.toggle("dim", !set.has(e.dataset.ref)));
+  const lit = new Set(EDGES.filter(([a, b]) => set.has(a) && set.has(b)).map(e => e[2]));
+  svg.querySelectorAll(".e, #railtxt, #fbtxt").forEach(e => e.classList.toggle("dim", !lit.has(e.id)));
+}
+
+/* ============ drawer content (source: system_structure.html) ============ */
+const tbl = r => `<table class="f"><tr><th>字段</th><th>类型</th><th>说明</th></tr>${r.map(x => `<tr><td><code>${x[0]}</code></td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}</table>`;
+const INFO = {
+  overview: { k: "架构总览", c: "#17251F", t: "现代四层架构（全链路实证定型版）", e: "4-Layer ADS-Powered Joint Pipeline",
+    one: "以费城联储 ADS 实时景气、ALFRED/OECD 五国相对周期与日频债市代理为底座，经 17:00 ET 三视图特征目录（58 个因果因子）驱动 Dual-Expert 50/50 + AKF（自适应卡尔曼滤波）与 USD GARCH(1,1)-t 波动率引擎，最终由 Layer 4 策略与安全网关输出每日执行头寸。",
+    ul: [
+      "<b>Layer 3.1 Dual-Expert 50/50 + AKF</b>：7-Horizon 多尺度双专家 50/50 融合 + 自适应卡尔曼滤波 (AKF) 降噪，44 折样本外滚动因果输出。",
+      "<b>Layer 3.2 USD GARCH(1,1)-t</b>：44 折因果 MLE 拟合条件波动率与 Student-t 99% 参数 VaR，统一服务组合风控。",
+      "<b>Layer 4 实证（2016-01-04 至 2026-11-13，11 年 10 年正收益）</b>：1x +14.88%（SR 0.946，MDD -1.99%）；均衡档 (15x @ 8%) +667.23%（<code>$76,722.81</code>，CAGR 19.90%，SR 0.964，MDD -28.57%）；进取档 (25x @ 10%) +1939.86%（<code>$203,985.62</code>，CAGR 30.81%，SR 0.976，MDD -40.48%）。"
+    ] },
+  data: { k: "Layer 1 · 高频化多源数据", c: "#21634B", t: "ADS / ALFRED 实时宏观 + 日频市场数据源", e: "dataset/raw/ · Plan B",
+    one: "以费城联储 ADS Real-Time Vintages 与 ALFRED/OECD/Eurostat 五国相对周期为核心，搭配五国 2Y/10Y 国债收益率、17:00 ET 外汇 OHLCV/点差、CME 期货量仓、大宗商品与 VIX/股指。",
+    io: [
+      ["美国实时宏观", "Philadelphia Fed ADS Real-Time Vintages（次日 17:00 ET 生效）+ ALFRED UNRATE / INDPRO / GDPC1"],
+      ["五国实体与债市", "OECD SDMX (CLI/BCI/CCI, GDP/IP) + Eurostat EA 失业率 + 五国日频 2Y/10Y 国债与政策利率"],
+      ["量价与跨资产", "4 货币对 17:00 ET OHLCV + Bid/Ask 点差、CME 期货 Volume/OI、WTI、黄金、VIX、S&P 500、CFTC COT"],
+      ["慢变估值锚", "五国滞后 CPI（构造 ppp_dev_z_3y、cpi_yoy_diff 与 real_rate_diff）"]
+    ],
+    ul: ["ADS 严格满足 ads_obs_date ≤ ads_vintage_date < as_of_date；悬停方块可追踪三视图流向。"] },
+  clean: { k: "Layer 2 · 统一日频清洗", c: "#17251F", t: "17:00 ET 唯一锚点与因果对齐", e: "data_cleaning/ → dataset/cleaned/",
+    one: "以每日 17:00 America/New_York 为唯一截面锚点，严格执行 ADS/ALFRED 次日生效与 OECD/Eurostat 滞后发布对齐（release_date < as_of_date），产出零泄漏三视图特征目录与标签 Y。",
+    fx: "Y = y<sub>i,t→t+h</sub> = ln( P<sub>i,t+h</sub> / P<sub>i,t</sub> )",
+    ul: [
+      "View A 全部 14 × 4 = 56 条序列 100% 通过 ADF 检验（p < 0.05）。",
+      "View C 相对宏观面板实现 0 非发布日跳变；StandardScaler 仅在训练集窗口内拟合。"
+    ] },
+  factors: { k: "Layer 2 产出", c: "#21634B", t: "三视图因果特征目录（共 58 维）", e: "View A (14) + View B (32) + View C (12) · tools/dataset.py",
+    one: "由零 PyTorch 依赖的 fx_models/alpha/tools/dataset.py 统一按 (as_of_date, pair) 拼接三视图并生成前向收益与滚动折（44 折 2016Q1–2026Q4）。",
+    io: [
+      ["View A (14 维)", "fx_lstm_panel.parquet：X_macro_seq (6) + X_mkt_seq (8)；Stages 2–4 精选 FAST_SEQ_FEATURES (10 维)"],
+      ["View B (32 维)", "fx_factors_panel.parquet：8 X_macro + 24 X_tech 池；Stage 4 精选 SLOW_FEATURES_V2 (12 维)"],
+      ["View C (12 维)", "fx_relative_macro.parquet：未标准化双边 Base−Quote 五国周期利差；Stage 4 消费 MACRO_CORE (6 维)"]
+    ],
+    ul: ["共享加载器 <code>fx_models/alpha/tools/dataset.py</code> 零 torch 依赖，同时服务 Stage 1–6 与 Ridge 对照。"] },
+  cA: { k: "接口契约 A", c: "#17251F", t: "Layer 2 → Layer 3", e: "三视图因果特征目录 + 滚动折划分",
+    tb: [
+      ["as_of_date", "Timestamp", "17:00 America/New_York 唯一决策锚点"],
+      ["pair", "String", "AUDUSD / EURUSD / USDCAD / USDJPY"],
+      ["View A (14 维)", "Float[14]", "fx_lstm_panel.parquet（56/56 ADF p < 0.05；FAST_SEQ 10 维）"],
+      ["View B (32 维)", "Float[32]", "fx_factors_panel.parquet（SLOW_FEATURES_V2 12 维）"],
+      ["View C (12 维)", "Float[12]", "fx_relative_macro.parquet（MACRO_CORE 6 维，0 非发布日跳变）"],
+      ["y_fwd_h", "Float", "前向 h 日对数收益或 (N, H) 多尺度目标（Purge ≥ h 天）"]
+    ],
+    ul: ["安检门槛：0 未来泄漏、train-fold-only StandardScaler、44 折滚动窗口隔离。"] },
+  alpha: { k: "Layer 3.1 · Alpha & AKF Engine", c: "#2F4A60", t: "Dual-Expert 50/50 + 自适应卡尔曼滤波 (AKF)", e: "fx_models/alpha/tools/ + step1..step5",
+    one: "模块化零 torch 的 tools/（dataset.py, metrics.py, kalman.py, backtest.py, garch.py, experiments.py, plots.py）支撑多尺度双专家 50/50 融合与自适应卡尔曼滤波 (AKF)，在严格因果下提取高信噪比方向信号并大幅降低换手。",
+    fx: "Dual-Expert 50/50 多尺度预测 + AKF 后验状态 (mu / sigma / z)<br>44 折样本外滚动因果输出 (2016Q1–2026Q4)",
+    ul: [
+      "多尺度 7 期限 (1, 3, 5, 10, 20, 40, 60) 双专家 50/50 融合，兼顾短周期动量与中长周期宏观结构。",
+      "自适应卡尔曼滤波 (AKF) 对多尺度预测进行因果去噪与 SNR 动态定仓，过滤高频噪音并压缩无效调仓。"
+    ] },
+  vol: { k: "Layer 3.2 · Volatility Engine", c: "#21634B", t: "USD GARCH(1,1)-t 波动率引擎", e: "fx_models/alpha/tools/garch.py",
+    one: "以 fx_models/alpha/tools/garch.py（零 torch 依赖）完成 44 折滚动因果 MLE，估计各货币对与美元基准的 Student-t 条件波动率及 99% 1 日参数 VaR。",
+    fx: "σ̂²<sub>t</sub> = ω + α·ε²<sub>t−1</sub> + β·σ̂²<sub>t−1</sub> &nbsp; (Student-t 残差分布)",
+    ul: [
+      "严格在各滚动训练折内因果拟合 <code>USD GARCH(1,1)-t</code>，零未来信息泄漏。",
+      "输出每日 <code>sigma_1d_garch_t</code>、<code>var99_1d_garch_t</code> 与 <code>ads_regime</code>，直接供下游策略与安全网关消费。"
+    ] },
+  cB: { k: "接口契约 B", c: "#17251F", t: "Layer 3 → Layer 4", e: "Dual-Expert 50/50 + AKF 与 USD GARCH(1,1)-t 标准样本外输出",
+    tb: [
+      ["as_of_date / pair / fold", "Meta", "17:00 ET 决策锚点、4 货币对与 44 折标识 (2016Q1–2026Q4)"],
+      ["akf_predictions", "Parquet", "7 期限 (1,3,5,10,20,40,60) Dual-Expert 50/50 + AKF 后验均值/方差/z 值"],
+      ["sigma_1d_garch_t", "Float", "USD GARCH(1,1)-t 1 日条件波动率"],
+      ["var99_1d_garch_t", "Float", "Student-t 99% 1 日参数 VaR"],
+      ["ads_regime", "String", "因果 ADS 宏观状态（expansion / slowdown / stress）"]
+    ],
+    ul: ["分界线：全部机器学习与 MLE 拟合到此为止，Layer 4 零新增 ML/MLE 拟合。"] },
+  pos: { k: "Layer 4.1 · Trading Strategy", c: "#21634B", t: "多尺度因果信号定仓（零新增 ML）", e: "system/strategy.py · StrategyConfig",
+    one: "将 Dual-Expert 50/50 + AKF 多尺度输出按短/中/长周期因果合成，结合波动率自适应定仓、隔夜息差与显式 0x 空仓过滤，输出单货币对 [-0.45, +0.45] 仓位（总 1x 敞口 [0.0, 1.80]）。",
+    fx: "pos_prop = L<sub>max</sub> · pos_1x &nbsp;|&nbsp; gross_1x ∈ [0.0, 1.80]",
+    io: [
+      ["多尺度顺势", "短/中/长周期信号一致时顺势加仓，过滤孤立高频噪波"],
+      ["背离减仓", "多尺度 z 值出现跨周期背离时因果削仓或反手切换"],
+      ["Carry 息差", "正隔夜息差提供核心底仓支撑（carry_short_diff 顺息方向）"],
+      ["显式 0x 空仓", "死区归零 (<1e-4) 无条件平仓，active_exposure 53.96%，年均 1x 换手 3.69"]
+    ] },
+  cC: { k: "接口契约 C", c: "#17251F", t: "Layer 4.1 Strategy → Layer 4.2 Gateway", e: "提案仓位载荷",
+    tb: [
+      ["as_of_date / pair", "Meta", "17:00 ET 决策锚点与货币对"],
+      ["pos_1x", "Float", "单货币对 1x 仓位，严格截断于 [-0.45, +0.45]"],
+      ["pos_prop", "Float", "名义提案杠杆 L_max · pos_1x（15x 均衡 / 25x 进取）"],
+      ["gross_1x", "Float", "组合总 1x 敞口，∈ [0.0, 1.80]"]
+    ] },
+  gate: { k: "Layer 4.2 · Safety Gateway", c: "#8A6A2E", t: "独立下游安全网关 · 组合 VaR 与 60d 回撤限速", e: "gateway/risk_gateway.py · GatewayConfig",
+    one: "独立于策略上游的对称非定向风控网关：基于 compute_usd_portfolio_var（60d EWMA 相关矩阵 + net_usd_exposure）施加单一对称 99% VaR 上限与滞后 ADS stress 0.50x 封顶，并串联事后 60d 净值回撤限速器，输出 pos_approved = G_t · pos_prop (G_t ∈ [0, 1])。",
+    fx: "Fast-Brake / Smooth-Release: G<sub>t</sub> = min(g<sub>raw,t</sub>, G<sub>t−1</sub> + 0.33·(g<sub>raw,t</sub> − G<sub>t−1</sub>))",
+    ul: [
+      "事前对称 99% USD 组合 VaR 上限（8% 均衡 / 10% 进取）+ 滞后 ADS stress 0.50x 封顶。",
+      "事后 60d 净值回撤限速（dd_soft=2.0·D_max → dd_hard=4.0·D_max 线性压降至 0.35），防范低波阴跌。"
+    ] },
+  out: { k: "Layer 4.3 · 成本与净值结算", c: "#17251F", t: "每日执行头寸与复利净值 E_t", e: "system/strategy.py → settle_portfolio_pnl · step7_trading_strategy.ipynb",
+    one: "以 <code>$10,000</code> 初始本金按真实每日复利结算：spot_ret + carry_short_diff − 0.30% p.a. 融资成本 − 1.0 bp 单边换手成本（2016-01-04 至 2026-11-13 全样本外实证，11 年 10 年正收益）。",
+    fx: "1x 基准: +14.88% · SR 0.946 · MDD -1.99%<br>15x @ 8% 均衡档: +667.23% (<code>$76,722.81</code>) · CAGR 19.90% · SR 0.964 · MDD -28.57%<br>25x @ 10% 进取档: +1939.86% (<code>$203,985.62</code>) · CAGR 30.81% · SR 0.976 · MDD -40.48%",
+    ul: [
+      "总调仓 1,057 次（年均 94.2 次）、活跃调仓日 880 天（31.1%）、完整方向性波段 130 次（胜率 56.9%，均持 47.3 天）。",
+      "详见 Page 2「交易结果、调仓统计与关键点位」及 <code>trading_strategy_and_gateway.html</code>。"
+    ] },
+  rail: { k: "旁路数据流", c: "#526159", t: "原始行情与成本旁路", e: "Raw Data Bypass",
+    one: "部分原始市场与利率数据不经 Alpha 模型，直接进入 Layer 4 执行安全网关检验与逐日净值结算。",
+    io: [["→ 4.2", "次日 spot_ret 冲击：用于 60d 滚动相关性 R_t、事后 60d 净值回撤计算及 z_garch_t 15d 一致性衰减 κ"], ["→ 4.3", "carry_short_diff、0.30% p.a. 融资与 1.0 bp 单边换手成本：逐日结算 E_t"]] }
+};
+const TOUR = ["overview", "data", "clean", "factors", "cA", "alpha", "vol", "cB", "pos", "cC", "gate", "out", "rail"];
+const HL = { data: "data", factors: "clean", overview: null, rail: "rail" };
+let cur = 0;
+const drawer = document.getElementById("drawer");
+
+function show(key, hlId) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  let s = `<div class="kick"><i style="background:${d.c}"></i>${d.k}</div><h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.io) s += `<h3>内容</h3><div class="io">${d.io.map(r => `<b>${r[0]}</b><div>${r[1]}</div>`).join("")}</div>`;
+  if (d.tb) s += `<h3>字段格式</h3>${tbl(d.tb)}`;
+  if (d.ul) s += `<h3>要点</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← 上一步</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">下一步 →</button></div>`;
+  drawer.innerHTML = s;
+  drawer.classList.add("open");
+  drawer.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const el = svg.querySelector(`.n[data-id="${key}"]`); if (el) el.classList.add("sel");
+  pinned = hlId !== undefined ? hlId : (key in HL ? HL[key] : key);
+  highlight(pinned);
+}
+function close() { show("overview"); }
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+let pinned = null;
+
+svg.addEventListener("mouseover", e => { const t = e.target.closest("[data-id]"); if (t) highlight(t.dataset.id); else if (e.target.closest("#rail1,#rail2,#railtxt")) highlight("rail"); });
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("mouseout", e => { if (!e.relatedTarget || !svg.contains(e.relatedTarget) || !e.relatedTarget.closest("[data-id]")) highlight(pinned); });
+svg.addEventListener("click", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) { const go2 = t.dataset.go; show(go2 || t.dataset.id, go2 ? t.dataset.id : undefined); }
+  else if (e.target.closest("#rail1,#rail2,#railtxt")) show("rail");
+  else close();
+});
+document.getElementById("resetMapBtn").addEventListener("click", close);
+svg.addEventListener("keydown", e => { const t = e.target.closest("[data-id]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(t.dataset.id); } });
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("p-funnel").classList.contains("active")) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "Escape") close();
+});
+document.getElementById("fitBtn").onclick = () => { document.body.classList.toggle("fit"); document.getElementById("fitBtn").textContent = document.body.classList.contains("fit") ? "原始尺寸" : "一屏显示"; };
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      const on = b === btn;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === target));
+    if (target !== "p-funnel") close();
+  });
+});
+
+window.addEventListener("DOMContentLoaded", () => { show("overview"); });
+</script>
+</body>
+</html>

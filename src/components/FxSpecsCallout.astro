@@ -1,0 +1,75 @@
+---
+import type { Locale } from '../lib/i18n';
+import { localePath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const zh = locale === 'zh';
+
+const chapters = [
+  {
+    num: '01',
+    slug: 'system_structure',
+    label: zh ? '章节 1：系统架构总览' : 'Chapter 1: System Overview',
+    desc: zh
+      ? '从数据清洗、深度学习预测、波动率建模到仓位控制与结算的完整流程。'
+      : 'End-to-end flow from data cleaning and forecasting to volatility modeling, sizing, and settlement.',
+  },
+  {
+    num: '02',
+    slug: 'data_and_factor_evolution',
+    label: zh ? '章节 2：数据清洗与 58 个因子' : 'Chapter 2: Data Cleaning & 58 Factors',
+    desc: zh
+      ? '纽约 17:00 统一结算、美元计价转换，以及价格、利差与跨国商业周期因子的构建。'
+      : '5:00 PM NY settlement cutoff, USD denomination, and market, carry, and macro-cycle factor construction.',
+  },
+  {
+    num: '03',
+    slug: 'alpha_model_evolution',
+    label: zh ? '章节 3：深度学习预测模型演进' : 'Chapter 3: Deep Learning Model Progression',
+    desc: zh
+      ? '从纯 LSTM 回归、双分支 Softmax 到 44-fold 双专家 LSTM Seq2Seq 的四轮迭代。'
+      : 'Four iterations from pure LSTM regression and two-branch Softmax to 44-fold dual-expert LSTM Seq2Seq.',
+  },
+  {
+    num: '04',
+    slug: 'state_and_risk_evolution',
+    label: zh ? '章节 4：Adaptive Kalman 与 Student-t GARCH' : 'Chapter 4: Adaptive Kalman & Student-t GARCH',
+    desc: zh
+      ? '预测信号自适应滤波去噪，以及五类 GARCH 模型在美元波动率与尾部风险上的对比。'
+      : 'Forecast signal denoising and walk-forward comparison of five GARCH volatility specifications.',
+  },
+  {
+    num: '05',
+    slug: 'trading_strategy_and_gateway',
+    label: zh ? '章节 5：仓位计算、Safety Gateway 与消融实验' : 'Chapter 5: Sizing, Safety Gateway & Ablations',
+    desc: zh
+      ? '波动率平价定仓、日风险与 60 日回撤限流，以及多策略消融与防数据泄漏验证。'
+      : 'Volatility-parity sizing, daily risk and 60-day drawdown throttling, and strategy ablation results.',
+  },
+];
+---
+
+<aside class="fx-specs-callout" aria-labelledby="fx-specs-title">
+  <div class="fx-specs-head">
+    <h2 id="fx-specs-title">{zh ? '详细文档' : 'Detailed Documentation'}</h2>
+    <a class="button small fx-specs-cta" href={localePath(locale, '/fx-quant-trading-details/system_structure/')}>
+      {zh ? 'More details' : 'More details'}<span aria-hidden="true"> →</span>
+    </a>
+  </div>
+
+  <ol class="fx-specs-list" role="list">
+    {chapters.map((ch) => (
+      <li class="fx-specs-list-item">
+        <a class="fx-specs-row" href={localePath(locale, `/fx-quant-trading-details/${ch.slug}/`)}>
+          <span class="fx-specs-row-label">{ch.label}</span>
+          <span class="fx-specs-row-desc">{ch.desc}</span>
+          <span class="fx-specs-row-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</aside>

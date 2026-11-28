@@ -12,8 +12,10 @@ interface Props {
   locale: Locale;
   /** The figure right under the page header: loaded eagerly, shown a little wider. */
   lead?: boolean;
+  /** Omit figcaption when the lead visual is self-explanatory. */
+  hideCaption?: boolean;
 }
-const { figure, locale, lead = false } = Astro.props;
+const { figure, locale, lead = false, hideCaption = false } = Astro.props;
 const label = figure.kind === 'diagram' || figure.kind === 'image' ? figure.label : undefined;
 const loading = lead ? 'eager' : 'lazy';
 const leadClass = lead ? ' figure-lead' : '';
@@ -47,11 +49,11 @@ const leadClass = lead ? ' figure-lead' : '';
         figure.raster && <Image src={figure.raster} alt={figure.alt[locale]} widths={[800, 1400]} sizes="(max-width: 60rem) 100vw, 46rem" format="webp" loading={loading} decoding="async" />
       )}
     </div>
-    <figcaption>
-      {label && <span class={`asset-label label-${label}`} title={t(locale, `labels.${label}`)}>{label}</span>}
-      {figure.caption[locale]}
-      {figure.svg && <a class="full-size" href={figure.svg.url}>{t(locale, 'figure.full_size')}</a>}
-      {figure.raster && <a class="full-size" href={figure.raster.src}>{t(locale, 'figure.full_size')}</a>}
-    </figcaption>
+    {!hideCaption && (
+      <figcaption>
+        {label && <span class={`asset-label label-${label}`} title={t(locale, `labels.${label}`)}>{label}</span>}
+        {figure.caption[locale]}
+      </figcaption>
+    )}
   </figure>
 )}

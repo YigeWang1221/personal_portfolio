@@ -14,7 +14,7 @@ const stages = [
     num: zh ? '阶段 1' : 'Stage 1',
     title: zh ? '纯 LSTM 回归' : 'Pure LSTM',
     chips: zh ? ['3 层 · hid=48', 'Huber 回归'] : ['3L · hid=48', 'Huber Reg'],
-    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    cue: zh ? '查看具体实现 →' : 'View implementation →',
     specTitle: 'PureLstmModel',
     specTag: zh ? '点回归基线' : 'Point Regression Baseline',
     diagramTitle: zh ? 'Stage 1 PureLstmModel 网络与张量维度图' : 'Stage 1 PureLstmModel layer and tensor dimensions',
@@ -53,7 +53,7 @@ const stages = [
     num: zh ? '阶段 2' : 'Stage 2',
     title: zh ? '双分支 Softmax' : 'Two-Branch Softmax',
     chips: zh ? ['快 LSTM + 慢线性', '三分类 CE'] : ['Fast LSTM + Slow Linear', '3-Class CE'],
-    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    cue: zh ? '查看具体实现 →' : 'View implementation →',
     specTitle: 'TwoBranchLstm',
     specTag: zh ? '快慢时间尺度解耦' : 'Timescale-Separated Classifier',
     diagramTitle: zh ? 'Stage 2 TwoBranchLstm 双分支融合结构图' : 'Stage 2 TwoBranchLstm parallel branch architecture',
@@ -90,12 +90,12 @@ const stages = [
   {
     id: 's3',
     num: zh ? '阶段 3' : 'Stage 3',
-    title: zh ? '44 折滚动前瞻' : '44-Fold Walk-Forward',
+    title: zh ? '44-Fold Walk-Forward' : '44-Fold Walk-Forward',
     chips: zh ? ['t+5 · 5 日隔离', '验证集分位 τ'] : ['t+5 · 5d Purge', 'Val Quantile τ'],
-    cue: zh ? '查看层结构 →' : 'Inspect structure →',
-    specTitle: zh ? '44 折滚动前瞻协议' : '44-Fold Walk-Forward',
+    cue: zh ? '查看具体实现 →' : 'View implementation →',
+    specTitle: zh ? '44-Fold Walk-Forward 验证' : '44-Fold Walk-Forward',
     specTag: zh ? '无泄漏因果评估框架' : 'Purged Causal Validation Harness',
-    diagramTitle: zh ? 'Stage 3 44 折滚动前瞻与双侧 5 日隔离带示意图' : 'Stage 3 44-fold purged walk-forward timeline and evaluation flow',
+    diagramTitle: zh ? 'Stage 3 44-Fold Walk-Forward 与双侧 5 日隔离带示意图' : 'Stage 3 44-fold purged walk-forward timeline and evaluation flow',
     diagramCaption: zh
       ? '每一折在验证集两侧均保留 5 日隔离带以消除 t+5 标签重叠，并在验证集上校准平盘阈值 τ_0.5。'
       : 'Each fold brackets 12-month validation with 5-day purge gaps matching the t+5 horizon, calibrating τ_0.5 prior to OOS test.',
@@ -109,7 +109,7 @@ const stages = [
       {
         label: zh ? '网络结构与参数' : 'Architecture & Params',
         value: zh
-          ? '扩展训练窗 (2009–) → 5 日隔离带 → 12 个月验证集（校准 τ_0.5）→ 5 日隔离带 → 44 折季度样本外测试。'
+          ? '扩展训练窗 (2009–) → 5 日隔离带 → 12 个月验证集（校准 τ_0.5）→ 5 日隔离带 → 44-fold 季度样本外测试。'
           : 'Expanding Train (2009–) → 5d Purge Gap → 12m Val (Calibrate τ_0.5) → 5d Purge Gap → Quarterly OOS Test (44 folds).',
       },
       {
@@ -121,7 +121,7 @@ const stages = [
       {
         label: zh ? '演进脉络 (From → To)' : 'Transition (From → To)',
         value: zh
-          ? '阶段 2 → 阶段 4：在 44 折样本外测试中 t+5 去均值 IC 仅为 +0.0004（11 年中 7 年为负），表明 5 日噪声掩盖了慢速宏观漂移，由此转向多期限联合预测。'
+          ? '阶段 2 → 阶段 4：在 44-fold 样本外测试中 t+5 去均值 IC 仅为 +0.0004（11 年中 7 年为负），表明 5 日噪声掩盖了慢速宏观漂移，由此转向多期限联合预测。'
           : 'Stage 2 → Stage 4: Across 44 folds, t+5 pair-demeaned IC averaged +0.0004 (negative in 7 of 11 years), showing 5-day noise masks slow macro drift and motivating multi-horizon forecasting.',
       },
     ],
@@ -131,7 +131,7 @@ const stages = [
     num: zh ? '阶段 4' : 'Stage 4',
     title: zh ? '双专家 Seq2Seq' : 'Dual-Expert Seq2Seq',
     chips: zh ? ['50/50 v1+v2', '7 个预测期'] : ['50/50 v1+v2', '7 Horizons'],
-    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    cue: zh ? '查看具体实现 →' : 'View implementation →',
     specTitle: 'Seq2SeqSoftmaxLstm · Dual-Expert',
     specTag: zh ? '多期限 50/50 集成' : 'Multi-Horizon 50/50 Ensemble',
     diagramTitle: zh ? 'Stage 4 Seq2SeqSoftmaxLstm 与双专家 50/50 融合结构图' : 'Stage 4 Seq2SeqSoftmaxLstm and Dual-Expert 50/50 ensemble diagram',
@@ -154,8 +154,8 @@ const stages = [
       {
         label: zh ? '损失与切分 / 隔离' : 'Loss & Split / Purge',
         value: zh
-          ? '44 折季度滚动前推下采用 split_realtime 逐期限边界掩码（t+h 越界置 ignore_index = -100），输出因果概率均值 0.5·P_v1 + 0.5·P_v2。'
-          : 'Multi-horizon 3-class Cross-Entropy across 44 folds with split_realtime boundary masking (ignore_index = -100 when t + h crosses fold end); outputs 0.5·P_v1 + 0.5·P_v2.',
+          ? '44-fold walk-forward 下仅屏蔽跨越切分边界、尚未到期的长周期标签，保留已完结的短周期样本；输出因果概率均值 0.5·P_v1 + 0.5·P_v2。'
+          : 'Multi-horizon 3-class Cross-Entropy across 44 folds masking only unresolved (sample, horizon) labels crossing the split boundary; outputs 0.5·P_v1 + 0.5·P_v2.',
       },
       {
         label: zh ? '演进脉络 (From → To)' : 'Transition (From → To)',
@@ -168,8 +168,8 @@ const stages = [
 ] as const;
 
 const hintText = zh
-  ? '交互式网络结构图 · 点击任一阶段查看对应的张量层结构与超参配置'
-  : 'Interactive architecture · Select any stage to inspect its layer structure and hyperparameters';
+  ? '点击任一方框查看该阶段的具体实现方式'
+  : 'Click any box to view the implementation details for that stage';
 const activeCue = zh ? '下方已展开 ↓' : 'Showing below ↓';
 const tablistLabel = zh ? '模型演进阶段' : 'Model evolution stages';
 ---

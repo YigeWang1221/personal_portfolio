@@ -6,10 +6,9 @@ subtitle:
   en: "Domain modeling and shared workflow implementation for food rescue"
   zh: "食物救助业务的领域建模与团队工作流实现"
 summary:
-  en: "In a team of three, I designed the domain model and db4o persistence, implemented the application shell and
-    role-based login, and co-implemented workflow screens. The project shows how I translated organizational
-    responsibilities into objects, work queues and role-specific interfaces."
-  zh: "在三人团队中，我设计领域模型与 db4o 持久化，实现应用主框架和按角色分派的登录，并参与工作流界面开发，将组织职责转化为对象、工作队列和各角色的操作界面。"
+  en: "Team of three: domain model, db4o persistence, application shell, role-based login, and shared
+    workflow screens translating organizational responsibilities into objects, work queues and role-specific interfaces."
+  zh: "三人团队项目：设计领域模型与 db4o 持久化，实现应用主框架与按角色分派的登录，并参与工作流界面开发，将组织职责转化为对象、工作队列和各角色的操作界面。"
 focus: { primary: business-modeling, also: [] }
 status: course-project
 team: { size: 3 }
@@ -62,10 +61,9 @@ figures:
       zh: 依据 model 包重新绘制的局部类图，只画出捐赠路径上的对象。
 card:
   intro:
-    en: In a team of three, I designed the domain model and db4o persistence, implemented the application shell and
-      role-based login, and co-implemented workflow screens. The project shows how I translated organizational
-      responsibilities into objects, work queues and role-specific interfaces.
-    zh: 在三人团队中，我设计领域模型与 db4o 持久化，实现应用主框架和按角色分派的登录，并参与工作流界面开发，将组织职责转化为对象、工作队列和各角色的操作界面。
+    en: Team of three food-rescue system translating organizational responsibilities into objects, work queues and
+      role-specific interfaces with db4o persistence.
+    zh: 三人团队的食物救助协作系统，将组织职责转化为领域对象、工作队列与各角色的操作界面，并接入 db4o 持久化。
   highlight:
     en: Role classes construct their own workspaces; shared request objects connect inspection, matching and delivery
       queues.

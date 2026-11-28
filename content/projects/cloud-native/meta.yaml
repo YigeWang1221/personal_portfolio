@@ -6,18 +6,18 @@ subtitle:
   en: "A Spring Boot service with infrastructure and release automation on AWS"
   zh: "Spring Boot 后端与 AWS 基础设施、自动化交付"
 summary:
-  en: "I built a Spring Boot API and its AWS platform: Terraform-managed VPC, EC2 Auto Scaling, ALB, RDS, S3, IAM, KMS and
+  en: "A Spring Boot API and AWS platform featuring Terraform-managed VPC, EC2 Auto Scaling, ALB, RDS, S3, IAM, KMS and
     Secrets Manager; Route 53 and HTTPS; GitHub Actions with Packer AMI delivery across accounts; and SNS-triggered
     Lambda verification emails through Mailgun."
-  zh: "我实现 Spring Boot API 及 AWS 平台：用 Terraform 配置 VPC、EC2 Auto Scaling、ALB、RDS、S3、IAM、KMS 和 Secrets Manager，配置 Route 53 与
-    HTTPS，设计 GitHub Actions/Packer 跨账号镜像交付，并实现 SNS 触发 Lambda、经 Mailgun 发送验证邮件。"
+  zh: "Spring Boot API 与 AWS 平台：由 Terraform 管理 VPC、EC2 Auto Scaling、ALB、RDS、S3、IAM、KMS 和 Secrets Manager，配置 Route 53 与
+    HTTPS，通过 GitHub Actions 与 Packer 实现跨账号镜像交付，并由 SNS 触发 Lambda 经 Mailgun 发送验证邮件。"
 focus: { primary: backend-cloud, also: [] }
 status: course-project
 team: { size: 1 }
 role:
-  en: "I implemented the API, Terraform infrastructure, domain and HTTPS configuration, Packer images and GitHub Actions
-    CI/CD. I also built the SNS-triggered Lambda email-verification function and its release workflow."
-  zh: "我负责 API、Terraform 基础设施、域名与 HTTPS 配置、Packer 镜像和 GitHub Actions CI/CD，并实现 SNS 触发的 Lambda 邮件验证函数及其发布工作流。"
+  en: "Solo project covering the API, Terraform infrastructure, domain and HTTPS configuration, Packer images, GitHub Actions
+    CI/CD, and the SNS-triggered Lambda email-verification function."
+  zh: "个人项目，负责 API、Terraform 基础设施、域名与 HTTPS 配置、Packer 镜像、GitHub Actions CI/CD，以及 SNS 触发的 Lambda 邮件验证函数及其发布工作流。"
 context: { en: "Backend and cloud infrastructure", zh: "后端与云基础设施" }
 period: { start: "2025-09", end: "2025-11" }
 stack:
@@ -56,22 +56,21 @@ related: distributed-llm
 
 card:
   intro:
-    en: "I built the Spring Boot user, product and image APIs and the AWS infrastructure and delivery workflows around
-      them."
-    zh: "我实现 Spring Boot 用户、商品与图片 API，并完成配套的 AWS 基础设施、权限配置和自动化交付。"
+    en: "Spring Boot user, product and image APIs paired with AWS infrastructure and automated delivery workflows."
+    zh: "Spring Boot 用户、商品与图片 API，配套 AWS 基础设施、权限配置与自动化交付流水线。"
   bullets:
     - en: "Infrastructure: Terraform provisions the VPC and subnets, EC2 launch templates and Auto Scaling behind an ALB, RDS
         MySQL and S3; CloudWatch CPU alarms drive scaling."
       zh: "基础设施：用 Terraform 配置 VPC 与子网、EC2 启动模板和 Auto Scaling、ALB、RDS MySQL 与 S3，并用 CloudWatch CPU 告警触发扩缩容。"
-    - en: "Access and data protection: I configured EC2 and Lambda IAM roles, security groups between the application and
+    - en: "Access and data protection: EC2 and Lambda IAM roles, security groups between the application and
         database, KMS encryption and Secrets Manager credentials."
       zh: "权限与数据保护：配置 EC2 和 Lambda 的 IAM 角色、应用与数据库之间的安全组规则、KMS 加密和 Secrets Manager 凭据管理。"
-    - en: "CI/CD: I designed GitHub Actions for PR tests, Packer AMI builds, dev-to-demo image sharing and launch-template
+    - en: "CI/CD: GitHub Actions handles PR tests, Packer AMI builds, dev-to-demo image sharing and launch-template
         updates followed by instance refreshes."
-      zh: "CI/CD：设计 GitHub Actions 的 PR 测试、Packer AMI 构建、dev 到 demo 跨账号镜像共享，以及启动模板更新和实例刷新。"
-    - en: "Email and domains: I wrote the SNS-triggered Lambda that sends verification emails through Mailgun and automated
-        its releases; I configured Route 53 application and email records and ALB HTTPS access."
-      zh: "邮件与域名：编写 SNS 触发、经 Mailgun 发送验证邮件的 Lambda 及自动发布流程；配置 Route 53 应用与邮件域名记录，以及 ALB HTTPS 访问。"
+      zh: "CI/CD：GitHub Actions 负责 PR 测试、Packer AMI 构建、dev 到 demo 跨账号镜像共享，以及启动模板更新和实例刷新。"
+    - en: "Email and domains: an SNS-triggered Lambda sends verification emails through Mailgun via an automated release
+        workflow; Route 53 manages application and email records behind ALB HTTPS."
+      zh: "邮件与域名：SNS 触发、经 Mailgun 发送验证邮件的 Lambda 及自动发布流程；配置 Route 53 应用与邮件域名记录，以及 ALB HTTPS 访问。"
   tech: [ Spring Boot, Terraform, Packer · GitHub Actions ]
   cta: { en: My backend and delivery work, zh: 查看后端与交付工作 }
   anchor: overview
