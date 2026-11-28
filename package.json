@@ -21,7 +21,7 @@
     "deploy:no-chat": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "astro": "7.3.5",
+    "astro": "^7.4.13",
     "marked": "^18.0.14",
     "yaml": "^2.9.1"
   },

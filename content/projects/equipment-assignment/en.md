@@ -22,13 +22,13 @@ Course videos are large. Uploads go to MinIO through the SDK with the file size 
 
 ## Group homework editing {#editing}
 
-I connected group membership to homework access: reads and saves check the student's group before accessing its submission. A read/write lock serializes saves in the application, coordinating updates to the shared homework document.
+Group membership controls homework access directly: reads and saves check the student's group before accessing its submission. A read/write lock serializes saves in the application, coordinating updates to the shared homework document.
 
 ## Homework locks and catalog caching {#maintenance}
 
-I implemented a per-homework Redis lock using `SET NX PX`, with expiry and a Lua compare-and-delete operation for release. Lock ownership is scoped to the homework rather than shared across the whole application.
+A per-homework Redis lock uses `SET NX PX`, with expiry and a Lua compare-and-delete operation for release. Lock ownership is scoped to the homework rather than shared across the whole application.
 
-I also implemented Redis caching for the equipment catalog and showcase. Write paths evict affected entries, and reads fall back to MySQL when Redis is unavailable.
+Redis caching also backs the equipment catalog and showcase. Write paths evict affected entries, and reads fall back to MySQL when Redis is unavailable.
 
 ## Documents and teaching materials {#next}
 

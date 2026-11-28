@@ -1,8 +1,8 @@
 ## Coordinating food donation and delivery {#scenario}
 
-FoodShelter connects donors, inspectors, shelters and drivers through role-specific work queues. In our team, I designed the domain model and persistence, implemented the application shell and role-based login, and co-developed the workflow screens.
+Built in a team of three, FoodShelter connects donors, inspectors, shelters and drivers through role-specific work queues, pairing a domain model and db4o persistence with role-based login and workflow screens.
 
-I represented organizations, user roles and work requests as separate objects. Each role opens its own workspace, while shared queues pass donation and delivery requests between participants.
+Organizations, user roles and work requests are modeled as separate objects. Each role opens its own workspace, while shared queues pass donation and delivery requests between participants.
 
 ## From requirements to objects {#domain-model}
 
@@ -35,7 +35,7 @@ The path the code implements, step by step. Status values are the strings the co
 
 The queues hold references to the same request object. When a participant updates a request, another role reads that updated object from its own queue. This connects the screens through the domain model.
 
-I used embedded db4o persistence to save the system's object graph when the user logs out or closes the window, and load it at startup. Organizations, accounts and their queues retain their relationships across sessions.
+Embedded db4o persistence saves the system's object graph when the user logs out or closes the window, and loads it at startup so organizations, accounts and their queues retain their relationships across sessions.
 
 ## Role-based interface dispatch {#limits}
 

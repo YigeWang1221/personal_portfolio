@@ -6,16 +6,16 @@ subtitle:
   en: Job research, browser form filling and application tracking in one workspace
   zh: 将岗位调研、浏览器填表和申请跟进放在同一个工作区
 summary:
-  en: I built a job-search agent with Java and Spring AI. A shared model-and-tool loop drives research and
+  en: A job-search agent built with Java and Spring AI. A shared model-and-tool loop drives research and
     application filling, with reusable Skills, layered personal materials and saved conversations.
-  zh: 我用 Java 和 Spring AI 开发求职 Agent，以共用的模型与工具循环驱动岗位调研和申请填写，结合可复用的 Skills、分层个人资料和持久化对话组织求职过程。
+  zh: 基于 Java 与 Spring AI 构建的求职 Agent，以共用的模型与工具循环驱动岗位调研和申请填写，结合可复用的 Skills、分层个人资料和持久化对话组织求职过程。
 focus: { primary: ai-research, also: [ backend-cloud, business-modeling ] }
 status: in-development
 team: { size: 1 }
 role:
-  en: I designed and implemented the Agent runtime, context and memory handling, application scheduling, and
+  en: Solo project covering the Agent runtime, context and memory handling, application scheduling, and
     React workspace.
-  zh: 我设计并实现 Agent 运行时、上下文与记忆管理、申请任务调度，以及 React 工作区。
+  zh: 个人项目，负责 Agent 运行时、上下文与记忆管理、申请任务调度，以及 React 工作区。
 context: { en: Agent runtime and full-stack application, zh: Agent 运行时与全栈应用 }
 period: { start: "2026-10", end: null }
 stack:
@@ -37,9 +37,9 @@ links:
 related: personal-writing-lora
 card:
   intro:
-    en: I built a workspace where an Agent researches jobs, compares resumes and fills application forms in the
+    en: A workspace where an Agent researches jobs, compares resumes and fills application forms in the
       browser.
-    zh: 我开发了一个求职工作区，让 Agent 调研岗位、比较简历，并在浏览器中填写申请。
+    zh: 一个求职工作区，由 Agent 完成岗位调研、简历对比并在浏览器中填写申请表单。
   highlight:
     en: Research and application tasks share a Java Agent loop. Each task supplies its own context and tools;
       Skills and layered memory carry methods and personal materials between conversations.

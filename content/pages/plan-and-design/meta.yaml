@@ -13,8 +13,10 @@ records:
   - { id: lora-adapter-cache, project: personal-writing-lora, anchor: serving }
   - { id: cloud-immutable, project: cloud-native, anchor: delivery }
   - { id: hpc-token-budget, project: distributed-llm, anchor: time-to-quality }
+  - { id: fx-pit-and-gateway, project: fx-quant-trading, anchor: pipeline }
 thumbnails:
   - { project: kk-knock, figure: architecture }
+  - { project: fx-quant-trading, figure: architecture }
   - { project: personal-writing-lora, figure: current-architecture }
   - { project: personal-writing-lora, figure: aws-platform }
   - { project: cloud-native, figure: aws-architecture }

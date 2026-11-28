@@ -1,28 +1,28 @@
 ## Personal writing adapters from training to serving {#problem}
 
-I built a platform for training LoRA adapters from personal writing and using them in a chat interface. I designed the product workflow, API, data model and AWS infrastructure, then connected the training queue, GPU worker and vLLM serving path.
+This platform trains LoRA adapters from personal writing and loads them into a chat interface, spanning the product workflow, API, data model, AWS infrastructure, training queue, GPU worker and vLLM serving path.
 
 The central design separates the lifetime of a training job from the lifetime of a chat request. Training produces a versioned adapter in object storage; the serving layer loads that adapter when a user selects the corresponding writing style.
 
 ## Product model and component contracts {#planning}
 
-I first mapped the writing workflow into projects, chats, styles and versions. Wireframes defined the workspace and drafts panel; the ER design connected those concepts to the database.
+The writing workflow maps into projects, chats, styles and versions. Wireframes define the workspace and drafts panel; the ER design connects those concepts to the database.
 
-I then defined the product API and the interfaces between the backend, training worker and serving layer with OpenAPI and JSON Schema. Request IDs, named error codes and backend-generated version labels give the components a shared vocabulary. The early wireframes and ER sketch below show how the product structure developed.
+The product API and the interfaces between the backend, training worker and serving layer are specified with OpenAPI and JSON Schema. Request IDs, named error codes and backend-generated version labels give the components a shared vocabulary. The early wireframes and ER sketch below show how the product structure developed.
 
 ## Database ownership and GPU capacity {#decisions}
 
 ### Workers report through the backend {#decision-callback}
 
-I kept database access in the product backend. Training workers receive jobs through SQS and return progress and results through an authenticated callback. This keeps database credentials with one component and avoids giving every training instance a database connection. The callback contract defines the payload and authentication shared by the worker and backend.
+Database access stays centralized in the product backend. Training workers receive jobs through SQS and return progress and results through an authenticated callback. This keeps database credentials with one component and avoids giving every training instance a database connection. The callback contract defines the payload and authentication shared by the worker and backend.
 
 ### Auto Scaling owns instance capacity {#decision-lifecycle}
 
-I assigned capacity management to the Auto Scaling group. Queue backlog requests more instances; each worker protects its instance while training and releases protection when finished. The group reclaims capacity through its scaling policy. This keeps job execution in the worker and instance lifecycle management in AWS Auto Scaling.
+Capacity management is assigned to the Auto Scaling group. Queue backlog requests more instances; each worker protects its instance while training and releases protection when finished. The group reclaims capacity through its scaling policy. This keeps job execution in the worker and instance lifecycle management in AWS Auto Scaling.
 
 ## Connecting personal writing to chat {#validation}
 
-I ran the training and serving path on AWS with my own writing. The GPU worker produced an adapter, and vLLM loaded it for chat generation. This connected the product's style-version model to the actual training artifact and the adapter selected for inference.
+The training and serving path ran on AWS with personal writing samples. The GPU worker produced an adapter, and vLLM loaded it for chat generation, connecting the product's style-version model to the actual training artifact and the adapter selected for inference.
 
 ## Current architecture {#architecture}
 
@@ -45,17 +45,17 @@ SQS delivers a message at least once, and GPU instances can disappear mid-job. T
 
 The training Auto Scaling group rests at zero instances when the queue is empty. Scaling policies observe visible messages per running instance and add capacity for queued jobs. A worker takes a message, protects its instance during training and releases protection when the job finishes.
 
-I chose this queue-driven design because training demand arrives as separate jobs. Capacity follows queued work, while the product backend only records and dispatches jobs.
+Because training demand arrives as separate jobs, capacity is queue-driven: GPU instances follow queued work while the product backend records and dispatches jobs.
 
 ## Adapter loading and cache management {#serving}
 
-I placed an adapter manager in front of vLLM's runtime LoRA API. It loads and unloads adapters, proxies chat and streaming requests, and manages a bounded cache.
+An adapter manager sits in front of vLLM's runtime LoRA API. It loads and unloads adapters, proxies chat and streaming requests, and manages a bounded cache.
 
 Concurrent requests for the same adapter share a download. The manager checks file hashes and the `READY` marker before loading, moves files into the cache atomically, and protects adapters while requests are using them. LRU eviction applies to idle adapters; when capacity is occupied, the manager returns an explicit resource response. These rules coordinate download, cache ownership and model use within the manager process.
 
 ## AWS infrastructure and component roles {#infrastructure}
 
-I defined the platform in Terraform with {{fact:tf_resources}} resource blocks. The network separates public, application and database subnets. Security groups connect the application, database and GPU services through component references.
+Terraform defines the platform across {{fact:tf_resources}} resource blocks. The network separates public, application and database subnets. Security groups connect the application, database and GPU services through component references.
 
 Launch templates configure encrypted disks and IMDSv2, with SSM for instance access. RDS PostgreSQL holds product data; S3 holds datasets and adapters; SQS carries training jobs and includes a dead-letter queue. KMS encrypts the data services.
 

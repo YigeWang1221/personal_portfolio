@@ -74,8 +74,8 @@ card:
       return, evaluated with walk-forward folds and a cost-aware long/short backtest.
     zh: 一个同时在时间维度和股票截面上做注意力的 Transformer，按预测的短期残差收益给美股排序，并用滚动前推折和计入交易成本的多空回测来评估。
   highlight:
-    en: I combined temporal and cross-stock attention with whole-day batches and a separate portfolio backtest.
-    zh: 我将时间与股票间注意力结合，用整日样本训练，并通过独立的组合回测处理交易收益。
+    en: Combines temporal and cross-stock attention with whole-day batches and a separate portfolio backtest.
+    zh: 将时间与股票间注意力结合，用整日样本训练，并通过独立的组合回测处理交易收益。
   tech:
     - PyTorch
     - Slurm

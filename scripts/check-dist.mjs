@@ -24,6 +24,8 @@ const CLAIM_ID = /\b(?:KK|HPC|CN|LORA|F1|QA|EQ|FS|SB|DS|PSA)-\d{2}\b/;
 const SITE_SCRIPT = '/js/site.js';
 const CHAT_SCRIPT = '/js/chat.js';
 const ALLOWED_SCRIPTS = new Set(siteConfig.chatEnabled ? [SITE_SCRIPT, CHAT_SCRIPT] : [SITE_SCRIPT]);
+const SPEC_HTML_RE = /^(?:zh\/)?fx-quant-trading-details\/[a-z0-9_]+\/index\.html$/;
+const SPEC_VENDOR_SCRIPTS = new Set(['/vendor/katex/katex.min.js', '/vendor/katex/contrib/auto-render.min.js']);
 
 const problems = [];
 const report = (file, msg) => problems.push(`${file}: ${msg}`);
@@ -89,7 +91,9 @@ for (const f of files) {
   for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) {
     if (!ALLOWED_EMAILS.has(m[0].toLowerCase())) report(r, `email address: ${m[0]}`);
   }
-  if ((ext === '.js' || ext === '.mjs') && !ALLOWED_SCRIPTS.has('/' + r)) report(r, `JavaScript file in the output (allowed: ${[...ALLOWED_SCRIPTS].join(', ')})`);
+  if ((ext === '.js' || ext === '.mjs') && !ALLOWED_SCRIPTS.has('/' + r) && !SPEC_VENDOR_SCRIPTS.has('/' + r)) {
+    report(r, `JavaScript file in the output (allowed: ${[...ALLOWED_SCRIPTS].join(', ')})`);
+  }
   if (ext === '.css' && /url\(\s*["']?(https?:)?\/\//i.test(text)) report(r, 'CSS loads a remote URL');
 }
 
@@ -106,18 +110,29 @@ const isExternal = (url) => /^(https?:)?\/\//i.test(url);
 const links = []; // [fromFile, href]
 const idsByFile = new Map();
 for (const [r, html] of htmlCache) {
+  const isSpecHtml = SPEC_HTML_RE.test(r);
   const ids = new Set();
   const expectedLang = r.startsWith('zh/') ? 'zh-CN' : 'en';
   let sawCspMeta = false;
   let htmlLang = null;
-  if (/<style[\s>]/i.test(html)) report(r, 'inline <style> element');
+  if (!isSpecHtml && /<style[\s>]/i.test(html)) report(r, 'inline <style> element');
   for (const m of html.matchAll(TAG)) {
     const tag = m[1].toLowerCase();
     const a = attrs(m[2]);
     if (a.id) ids.add(a.id);
-    if ('style' in a) report(r, `style="" attribute on <${tag}>`);
+    if (isSpecHtml) {
+      if (a['data-page']) ids.add(a['data-page']);
+      if (a['data-tab']) ids.add(a['data-tab']);
+    }
+    if (!isSpecHtml && 'style' in a) report(r, `style="" attribute on <${tag}>`);
     for (const name of Object.keys(a)) if (/^on[a-z]+$/.test(name)) report(r, `inline event handler ${name} on <${tag}>`);
-    if (tag === 'script' && !ALLOWED_SCRIPTS.has((a.src ?? '').split('?')[0])) report(r, `<script> element${a.src ? ` (src=${a.src})` : ' (inline)'}`);
+    if (tag === 'script') {
+      const scriptSrc = (a.src ?? '').split('?')[0];
+      const allowedSpecScript = isSpecHtml && (!scriptSrc || SPEC_VENDOR_SCRIPTS.has(scriptSrc));
+      if (!allowedSpecScript && !ALLOWED_SCRIPTS.has(scriptSrc)) {
+        report(r, `<script> element${a.src ? ` (src=${a.src})` : ' (inline)'}`);
+      }
+    }
     if (tag === 'html') htmlLang = a.lang ?? null;
     if (tag === 'meta' && (a['http-equiv'] ?? '').toLowerCase() === 'content-security-policy') sawCspMeta = true;
     const resource = [];

@@ -15,9 +15,9 @@ focus: { primary: backend-cloud, also: [ business-modeling ] }
 status: undergraduate-capstone
 team: { size: 1 }
 role:
-  en: I built the backend, the data model, the media handling and the application pages; the frontend starts from an
+  en: Solo implementation of the backend, data model, media handling and application pages; the frontend starts from an
     open-source admin template.
-  zh: 独立完成。后端、数据模型、媒体处理和各个应用页面都由我实现；前端基于一个开源的管理后台模板起步。
+  zh: 独立完成后端、数据模型、媒体处理与各个应用页面；前端基于开源管理后台模板起步。
 context: { en: "Full-stack teaching platform", zh: "全栈教学平台" }
 period: { start: "2023-02", end: "2024-04" }
 stack:
@@ -73,8 +73,8 @@ card:
       and can be scrubbed without downloading the whole file.
     zh: 一个基于 Vue 3 与 Spring Boot 的平台，覆盖一门物联网课程的完整流程：带审批的设备借用、班级与分组、小组协同编辑的作业、作业批改、PDF 导出，以及存放在对象存储中、无需完整下载即可拖动播放的课程视频。
   highlight:
-    en: I implemented group-aware homework access, document exports and HTTP Range video playback backed by object storage.
-    zh: 我实现按小组控制的作业访问、文档导出，以及基于对象存储的 HTTP Range 视频播放。
+    en: Group-aware homework access, document exports and HTTP Range video playback backed by object storage.
+    zh: 按小组控制的作业访问、文档导出，以及基于对象存储的 HTTP Range 视频播放。
   tech:
     - Spring Boot
     - Vue

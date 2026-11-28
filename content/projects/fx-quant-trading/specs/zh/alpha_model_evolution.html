@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFO 7374 · ③ Stages 1–4 Alpha 模型演进与双专家解耦（LSTM 滞后 → Walk-Forward → Seq2Seq → Dual-Expert 50/50）</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --soft: #F1F4F1;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --forest-border: #B9CFC2;
+
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --slate-border: #BCC8D3;
+
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --ochre-border: #DDD0B0;
+
+  --cA: #2F4A60;
+  --cB: #8A6A2E;
+  --cC: #2F4A60;
+  --cD: #21634B;
+  --cG: #8A6A2E;
+  --navy: #21634B;
+
+  --sans: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --cond: "Barlow Semi Condensed", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1540px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 30px) 56px;
+}
+
+/* Header */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 28px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.top h1 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.top p.sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 96ch;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+}
+
+.lang-toggle {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--forest);
+  background: var(--forest);
+  color: #FFFFFF;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.lang-toggle:hover { opacity: 0.88; }
+
+/* Shared Suite Navigation */
+nav.suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 14px 0 6px;
+  padding: 9px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 12.8px;
+}
+
+.suite-label {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+nav.suite-nav a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.suite-nav a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+nav.suite-nav a.active {
+  color: #FFFFFF;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+nav.suite-nav a.map-link {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  border: 1px dashed var(--border);
+  color: var(--ink);
+}
+
+nav.suite-nav a.map-link:hover {
+  border-style: solid;
+  border-color: var(--forest);
+}
+
+/* Intra-Page Navigation Tabs */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+nav.tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14.5px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.tabs a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+nav.tabs a[aria-current="page"] {
+  color: var(--forest);
+  border-color: var(--border);
+  border-bottom-color: var(--forest);
+  border-bottom-width: 2px;
+  background: var(--surface);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ HINT BAR & TOOLBAR ============ */
+.hint-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--forest-wash);
+  border: 1px solid var(--forest-border);
+  border-left: 4px solid var(--forest);
+  border-radius: 8px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  font-size: 13.2px;
+  color: var(--ink);
+}
+
+.hint-banner strong { color: var(--forest); }
+
+.arch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 14px;
+  margin-bottom: 14px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tools-right button {
+  font: 600 12.2px var(--sans);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.tools-right button:hover {
+  border-color: var(--forest);
+  background: var(--forest-wash);
+  color: var(--forest);
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--surface);
+}
+
+/* ============ SPLIT EVOLUTION TREE + DETAIL PANEL ============ */
+.journey-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(490px, 0.96fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+@media (max-width: 1180px) {
+  .journey-grid { grid-template-columns: 1fr; }
+}
+
+.stage {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(23,37,31,0.05);
+  padding: 12px;
+  overflow-x: auto;
+}
+
+.stage svg {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  height: auto;
+}
+
+svg text { font-family: var(--sans); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11.5px; letter-spacing: .09em; fill: var(--muted); }
+.e { fill: none; transition: opacity .2s; }
+.n { cursor: pointer; transition: opacity .2s; outline: none; }
+.n:hover .card, .n:focus-visible .card { stroke: var(--forest); stroke-width: 2; filter: url(#lift); }
+.n.sel .card { stroke: var(--forest); stroke-width: 2.5; }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--forest); stroke-width: 2; stroke-dasharray: 4 2; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 13.8px; fill: var(--ink); }
+.pill-bg { fill: var(--soft); stroke: var(--border-light); stroke-width: 1; }
+.pill-txt { font-family: var(--mono); font-size: 9.8px; fill: var(--ink); font-weight: 500; }
+.cta-txt { font-family: var(--sans); font-size: 10.5px; font-weight: 600; fill: var(--forest); }
+.n[data-tone="ochre"] .cta-txt { fill: var(--ochre); }
+.n[data-tone="slate"] .cta-txt { fill: var(--slate); }
+svg.hl .dim { opacity: .22; }
+
+/* Docked Detail Panel (pre-selected on load) */
+.detail-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--forest);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(23,37,31,0.06);
+  padding: 18px 20px;
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+
+@media (max-width: 1180px) {
+  .detail-panel { position: static; max-height: none; }
+}
+
+.kick {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.kick i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.detail-panel h2 {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.25;
+  margin: 5px 0 3px;
+  color: var(--ink);
+}
+
+.detail-panel .en {
+  color: var(--muted);
+  font-size: 12px;
+  font-family: var(--mono);
+  margin: 0 0 10px;
+}
+
+.detail-panel .one {
+  font-size: 13.6px;
+  line-height: 1.58;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+.arch-diagram-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px 8px;
+  margin: 10px 0 12px;
+}
+
+.arch-diagram-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--slate);
+  margin-bottom: 6px;
+}
+
+.arch-diagram-label span.badge-mono {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  text-transform: none;
+}
+
+.arch-diagram-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.detail-panel h3 {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 14.5px;
+  margin: 12px 0 6px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-light);
+  color: var(--ink);
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.6px;
+  margin-top: 4px;
+}
+
+.spec-table th, .spec-table td {
+  padding: 6px 8px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.spec-table th {
+  background: var(--soft);
+  color: var(--muted);
+  font-family: var(--cond);
+  font-weight: 700;
+  width: 112px;
+}
+
+.detail-panel ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.1px; line-height: 1.55; }
+.detail-panel li { margin-bottom: 4px; }
+
+.fx {
+  font-size: 12.8px;
+  background: var(--soft);
+  border-left: 3px solid var(--forest);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+  align-items: center;
+}
+
+.nav button {
+  flex: 1;
+  padding: 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  cursor: pointer;
+  font: 600 12.8px var(--sans);
+  color: var(--ink);
+}
+
+.nav button:hover {
+  border-color: var(--forest);
+  background: var(--forest-wash);
+  color: var(--forest);
+}
+
+.nav span { font-size: 12.2px; color: var(--muted); min-width: 52px; text-align: center; font-family: var(--mono); }
+
+/* ============ SHARED CARD & TABLE STYLES ============ */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 6px rgba(23,37,31,0.03);
+}
+
+.section-card h2 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card h3.sub-h {
+  margin: 18px 0 10px;
+  font-family: var(--cond);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card p.desc {
+  margin: 0 0 16px;
+  font-size: 13.8px;
+  color: var(--muted);
+}
+
+.callout-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--forest-wash);
+  color: var(--forest);
+  border: 1px solid var(--forest-border);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.callout-badge.warn, .callout-badge.red {
+  background: var(--ochre-wash);
+  color: var(--ochre);
+  border-color: var(--ochre-border);
+}
+
+.callout-badge.blue {
+  background: var(--slate-wash);
+  color: var(--slate);
+  border-color: var(--slate-border);
+}
+
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+  min-width: 720px;
+}
+
+table.data-table th, table.data-table td {
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+table.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 12.8px;
+}
+
+table.data-table tr:nth-child(even) td { background: var(--bg); }
+table.data-table tr.highlight-row td { background: var(--forest-wash); font-weight: 600; }
+table.data-table tr.fail-row td { background: var(--ochre-wash); }
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--slate);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Signature 4-Box Iteration Component */
+.iter-card {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--ic, var(--slate));
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.iter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.iter-head h3 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.iter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1120px) {
+  .iter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .iter-grid { grid-template-columns: 1fr; }
+}
+
+.iter-box {
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-top: 3px solid var(--ic, var(--slate));
+  border-radius: 7px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.56;
+}
+
+.iter-box .ib-title {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ic, var(--ink));
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.iter-box ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.iter-box li { margin-bottom: 4px; }
+
+/* Charts & Lightbox */
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.chart-triple {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.chart-figure {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(23,37,31,0.05);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.chart-figure:hover {
+  border-color: var(--forest);
+  box-shadow: 0 4px 14px rgba(33,99,75,0.12);
+}
+
+.chart-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.chart-figure figcaption {
+  padding: 8px 12px;
+  font-size: 12.2px;
+  color: var(--muted);
+  background: var(--soft);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 37, 31, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 9999;
+  cursor: zoom-out;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox img {
+  max-width: min(1320px, 95vw);
+  max-height: 88vh;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-cap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(23, 37, 31, 0.92);
+  color: #FAF9F5;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.point-notes {
+  margin-top: 12px;
+  padding: 11px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--fc, var(--forest));
+  border-radius: 6px;
+  font-size: 13.2px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--kc, var(--forest));
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.kpi-tile .kl { font-size: 11.8px; color: var(--muted); font-weight: 600; }
+.kpi-tile .kv { font-family: var(--cond); font-size: 22px; font-weight: 700; color: var(--ink); margin: 2px 0; }
+.kpi-tile .ks { font-family: var(--mono); font-size: 11.2px; color: var(--muted); }
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="文档章节导航"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/zh/projects/fx-quant-trading/">← 返回外汇量化交易项目页</a><a class="pf-btn" href="/zh/">作品集首页</a></div><div class="pf-topbar-group"><span class="pf-badge">第 3 / 5 章</span><a class="pf-btn" href="/zh/fx-quant-trading-details/data_and_factor_evolution/">← 上一章</a><a class="pf-btn" href="/zh/fx-quant-trading-details/state_and_risk_evolution/">下一章 →</a></div></nav>
+
+  <header class="top">
+    <div>
+      <h1>Stages 1–4 Alpha 模型演进与双专家解耦（Portal 3）</h1>
+      <p class="sub">
+        从纯 LSTM 回归滞后检验（Stage 1）、Triple-Barrier 三分类验证（Stage 2）、44 折 Walk-Forward 信噪比墙（Stage 3），到 Seq2Seq 多期限与 12f→18f 双边宏观拓展（Stage 4A/4B），最终收敛为长短周期解耦的 <code>Dual-Expert 50/50</code>（Stage 4C）。
+      </p>
+    </div>
+    <div class="header-actions">
+      <span class="meta-tag">Stages 1–4 · 44-Fold WF</span>
+      <span class="meta-tag">OOS Panel: 76,839 rows</span>
+      <a class="lang-toggle" href="/fx-quant-trading-details/alpha_model_evolution/">EN</a>
+    </div>
+  </header>
+
+  <nav class="suite-nav" aria-label="系统演进文档矩阵">
+    <span class="suite-label">系统演进文档矩阵 · 5 Portals</span>
+    <a href="/zh/fx-quant-trading-details/system_structure/">① 系统总览与演进主线</a>
+    <a href="/zh/fx-quant-trading-details/data_and_factor_evolution/">② Layer 1–2 数据与 58 因子演进</a>
+    <a href="/zh/fx-quant-trading-details/alpha_model_evolution/" class="active">③ Stages 1–4 Alpha 模型迭代</a>
+    <a href="/zh/fx-quant-trading-details/state_and_risk_evolution/">④ Stages 5–6 AKF 与 GARCH 演进</a>
+    <a href="/zh/fx-quant-trading-details/trading_strategy_and_gateway/">⑤ Stage 7 策略与安全网关</a>
+    <a href="/zh/fx-quant-trading-details/system_structure_map/" class="map-link">一屏简图</a>
+  </nav>
+
+  <nav class="tabs" aria-label="页内导航">
+    <a href="#journey" data-tab="journey" aria-current="page">1. 四阶段演进树与网络结构</a>
+    <a href="#s123" data-tab="s123">2. Stages 1–3 实验对比与分析</a>
+    <a href="#s4ab" data-tab="s4ab">3. Stage 4A/4B 多期限与双边宏观</a>
+    <a href="#dual" data-tab="dual">4. Stage 4C 周期盲区与双模型解耦</a>
+  </nav>
+
+  <!-- ==================== TAB 1: #journey ==================== -->
+  <section id="p-journey" class="page active">
+    <div class="kpi-strip">
+      <div class="kpi-tile" style="--kc:var(--ochre);">
+        <div class="kl">Stage 1 纯 LSTM 回归基线</div>
+        <div class="kv">OOS R² -2.77%</div>
+        <div class="ks">std(ŷ)/std(y) = 8%–13% 现货滞后</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--slate);">
+        <div class="kl">Stage 2 三分类 (h5_tb_cls3)</div>
+        <div class="kv">IC 0.3614</div>
+        <div class="ks">Demeaned 0.2155 · 单季度 47/48 空仓</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--slate);">
+        <div class="kl">Stage 3 t+5 44 折 WF</div>
+        <div class="kv">IC +0.0077</div>
+        <div class="ks">Demeaned +0.0004 · SNR ≈ 0.06 瓶颈</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--slate);">
+        <div class="kl">Stage 4B Run D (18f, t+60)</div>
+        <div class="kv">IC 0.1702</div>
+        <div class="ks">Demeaned 0.1611 (t=4.51) · DA 56.73%</div>
+      </div>
+      <div class="kpi-tile" style="--kc:var(--forest);">
+        <div class="kl">Stage 4C Dual-Expert 50/50</div>
+        <div class="kv">t+60 IC 0.1688</div>
+        <div class="ks">15x +667.23% (SR 0.964) · 全周期正 IC</div>
+      </div>
+    </div>
+
+    <div class="hint-banner">
+      <span><strong>交互指南：</strong>点击任一阶段卡片查看对应的 PyTorch 层结构、张量维度与超参配置（右侧已默认展示 <code>Stage 4C · Dual-Expert 50/50</code> 生产架构）。</span>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--muted);">支持 <kbd>←</kbd> <kbd>→</kbd> 键顺序巡检</span>
+    </div>
+
+    <div class="arch-toolbar">
+      <div class="legend">
+        <span><i style="background:var(--ochre)"></i>基线失败模式 / 过拟合对照 (Stage 1 / Controls)</span>
+        <span><i style="background:var(--slate)"></i>分类重构、滚动检验与 Seq2Seq 演进 (Stages 2–4B)</span>
+        <span><i style="background:var(--forest)"></i>双专家解耦终态 (Stage 4C Dual-Expert)</span>
+      </div>
+      <div class="tools-right">
+        <button id="resetBtn" type="button">重置至 Stage 4C</button>
+      </div>
+    </div>
+
+    <div class="journey-grid">
+      <!-- Left: Minimalist Clickable Evolution Tree -->
+      <div class="stage">
+        <svg id="treeSvg" viewBox="0 0 760 712" role="img" aria-label="Stages 1 to 4 Alpha Model Evolution Tree">
+          <defs>
+            <filter id="lift" x="-8%" y="-8%" width="116%" height="120%">
+              <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#17251F" flood-opacity="0.12"/>
+            </filter>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#526159"/>
+            </marker>
+            <marker id="arrOchre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#8A6A2E"/>
+            </marker>
+            <marker id="arrForest" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#21634B"/>
+            </marker>
+          </defs>
+
+          <!-- Stage Swimlanes -->
+          <rect x="12" y="12" width="736" height="152" rx="10" fill="#F6EFDF" fill-opacity="0.5" stroke="#DDD0B0"/>
+          <text x="26" y="32" class="glay">STAGE 1 · 序列回归基线</text>
+
+          <rect x="12" y="176" width="736" height="160" rx="10" fill="#EBF0F4" fill-opacity="0.48" stroke="#BCC8D3"/>
+          <text x="26" y="196" class="glay">STAGE 2–3 · 目标重构与 44 折滚动检验</text>
+
+          <rect x="12" y="348" width="736" height="164" rx="10" fill="#EBF0F4" fill-opacity="0.65" stroke="#BCC8D3"/>
+          <text x="26" y="368" class="glay">STAGE 4A/4B · SEQ2SEQ 多期限与双边宏观</text>
+
+          <rect x="12" y="524" width="736" height="176" rx="10" fill="#EDF3EE" fill-opacity="0.78" stroke="#B9CFC2"/>
+          <text x="26" y="544" class="glay">STAGE 4C · 周期解耦与 DUAL-EXPERT 50/50</text>
+
+          <!-- Edges -->
+          <g id="edges">
+            <path class="e" data-from="S1_Reg" data-to="S2_Ridge" d="M 310 150 L 310 164 L 137 164 L 137 208" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S1_Reg" data-to="S2_Cls3" d="M 380 150 L 380 208" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S2_Ridge" data-to="S2_Cls3" d="M 250 266 L 265 266" stroke="#8A6A2E" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrOchre)"/>
+            <path class="e" data-from="S2_Cls3" data-to="S3_WF" d="M 493 266 L 508 266" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S3_WF" data-to="S4_RunAC" d="M 623 322 L 623 340 L 137 340 L 137 380" stroke="#526159" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path class="e" data-from="S4_RunAC" data-to="S4_Trap" d="M 250 440 L 265 440" stroke="#8A6A2E" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrOchre)"/>
+            <path class="e" data-from="S4_RunAC" data-to="S4_RunDv1" d="M 137 498 C 137 516, 623 516, 623 498" stroke="#2F4A60" stroke-width="2" marker-end="url(#arr)"/>
+            <path class="e" data-from="S4_RunDv1" data-to="S4_v2" d="M 623 498 L 623 518 L 137 518 L 137 556" stroke="#21634B" stroke-width="2" marker-end="url(#arrForest)"/>
+            <path class="e" data-from="S4_v2" data-to="S4_v3" d="M 250 620 L 265 620" stroke="#8A6A2E" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrOchre)"/>
+            <path class="e" data-from="S4_RunDv1" data-to="S4_Dual" d="M 638 498 L 638 556" stroke="#21634B" stroke-width="2.2" marker-end="url(#arrForest)"/>
+            <path class="e" data-from="S4_v2" data-to="S4_Dual" d="M 137 682 C 137 698, 623 698, 623 682" stroke="#21634B" stroke-width="2.2" marker-end="url(#arrForest)"/>
+          </g>
+
+          <!-- Minimalist Clickable Cards -->
+          <!-- Stage 1 -->
+          <g class="n" data-id="S1_Reg" data-tone="ochre" tabindex="0">
+            <rect class="card" x="235" y="44" width="290" height="106" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="235" y="44" width="290" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="231" y="40" width="298" height="114" rx="10"/>
+            <text x="250" y="68" class="ct">Stage 1 · PureLstmModel</text>
+            <rect class="pill-bg" x="250" y="79" width="126" height="20" rx="4"/>
+            <text x="257" y="93" class="pill-txt">3L · hid=48 · Huber</text>
+            <rect class="pill-bg" x="382" y="79" width="126" height="20" rx="4"/>
+            <text x="389" y="93" class="pill-txt">LayerNorm(14) · 252d</text>
+            <rect class="pill-bg" x="250" y="104" width="108" height="20" rx="4"/>
+            <text x="257" y="118" class="pill-txt">OOS R² -2.77%</text>
+            <text x="415" y="138" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <!-- Stage 2 & 3 -->
+          <g class="n" data-id="S2_Ridge" data-tone="ochre" tabindex="0">
+            <rect class="card" x="24" y="210" width="226" height="112" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="24" y="210" width="226" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="20" y="206" width="234" height="120" rx="10"/>
+            <text x="36" y="234" class="ct">Stage 2 · Ridge 对照基线</text>
+            <rect class="pill-bg" x="36" y="245" width="104" height="20" rx="4"/>
+            <text x="42" y="259" class="pill-txt">Linear Closed-Form</text>
+            <rect class="pill-bg" x="145" y="245" width="94" height="20" rx="4"/>
+            <text x="151" y="259" class="pill-txt">Fast10 + Slow12</text>
+            <rect class="pill-bg" x="36" y="270" width="118" height="20" rx="4"/>
+            <text x="42" y="284" class="pill-txt">Demeaned IC 0.004</text>
+            <text x="144" y="310" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <g class="n" data-id="S2_Cls3" data-tone="slate" tabindex="0">
+            <rect class="card" x="267" y="210" width="226" height="112" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="267" y="210" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="263" y="206" width="234" height="120" rx="10"/>
+            <text x="279" y="234" class="ct">Stage 2 · TwoBranchLstm</text>
+            <rect class="pill-bg" x="279" y="245" width="136" height="20" rx="4"/>
+            <text x="285" y="259" class="pill-txt">Fast LSTM + Slow Linear</text>
+            <rect class="pill-bg" x="279" y="270" width="104" height="20" rx="4"/>
+            <text x="285" y="284" class="pill-txt">3-Class CE · hid=16</text>
+            <rect class="pill-bg" x="388" y="270" width="92" height="20" rx="4"/>
+            <text x="394" y="284" class="pill-txt">IC 0.3614</text>
+            <text x="387" y="310" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <g class="n" data-id="S3_WF" data-tone="slate" tabindex="0">
+            <rect class="card" x="510" y="210" width="226" height="112" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="510" y="210" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="506" y="206" width="234" height="120" rx="10"/>
+            <text x="522" y="234" class="ct">Stage 3 · 44 折 WF 检验</text>
+            <rect class="pill-bg" x="522" y="245" width="142" height="20" rx="4"/>
+            <text x="528" y="259" class="pill-txt">t+5 · 5d Purge · 44 Folds</text>
+            <rect class="pill-bg" x="522" y="270" width="104" height="20" rx="4"/>
+            <text x="528" y="284" class="pill-txt">TwoBranch · 3 Seeds</text>
+            <rect class="pill-bg" x="631" y="270" width="92" height="20" rx="4"/>
+            <text x="637" y="284" class="pill-txt">IC +0.0077</text>
+            <text x="630" y="310" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <!-- Stage 4A/4B -->
+          <g class="n" data-id="S4_RunAC" data-tone="slate" tabindex="0">
+            <rect class="card" x="24" y="382" width="226" height="116" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="24" y="382" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="20" y="378" width="234" height="124" rx="10"/>
+            <text x="36" y="406" class="ct">Stage 4A · Seq2Seq 12f</text>
+            <rect class="pill-bg" x="36" y="418" width="114" height="20" rx="4"/>
+            <text x="42" y="432" class="pill-txt">t+60 · 60d Purge</text>
+            <rect class="pill-bg" x="155" y="418" width="84" height="20" rx="4"/>
+            <text x="161" y="432" class="pill-txt">ignore=-100</text>
+            <rect class="pill-bg" x="36" y="443" width="122" height="20" rx="4"/>
+            <text x="42" y="457" class="pill-txt">Run A t+60 IC 0.081</text>
+            <text x="144" y="486" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <g class="n" data-id="S4_Trap" data-tone="ochre" tabindex="0">
+            <rect class="card" x="267" y="382" width="226" height="116" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="267" y="382" width="226" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="263" y="378" width="234" height="124" rx="10"/>
+            <text x="279" y="406" class="ct">Stage 4A · 过拟合对照</text>
+            <rect class="pill-bg" x="279" y="418" width="100" height="20" rx="4"/>
+            <text x="285" y="432" class="pill-txt">Run B (min_ep=5)</text>
+            <rect class="pill-bg" x="384" y="418" width="96" height="20" rx="4"/>
+            <text x="390" y="432" class="pill-txt">IC-Sel (by=ic)</text>
+            <rect class="pill-bg" x="279" y="443" width="132" height="20" rx="4"/>
+            <text x="285" y="457" class="pill-txt">确立 SELECT_BY="loss"</text>
+            <text x="387" y="486" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <g class="n" data-id="S4_RunDv1" data-tone="slate" tabindex="0">
+            <rect class="card" x="510" y="382" width="226" height="116" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="510" y="382" width="226" height="4" rx="2" fill="#2F4A60"/>
+            <rect class="ring" x="506" y="378" width="234" height="124" rx="10"/>
+            <text x="522" y="406" class="ct">Stage 4B · 7-Horizon v1</text>
+            <rect class="pill-bg" x="522" y="418" width="118" height="20" rx="4"/>
+            <text x="528" y="432" class="pill-txt">(B,20,10) + (B,18)</text>
+            <rect class="pill-bg" x="645" y="418" width="78" height="20" rx="4"/>
+            <text x="651" y="432" class="pill-txt">3L hid=12</text>
+            <rect class="pill-bg" x="522" y="443" width="128" height="20" rx="4"/>
+            <text x="528" y="457" class="pill-txt">Run D t+60 IC 0.170</text>
+            <text x="630" y="486" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <!-- Stage 4C -->
+          <g class="n" data-id="S4_v2" data-tone="forest" tabindex="0">
+            <rect class="card" x="24" y="558" width="226" height="124" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="24" y="558" width="226" height="4" rx="2" fill="#21634B"/>
+            <rect class="ring" x="20" y="554" width="234" height="132" rx="10"/>
+            <text x="36" y="582" class="ct">Stage 4C · v2 短周期专家</text>
+            <rect class="pill-bg" x="36" y="594" width="118" height="20" rx="4"/>
+            <text x="42" y="608" class="pill-txt">FiLM + GRUCell (hid=24)</text>
+            <rect class="pill-bg" x="36" y="619" width="118" height="20" rx="4"/>
+            <text x="42" y="633" class="pill-txt">252d Z + *_pair + 4y</text>
+            <rect class="pill-bg" x="159" y="619" width="80" height="20" rx="4"/>
+            <text x="165" y="633" class="pill-txt">IC +0.3071</text>
+            <text x="144" y="668" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <g class="n" data-id="S4_v3" data-tone="ochre" tabindex="0">
+            <rect class="card" x="267" y="558" width="226" height="124" rx="8" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.2"/>
+            <rect x="267" y="558" width="226" height="4" rx="2" fill="#8A6A2E"/>
+            <rect class="ring" x="263" y="554" width="234" height="132" rx="10"/>
+            <text x="279" y="582" class="ct">Stage 4C · v3 单模型对照</text>
+            <rect class="pill-bg" x="279" y="594" width="124" height="20" rx="4"/>
+            <text x="285" y="608" class="pill-txt">21f Shared MLP(24)</text>
+            <rect class="pill-bg" x="279" y="619" width="108" height="20" rx="4"/>
+            <text x="285" y="633" class="pill-txt">Level + Impulse</text>
+            <rect class="pill-bg" x="392" y="619" width="88" height="20" rx="4"/>
+            <text x="398" y="633" class="pill-txt">Val 0.1440</text>
+            <text x="387" y="668" class="cta-txt">点击查看层结构 →</text>
+          </g>
+
+          <g class="n" data-id="S4_Dual" data-tone="forest" tabindex="0">
+            <rect class="card" x="510" y="558" width="226" height="124" rx="8" fill="#EDF3EE" stroke="#21634B" stroke-width="1.8"/>
+            <rect x="510" y="558" width="226" height="5" rx="2" fill="#21634B"/>
+            <rect class="ring" x="506" y="554" width="234" height="132" rx="10"/>
+            <text x="522" y="582" class="ct">Stage 4C · Dual-Expert 50/50</text>
+            <rect class="pill-bg" x="522" y="594" width="144" height="20" rx="4"/>
+            <text x="528" y="608" class="pill-txt">50/50 v1+v2 · 7 Horizons</text>
+            <rect class="pill-bg" x="522" y="619" width="124" height="20" rx="4"/>
+            <text x="528" y="633" class="pill-txt">(B,20,10)+(B,18)+Pair</text>
+            <rect class="pill-bg" x="651" y="619" width="72" height="20" rx="4"/>
+            <text x="657" y="633" class="pill-txt">SR 0.964</text>
+            <text x="630" y="668" class="cta-txt">点击查看层结构 →</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Right: Pre-selected Docked Detail Panel with PyTorch Layer SVG -->
+      <aside id="detailPanel" class="detail-panel" aria-label="PyTorch 网络层结构与超参详情"></aside>
+    </div>
+
+    <div class="section-card">
+      <h2>Stages 1–4 端到端量化演进总表 <span class="callout-badge blue">76,839 行全样本追踪</span></h2>
+      <p class="desc">汇总各阶段代表性模型在样本外（OOS）的核心统计指标、关键缺陷与架构演进动因。</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>阶段 / 实验</th>
+              <th>模型架构与特征</th>
+              <th>评估协议与样本</th>
+              <th>核心 OOS 指标 (IC / Demeaned / DA)</th>
+              <th>核心发现与演进动因</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="fail-row">
+              <td><strong>Stage 1</strong><br><code>step1_baseline</code></td>
+              <td><code>PureLstmModel</code> / 3L MLP 回归<br><code>LayerNorm(14)</code> + <code>HuberLoss(δ=0.02)</code></td>
+              <td>单折 Holdout<br><code>6y / 15y</code>, <code>h=2,3,5</code></td>
+              <td><code>un-refit OOS R² -2.77%</code><br><code>AUDUSD 15y_h5</code>: DA <code>61.67%</code> vs IC <code>-0.4926</code></td>
+              <td>Bayes 最优收缩 (<code>std(ŷ)/std(y)=8%–13%</code>) 导致 $h$ 日现货滞后；<code>252d</code> Z-score 抹除 Carry 水平。</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 2</strong><br><code>step2_cls3</code></td>
+              <td><code>TwoBranchLstm</code> 三分类 (Fast 10d + Slow 12d)<br><code>v1 2,015p</code> / <code>v2 6,506p</code></td>
+              <td>单季度 Holdout<br>(<code>N=240</code>)</td>
+              <td><code>h5_tb_cls3</code> IC <code>0.3614</code> · Demeaned <code>0.2155</code><br>AUC <code>0.6918</code> (vs <code>ridge</code> Demeaned <code>0.0038</code>)</td>
+              <td>三分类有效剥离静态做多 USD 偏差；但固定阈值 <code>|score|&gt;0.10</code> 导致 <code>47/48</code> 天空仓，且单季置信区间较宽。</td>
+            </tr>
+            <tr class="fail-row">
+              <td><strong>Stage 3</strong><br><code>step3_wf</code></td>
+              <td><code>tb_cls3</code> / <code>tb_reg</code> / <code>ridge</code><br>44 折滚动重训 (5d Purge)</td>
+              <td>11 年 44 折 WF<br>(<code>t+5</code> 视野)</td>
+              <td><code>tb_cls3</code> IC <code>+0.0077</code> · Demeaned <code>+0.0004</code><br>Sharpe <code>+0.111</code> · <code>7/11</code> 年为负</td>
+              <td>受限于 <code>t+5</code> 信噪比墙（5 日漂移 <code>0.08%</code> vs 波动 <code>1.4%</code>, $\text{SNR}\approx 0.06$）；<code>carry_short/2y/real</code> 共线性 <code>0.90–0.98</code>。</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 4A</strong><br><code>Run A / C</code></td>
+              <td>Seq2Seq 多期限分类<br><code>12f</code> + 60d purge / <code>split_realtime</code></td>
+              <td>多折 WF<br>(<code>t+5..t+60</code>)</td>
+              <td><code>Run A</code> <code>t+60</code> IC <code>0.0807</code> (Demeaned <code>0.0673</code>, <code>t=2.16</code>)<br><code>Run C</code> <code>t+60</code> IC <code>0.0798</code></td>
+              <td>将视野拉长至 <code>t+60</code> 越过短端噪声墙；验证 <code>select_by="ic"</code> 会引发验证集排名过拟合（<code>0.0149</code>），确立 <code>SELECT_BY="loss"</code>。</td>
+            </tr>
+            <tr>
+              <td><strong>Stage 4B</strong><br><code>Run D / 7h v1</code></td>
+              <td><code>Seq2SeqSoftmaxLstm</code> <code>18f = 12f + 6 MACRO_CORE</code><br>7 期限 <code>(1,3,5,10,20,40,60)</code></td>
+              <td>WF / 全样本<br><code>76,839</code> 行</td>
+              <td><code>Run D</code> <code>t+60</code> IC <code>0.1702</code> (Demeaned <code>0.1611</code>, <code>t=4.51</code>, DA <code>56.73%</code>)<br><code>7h v1</code> <code>t+40</code> <code>0.1156</code> · <code>t+60</code> <code>0.1390</code></td>
+              <td>双边宏观特征使 <code>t+60</code> IC 翻倍；但 <code>v1</code> 在 <code>2023–2025H1</code> 高息平台期出现 <code>-49.90%</code> 结构性盲区（<code>t+60</code> IC <code>-0.1154</code>）。</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>Stage 4C</strong><br><code>Dual-Expert 50/50</code></td>
+              <td><strong>Dual-Expert 50/50</strong><br><code>0.5 P_v1 + 0.5 P_v2 (FiLM+GRU)</code></td>
+              <td>全样本 OOS<br><code>76,839</code> 行 (2016–2026)</td>
+              <td><code>t+3</code> <code>0.0338</code> · <code>t+10</code> <code>0.0449</code> · <code>t+40</code> <code>0.1411</code> · <code>t+60</code> <code>0.1688</code><br>DA <code>56.76%</code> · 4 大子区间全正 IC</td>
+              <td>长周期专家 <code>v1</code> 与短周期专家 <code>v2</code> 概率等权融合，避免单模型 <code>v3</code> 梯度冲突；<code>15x</code> 收益 <code>+667.23%</code> (SR <code>0.964</code>)。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: #s123 ==================== -->
+  <section id="p-s123" class="page">
+    <!-- STAGE 1 -->
+    <div class="section-card">
+      <h2>Stage 1：纯 LSTM 序列回归基线与滞后分析 <span class="callout-badge red">step1_pure_lstm_baseline.ipynb</span></h2>
+      <p class="desc">直接用 LSTM / MLP 拟合未来 $h$ 日对数收益率 <code>HuberLoss(δ=0.02)</code>，在单折 Holdout 上暴露出 Bayes 最优收缩、Carry 水平抹除与报价极性冲突三项结构性问题。</p>
+
+      <div class="iter-card" style="--ic:var(--ochre);">
+        <div class="iter-head">
+          <h3>迭代复盘 1：纯序列点预测为何统计胜率偏高却无法实盘交易？</h3>
+          <span class="callout-badge red">基线未采用 · 停止连续收益率点回归</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. 问题与动机</div>
+            <ul>
+              <li>初始假设：汇率序列具有短期自相关与均值回归结构，可用 LSTM 读取过去窗口直接回归 $t+h$ 累计收益。</li>
+              <li>测试 <code>v1</code> (31,201 参数 + PairEmb) 与 <code>v2</code> (3 层 MLP) 在 <code>6y/15y</code> 与 <code>h=2,3,5</code> 下的表现。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. 实验设计与发现</div>
+            <ul>
+              <li><strong>Bayes 最优收缩</strong>：模型输出方差远小于真实收益（<code>std(ŷ)/std(y) = 8%–13%</code>），预测均值退化为滞后 $h$ 天的平滑现货影子。</li>
+              <li><strong><code>252d</code> Z-score 抹除 Carry</strong>：长窗口滚动标准化把跨货币息差水平（如高息与低息利差）归零。</li>
+              <li><strong><code>LayerNorm(14)</code> 冲击扭曲</strong>：单步截面归一化将 14 个异质特征强制等权缩放，放大单日宏观脉冲噪声。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 实测指标与诊断</div>
+            <ul>
+              <li>未重训 <code>un-refit OOS R² = -2.77%</code>，预测曲线在视觉上呈现明显的 $h$ 日右移滞后（见下图左）。</li>
+              <li><code>AUDUSD</code> (<code>15y_h5</code>)：方向准确率 <code>DA = 61.67%</code>，但 <code>IC = -0.4926</code>（高方向胜率主要来自单边样本均值漂移）。</li>
+              <li><code>v2</code> 出现严重的<strong>报价极性冲突</strong>：<code>USDJPY IC +0.4499</code> vs <code>AUDUSD IC -0.4767</code>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. 关键结论与下步</div>
+            <ul>
+              <li>连续收益率回归在低信噪比外汇市场会向条件均值（近似 0）坍缩，难以区分高确信度行情与震荡噪声。</li>
+              <li><strong>下步转向 Stage 2</strong>：停止点回归，改用 <strong>Triple-Barrier 三分类（涨 / 平 / 跌）</strong> + Fast/Slow 特征解耦。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>实验切片 / 版本</th>
+              <th>模型配置</th>
+              <th>损失函数与标准化</th>
+              <th>关键 OOS 表现</th>
+              <th>诊断结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>6y_h5</code> / <code>15y_h5</code></td>
+              <td><code>v1</code> LSTM (31,201p, PairEmb)</td>
+              <td><code>HuberLoss(δ=0.02)</code>, <code>252d</code> Z</td>
+              <td><code>un-refit OOS R² -2.77%</code>; <code>AUDUSD 15y_h5</code> DA <code>61.67%</code>, IC <code>-0.4926</code></td>
+              <td><code>std(ŷ)/std(y) = 8%–13%</code>，预测退化为 $h$ 日滞后现货。</td>
+            </tr>
+            <tr>
+              <td><code>15y_h3</code> / <code>15y_h2</code></td>
+              <td><code>v1</code> 缩短预测视野</td>
+              <td><code>LayerNorm(14)</code></td>
+              <td>短视野噪声更高，<code>LayerNorm</code> 放大单日宏观跳变</td>
+              <td>缩短 $h$ 无法消除 Bayes 收缩，反而降低有效信噪比。</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>v2</code> 架构对照</td>
+              <td>3-Layer MLP (无序列递归)</td>
+              <td><code>HuberLoss(δ=0.02)</code></td>
+              <td><code>USDJPY IC +0.4499</code> vs <code>AUDUSD IC -0.4767</code></td>
+              <td>未统一 USD 报价极性，模型将美元强弱学习成相反符号。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage1_spot_lag.png" alt="Stage 1 Spot Lag">
+          <figcaption><span>Stage 1：预测序列与真实现货的 $h$ 日视觉滞后与幅度收缩（std(ŷ)/std(y)=8%–13%）</span><span>点击放大</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage1_version_comparison.svg" alt="Stage 1 Version Comparison">
+          <figcaption><span>Stage 1：v1 (PairEmb LSTM) 与 v2 (3L MLP) 消融对比与极性冲突</span><span>点击放大</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- STAGE 2 -->
+    <div class="section-card">
+      <h2>Stage 2：Triple-Barrier 三分类验证与单折局限 <span class="callout-badge blue">step2_softmax_vs_regression.ipynb</span></h2>
+      <p class="desc">将目标重构为带止盈/止损/超时的 Triple-Barrier 三分类，并拆分 Fast (<code>10d</code>) + Slow (<code>12d</code>) 特征流，成功剥离 Ridge 的“静态做多美元偏差”，但也暴露出固定阈值空仓率过高与单季度样本量不足的问题。</p>
+
+      <div class="iter-card" style="--ic:var(--slate);">
+        <div class="iter-head">
+          <h3>迭代复盘 2：三分类为何能击败 Ridge？为何高 IC 仍需多折检验？</h3>
+          <span class="callout-badge blue">局部突破 · 需跨周期 Walk-Forward 验证</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. 问题与动机</div>
+            <ul>
+              <li>解决 Stage 1 回归收缩，引入路径依赖的 <code>Triple-Barrier</code> 标签：上涨 (+1)、横盘/超时 (0)、下跌 (-1)。</li>
+              <li>拆分 Fast (<code>10d</code> 技术脉冲) + Slow (<code>12d</code> 宏观与 Carry)，消除时间尺度混叠；对比 <code>v1</code> (<code>2,015p</code>) 与 <code>v2</code> (<code>6,506p</code>)。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. 核心机制验证</div>
+            <ul>
+              <li><strong>反滞后检验</strong>：<code>corr_past = -0.0074</code>，消除了 Stage 1 的 $h$ 日现货影子滞后。</li>
+              <li><strong>静态偏差剥离</strong>：<code>ridge</code> 原始 IC 高达 <code>0.2749</code>，但截面去均值（Demeaned IC）降至 <code>0.0038</code>——说明线性回归只是在静态看多 USD 单边趋势。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 实测指标与局限</div>
+            <ul>
+              <li><code>h5_tb_cls3</code> Holdout 原始 IC <code>0.3614</code>，Demeaned IC <code>0.2155</code>，<code>AUC = 0.6918</code>，显著领先 <code>tb_reg</code> 与 <code>tb_cls</code>。</li>
+              <li><strong>47/48 空仓现象</strong>：使用固定阈值 <code>|score| &gt; 0.10</code> 开仓时，模型因概率保守导致 48 个交易日中 47 天处于 Hold 状态。</li>
+              <li><strong>单季度噪声</strong>：Holdout 仅 <code>N=240</code> 样本，Bootstrap 置信区间较宽，存在单季度行情共振风险。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. 关键结论与下步</div>
+            <ul>
+              <li>三分类 Softmax 概率输出（<code>P_up - P_down</code>）是有效的 Alpha 载体，且固定阈值开仓需改为分位数/连续仓位映射。</li>
+              <li><strong>下步转向 Stage 3</strong>：将 <code>tb_cls3</code> 推入 11 年 <strong>44 折 Walk-Forward</strong> 滚动测试，检验跨周期稳定性。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>模型 / 目标</th>
+              <th>参数规模 (v1 / v2)</th>
+              <th>Holdout Raw IC</th>
+              <th>Demeaned IC</th>
+              <th>AUC / 行为特征</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ridge</code> (线性基线)</td>
+              <td>线性闭式解</td>
+              <td><code>0.2749</code></td>
+              <td><code>0.0038</code></td>
+              <td>静态做多 USD 偏差，缺少跨期择时能力</td>
+            </tr>
+            <tr>
+              <td><code>tb_reg</code> (Barrier 连续回归)</td>
+              <td><code>2,015p</code> / <code>6,506p</code></td>
+              <td>低于分类组</td>
+              <td>微弱</td>
+              <td>仍受条件均值收缩影响，尾部信号被压平</td>
+            </tr>
+            <tr>
+              <td><code>tb_cls</code> (二分类涨/跌)</td>
+              <td><code>2,015p</code> / <code>6,506p</code></td>
+              <td>中等</td>
+              <td>正值</td>
+              <td>缺少“横盘过滤类”，震荡期强制二选一产生假信号</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>h5_tb_cls3</code> (三分类)</td>
+              <td><code>2,015p</code> / <code>6,506p</code></td>
+              <td><strong><code>0.3614</code></strong></td>
+              <td><strong><code>0.2155</code></strong></td>
+              <td><code>AUC 0.6918</code>, <code>corr_past = -0.0074</code>; 固定 <code>|score|&gt;0.10</code> 致 <code>47/48</code> Hold</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-triple">
+        <figure class="chart-figure">
+          <img src="assets/stage2_all_hold.png" alt="Stage 2 All Hold Rate">
+          <figcaption><span>47/48 Hold 现象：固定 |score|&gt;0.10 阈值导致交易信号极度稀疏</span><span>点击放大</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage2_ic_ci.png" alt="Stage 2 Bootstrap IC CI">
+          <figcaption><span>单季度 N=240 Bootstrap IC 置信区间较宽，亟需多折验证</span><span>点击放大</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage2_version_comparison.svg" alt="Stage 2 Version Comparison">
+          <figcaption><span>Stage 2 模型对比：ridge 静态偏差 vs tb_cls3 真实择时</span><span>点击放大</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- STAGE 3 -->
+    <div class="section-card">
+      <h2>Stage 3：44 折 Walk-Forward 与 t+5 信噪比瓶颈 <span class="callout-badge warn">step3_walk_forward.ipynb</span></h2>
+      <p class="desc">将 Stage 2 表现优异的 <code>tb_cls3</code> 放入 11 年 44 折滚动重训（Walk-Forward），样本外均值明显回落，说明 <code>t+5</code> 单期限预测受限于短端信噪比。</p>
+
+      <div class="iter-card" style="--ic:var(--slate);">
+        <div class="iter-head">
+          <h3>迭代复盘 3：为什么 Stage 2 的 0.3614 IC 在 44 折 Walk-Forward 中降至 +0.0077？</h3>
+          <span class="callout-badge warn">受限于 SNR 墙 · 停止 t+5 单期限架构</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. 问题与动机</div>
+            <ul>
+              <li>检验 Stage 2 的高 IC 是否来自单季度行情巧合：在 11 年历史数据上执行严格因果的 44 折 Walk-Forward。</li>
+              <li>横向对比 <code>tb_cls3</code>、<code>tb_reg</code> 与 <code>ridge</code> 在每季度重训下的全周期稳健性。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. 物理极限与共线性诊断</div>
+            <ul>
+              <li><strong><code>t+5</code> SNR 限制</strong>：外汇 5 个交易日宏观预期漂移仅约 <code>0.08%</code>，而同期随机波动率达 <code>1.4%</code>，信噪比 $\text{SNR} \approx 0.06$。</li>
+              <li><strong>宏观共线性</strong>：<code>carry_short</code>、<code>carry_2y</code> 与 <code>carry_real</code> 相关系数高达 <code>0.90–0.98</code>，在短视野高噪标签下容易引发梯度过拟合。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 44 折实测结果</div>
+            <ul>
+              <li><code>tb_cls3</code>：44 折平均 IC 跌至 <code>+0.0077</code>，Demeaned IC 仅 <code>+0.0004</code>，Sharpe <code>+0.111</code>，<code>7/11</code> 个年份为负，且<strong>半数折叠在 <code>best_epoch=1</code> 即早停</strong>。</li>
+              <li>均值靠 <code>2026 +0.130</code> 单年高值拉正；<code>tb_reg</code> 为 <code>-0.0143</code>，<code>ridge</code> 为 <code>-0.0192</code>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. 关键结论与下步</div>
+            <ul>
+              <li><code>t+5</code> 视野下宏观慢变量来不及兑现，模型只能被迫拟合随机噪声（<code>best_epoch=1</code> 即停止）。</li>
+              <li><strong>下步转向 Stage 4A/4B</strong>：改用 <strong>Seq2Seq 多期限联合预测</strong>，将核心监督信号拉长至 <code>t+40 / t+60</code> 以匹配宏观因子兑现周期。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>44 折 WF 模型</th>
+              <th>平均 Raw IC</th>
+              <th>平均 Demeaned IC</th>
+              <th>负收益年份占比 / 训练特征</th>
+              <th>结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="fail-row">
+              <td><code>tb_cls3</code> (t+5)</td>
+              <td><code>+0.0077</code></td>
+              <td><code>+0.0004</code></td>
+              <td><code>7 / 11</code> 年为负；Sharpe <code>+0.111</code>；半数折 <code>best_epoch=1</code></td>
+              <td>主要依靠 <code>2026 +0.130</code> 拉正均值，缺乏稳定跨期 Alpha</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>tb_reg</code> (t+5)</td>
+              <td><code>-0.0143</code></td>
+              <td>负值</td>
+              <td>回归收缩 + 噪声过拟合</td>
+              <td>全周期负 IC</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>ridge</code> (t+5)</td>
+              <td><code>-0.0192</code></td>
+              <td>负值</td>
+              <td>静态美元偏差在跨周期下反转失效</td>
+              <td>线性模型在多体制下失效</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage3_wf_t5_collapse.png" alt="Stage 3 Walk-Forward Collapse">
+          <figcaption><span>Stage 3：44 折 Walk-Forward 年度 IC 分布（7/11 年为负，t+5 受限于 SNR ≈ 0.06）</span><span>点击放大</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: #s4ab ==================== -->
+  <section id="p-s4ab" class="page">
+    <div class="section-card">
+      <h2>Stage 4A/4B：Seq2Seq 多期限架构与 12f → 18f 双边宏观 <span class="callout-badge blue">Run A/B/C/D · 7-Horizon v1</span></h2>
+      <p class="desc">通过 Seq2Seq 多期限共享表征将视野延伸至 <code>t+60</code>，并在完成两项对照验证（<code>Run B</code> 动量过拟合与 <code>IC-Sel</code> 验证集排名追逐）后，引入 6 个双边宏观核心特征（<code>MACRO_CORE</code>），使 OOS <code>t+60</code> IC 提升至 <code>0.1702</code>。</p>
+
+      <div class="iter-card" style="--ic:var(--slate);">
+        <div class="iter-head">
+          <h3>迭代复盘 4A：多期限视野切换与过拟合对照（Run A / B / C / IC-Sel）</h3>
+          <span class="callout-badge blue">确立 60d Purge + Loss 早停准则</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Run A &amp; Run C（基准确立）</div>
+            <ul>
+              <li><strong><code>Run A</code></strong>：<code>12f</code> 基础特征 + 严格 <code>60d</code> purge 隔离标签重叠，<code>t+60</code> IC 升至 <code>0.0807</code>（Demeaned <code>0.0673</code>, <code>t=2.16</code>）。</li>
+              <li><strong><code>Run C</code></strong>：引入 <code>split_realtime</code> 与 <code>ignore_index=-100</code> 掩码，允许临近边界样本仅监督已到期短期限，<code>t+60</code> IC 保持 <code>0.0798</code>，提升数据时效性。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. 对照实验：Run B（特征与早停问题）</div>
+            <ul>
+              <li>尝试加入 6 个市场衍生动量特征组成 <code>18f</code>，并强制 <code>min_epochs=5</code> 防止过早停止。</li>
+              <li><strong>结果</strong>：衍生动量高度共线且与目标重叠，强制训练 5 轮导致过拟合，<code>t+60</code> IC 减半至 <code>0.0431</code>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 对照实验：IC-Sel（验证集指标追逐）</div>
+            <ul>
+              <li>尝试将早停与最优权重选择标准由交叉熵损失改为 <code>select_by="ic"</code>。</li>
+              <li><strong>结果</strong>：在有限验证集上追逐 Rank IC 峰值相当于挑选噪声巧合，<code>t+60</code> OOS IC 降至 <strong><code>0.0149</code></strong>，Demeaned IC 降至 <strong><code>-0.0008</code></strong>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. 确立训练工程准则</div>
+            <ul>
+              <li>长视野 <code>t+60</code> 能够越过 Stage 3 的 <code>t+5</code> SNR 瓶颈，但需配合严格正则化：</li>
+              <li>① <strong><code>SELECT_BY="loss"</code></strong>（按交叉熵损失早停）；② 避免堆砌冗余衍生价格动量；③ 保留 <code>60d</code> purge 与 <code>ignore_index=-100</code>。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="iter-card" style="--ic:var(--forest);">
+        <div class="iter-head">
+          <h3>迭代复盘 4B：Run D 双边宏观提升（12f → 18f）与 7-Horizon v1 重构</h3>
+          <span class="callout-badge">t+60 IC 0.0807 → 0.1702 (t=4.51)</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. Run D：6 个 MACRO_CORE 注入</div>
+            <ul>
+              <li>替代 Run B 的价格衍生特征，向 <code>12f</code> 注入 6 个正交的<strong>双边宏观核心特征（<code>MACRO_CORE</code>）</strong>（覆盖货币政策斜率、通胀差与宏观脉冲）。</li>
+              <li>构建真正意义上的 <code>18f</code> 宏观-技术双流输入。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. Run D 实测提升</div>
+            <ul>
+              <li><code>t+60</code> OOS IC 翻倍至 <strong><code>0.1702 [+0.063, +0.310]</code></strong>，Demeaned IC <strong><code>0.1611</code></strong>（<code>t=4.51</code>）。</li>
+              <li>方向准确率 <code>DA = 56.73%</code>，<code>AUC = 0.5939</code>（同期线性对照 <code>mh_ridge</code> Demeaned IC 仅 <code>-0.0192</code>）。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 7-Horizon v1 重构 (76,839 行)</div>
+            <ul>
+              <li>将预测头扩展为 7 个完整期限 <code>(1, 3, 5, 10, 20, 40, 60)</code>，覆盖 <code>76,839</code> 行全样本。</li>
+              <li>泛化稳健：<code>train CE 1.0474</code> vs <code>val CE 1.0545</code>（仅差 <code>+0.0071</code>）；OOS <code>t+40</code> IC <code>0.1156</code>，<code>t+60</code> IC <code>0.1390</code>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. 排列重要性归因与隐患</div>
+            <ul>
+              <li>Permutation Importance 显示：<strong><code>MACRO_CORE</code> 贡献 <code>+0.1163</code></strong>，<strong><code>SLOW_FEATURES_V2</code> 贡献 <code>+0.1031</code></strong>；而 Fast LSTM 短端输入在 <code>t+3</code> 贡献为 <code>-0.0029</code>。</li>
+              <li><strong>潜在风险</strong>：模型高度依赖宏观水平，为 Stage 4C 的加息周期盲区埋下伏笔。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>实验轮次</th>
+              <th>特征与训练配置</th>
+              <th>t+60 Raw IC</th>
+              <th>t+60 Demeaned IC</th>
+              <th>DA / AUC / 备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Run A</code></td>
+              <td><code>12f</code> + <code>60d</code> purge + <code>SELECT_BY="loss"</code></td>
+              <td><code>0.0807</code></td>
+              <td><code>0.0673</code> (<code>t=2.16</code>)</td>
+              <td>确立长视野基准</td>
+            </tr>
+            <tr>
+              <td><code>Run C</code></td>
+              <td><code>12f</code> + <code>split_realtime</code> (<code>ignore_index=-100</code>)</td>
+              <td><code>0.0798</code></td>
+              <td>正向稳定</td>
+              <td>不泄露未来标签下提升近期样本利用率</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>Run B</code> (对照)</td>
+              <td><code>18f</code> (含衍生动量) + <code>min_epochs=5</code></td>
+              <td><code>0.0431</code></td>
+              <td>显著下滑</td>
+              <td>冗余动量 + 强制多轮训练导致过拟合，IC 减半</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>IC-Sel</code> (对照)</td>
+              <td><code>select_by="ic"</code> 早停与选模</td>
+              <td><code>0.0149</code></td>
+              <td><code>-0.0008</code></td>
+              <td>验证集 Rank IC 追逐导致 OOS 退化</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>Run D</code> (提升)</td>
+              <td><code>18f = 12f + 6 MACRO_CORE</code>, <code>SELECT_BY="loss"</code></td>
+              <td><strong><code>0.1702</code></strong><br><span style="font-size:11.5px;color:var(--muted);">[+0.063, +0.310]</span></td>
+              <td><strong><code>0.1611</code></strong> (<code>t=4.51</code>)</td>
+              <td><code>DA 56.73%</code> · <code>AUC 0.5939</code> (vs <code>mh_ridge</code> Demeaned <code>-0.0192</code>)</td>
+            </tr>
+            <tr>
+              <td><code>7h v1</code> (重构)</td>
+              <td>7 期限 <code>(1,3,5,10,20,40,60)</code> · <code>76,839</code> 行</td>
+              <td><code>0.1390</code><br>(<code>t+40: 0.1156</code>)</td>
+              <td>稳健为正</td>
+              <td><code>train CE 1.0474</code> vs <code>val CE 1.0545</code> (<code>+0.0071</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage4a_runs_comparison.png" alt="Stage 4A Runs Comparison">
+          <figcaption><span>Stage 4A：Run A / B / C / IC-Sel 各期限 IC 对比（Run B 与 IC-Sel 过拟合对照）</span><span>点击放大</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage4b_rund_ic.png" alt="Stage 4B Run D IC">
+          <figcaption><span>Stage 4B：Run D (18f) vs mh_ridge 与 Run A 在 t+60 的 IC 提升 (0.1702)</span><span>点击放大</span></figcaption>
+        </figure>
+      </div>
+      <div class="chart-pair">
+        <figure class="chart-figure">
+          <img src="assets/stage4b_rund_eurusd.png" alt="Stage 4B Run D EURUSD">
+          <figcaption><span>Stage 4B：Run D 在 EURUSD 上的长视野预测概率与趋势捕获</span><span>点击放大</span></figcaption>
+        </figure>
+        <figure class="chart-figure">
+          <img src="assets/stage4_version_comparison.svg" alt="Stage 4 Version Comparison">
+          <figcaption><span>Stage 4 架构演进总览：Seq2Seq 12f → 18f MACRO_CORE → 7-Horizon v1</span><span>点击放大</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: #dual ==================== -->
+  <section id="p-dual" class="page">
+    <div class="section-card">
+      <h2>Stage 4C：2023–2025H1 周期盲区诊断与 Dual-Expert 50/50 解耦 <span class="callout-badge">76,839 行 OOS 生产定型</span></h2>
+      <p class="desc">将 <code>7h v1</code> 投入 2016–2026 十年全样本回测后，发现其在低息区间实现 <code>+571.55%</code> 却在 <code>2023–2025H1</code> 高息平台期回撤 <code>-49.90%</code>。通过 <code>v1</code> / <code>v2</code> / <code>v3</code> 三轮迭代，最终以双专家概率等权融合（<code>Dual-Expert 50/50</code>）实现全周期正 IC 覆盖。</p>
+
+      <div class="iter-card" style="--ic:var(--ochre);">
+        <div class="iter-head">
+          <h3>诊断：v1（长周期宏观水平专家）的四项结构性盲区</h3>
+          <span class="callout-badge red">2016–2022 +571.55% vs 2023–2025H1 -49.90%</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. 2009 ZIRP +2σ 基准偏移</div>
+            <ul>
+              <li><code>v1</code> 使用扩张窗口（Expanding Window）标准化宏观利率。由于训练期包含 2009–2021 超长零利率（ZIRP）历史，2023 年后全球高息环境在特征空间被映射为持续的 <code>+2σ</code> 极端值。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. USD 报价极性抵消</div>
+            <ul>
+              <li>未按美元计价方向统一对齐交叉盘符号，当美元处于高位震荡时，非美货币对的宏观水平信号在联合批训练中发生方向对冲与抵消。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. 丢弃 pair_ids &amp; 2026 断层</div>
+            <ul>
+              <li><code>v1</code> 移除了货币对嵌入（<code>pair_ids</code>），丧失了品种特异性的利差敏感度区分；同时在 2026 年 5 月数据存在 <code>NaN</code> 缺口，触发局部推理异常。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. 盲区实测结果</div>
+            <ul>
+              <li><code>2016–2022</code> @ 15x：收益 <strong><code>+571.55%</code></strong>。</li>
+              <li><code>2023–2025H1</code> @ 15x：收益降至 <strong><code>-49.90%</code></strong>，其中 <code>t+10</code> IC <strong><code>-0.0989</code></strong>，<code>t+60</code> IC <strong><code>-0.1154</code></strong>。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="iter-card" style="--ic:var(--forest);">
+        <div class="iter-head">
+          <h3>演进：v2（短周期体制脉冲）加入、v3 单模型验证与 Dual-Expert 50/50 合流</h3>
+          <span class="callout-badge">0.5 P_v1 + 0.5 P_v2 · 全区间正 IC</span>
+        </div>
+        <div class="iter-grid">
+          <div class="iter-box">
+            <div class="ib-title">1. v2 短周期专家 (FiLM + GRUCell)</div>
+            <ul>
+              <li>参数约 <code>~14k</code>，引入 <strong><code>FiLM</code> 条件调制 + <code>GRUCell</code></strong>，特征切换为 <strong><code>252d</code> 滚动 Z-score</strong> + <strong><code>*_pair</code> 品种特异性特征</strong> + <strong><code>4y</code> 指数半衰期样本加权</strong>。</li>
+              <li>有效修复 <code>2023–2025H1</code> 盲区：收益达 <strong><code>+67.07%</code></strong> @ 15x，<code>t+60</code> IC 达 <strong><code>+0.3071</code></strong>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">2. v2 的对称短板</div>
+            <ul>
+              <li>由于 <code>252d</code> 滚动归一化抹除了长期绝对利率水平且 <code>4y</code> 衰减遗忘早期周期，<code>v2</code> 在 <code>2016–2022</code> 收益降至 <strong><code>+5.07%</code></strong>。</li>
+              <li><code>2020–2022</code> 期间 <code>t+10</code> IC 为 <code>-0.0838</code>，且出现 <code>train_ic 0.3009</code> vs <code>val_ic 0.1112</code> 的过拟合倾向。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">3. v3 (21f 单模型混合) 对照</div>
+            <ul>
+              <li>尝试将长周期水平与短周期脉冲特征合并为 <code>21f</code>，输入单一 <code>~6k</code> 参数 <code>MLP(24)</code> 模型。</li>
+              <li><strong>结果</strong>：共享瓶颈层发生明显<strong>表征冲突</strong>，<code>t+60</code> <code>train_ic 0.4294</code> vs <code>val_ic 0.1440</code>，<code>2023–2025H1</code> 收益回撤至 <strong><code>-34.32%</code></strong>。</li>
+            </ul>
+          </div>
+          <div class="iter-box">
+            <div class="ib-title">4. Dual-Expert 50/50 终态</div>
+            <ul>
+              <li>物理隔离两个异质专家，在输出端执行概率等权融合：$P_{\text{dual}} = 0.5 P_{v1} + 0.5 P_{v2}$。</li>
+              <li>兼得 <code>v1</code> 十年大周期穿透力与 <code>v2</code> 高息平台期敏锐度，4 大历史子区间 IC 全部转正，<code>15x</code> 端到端收益达 <strong><code>+667.23%</code></strong>（SR <code>0.964</code>）。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">Dual-Expert 50/50 全样本 7 期限 OOS 表现（76,839 行）</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>预测期限 Horizon</th>
+              <th>t+1</th>
+              <th>t+3</th>
+              <th>t+5</th>
+              <th>t+10</th>
+              <th>t+20</th>
+              <th>t+40</th>
+              <th>t+60</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td><strong>Dual-Expert 50/50 OOS IC</strong></td>
+              <td><code>0.0235</code></td>
+              <td><strong><code>0.0338</code></strong></td>
+              <td><code>0.0398</code></td>
+              <td><strong><code>0.0449</code></strong></td>
+              <td><code>0.0956</code></td>
+              <td><strong><code>0.1411</code></strong></td>
+              <td><strong><code>0.1688</code></strong></td>
+            </tr>
+            <tr>
+              <td><strong>方向准确率 DA</strong></td>
+              <td><code>52.10%</code></td>
+              <td><code>52.84%</code></td>
+              <td><code>53.21%</code></td>
+              <td><code>53.68%</code></td>
+              <td><code>54.92%</code></td>
+              <td><code>55.89%</code></td>
+              <td><strong><code>56.76%</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-h">四大宏观体制子区间对比：v1 vs v2 vs v3 vs Dual-Expert 50/50</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>模型版本</th>
+              <th>2016–2019<br>(低波分化期)</th>
+              <th>2020–2022<br>(疫情与激进加息)</th>
+              <th>2023–2025H1<br>(高息平台震荡)</th>
+              <th>2025H2–2026<br>(降息周期切换)</th>
+              <th>15x 全样本收益 / SR / MDD</th>
+              <th>25x 全样本收益 / SR / MDD</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>v1</code> (长周期水平)</td>
+              <td>强正 IC</td>
+              <td>较强正 IC<br>(2016–22 <code>+571.55%</code>)</td>
+              <td style="color:#8A6A2E;font-weight:700;"><code>-49.90%</code><br>(<code>t+10 -0.0989</code>, <code>t+60 -0.1154</code>)</td>
+              <td>正 IC 恢复</td>
+              <td>高前期波动</td>
+              <td>盲区大幅回撤</td>
+            </tr>
+            <tr>
+              <td><code>v2</code> (短周期脉冲)</td>
+              <td>微弱</td>
+              <td style="color:#8A6A2E;"><code>t+10 -0.0838</code><br>(2016–22 仅 <code>+5.07%</code>)</td>
+              <td style="color:#21634B;font-weight:700;"><code>+67.07%</code><br>(<code>t+60 IC +0.3071</code>)</td>
+              <td>正 IC</td>
+              <td>早期收益明显流失</td>
+              <td>不适用于长周期</td>
+            </tr>
+            <tr class="fail-row">
+              <td><code>v3</code> (21f 单模型)</td>
+              <td>正 IC</td>
+              <td>中等</td>
+              <td style="color:#8A6A2E;font-weight:700;"><code>-34.32%</code><br>(<code>train 0.4294</code> vs <code>val 0.1440</code>)</td>
+              <td>衰减</td>
+              <td>表征冲突，未采用</td>
+              <td>表征冲突，未采用</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>Dual-Expert 50/50</strong></td>
+              <td><strong>全正 IC</strong></td>
+              <td><strong>全正 IC</strong></td>
+              <td><strong>正 IC 稳健穿越</strong></td>
+              <td><strong>全正 IC</strong></td>
+              <td><strong><code>+667.23%</code> · SR <code>0.964</code> · MDD <code>-28.57%</code></strong></td>
+              <td><strong><code>+1939.86%</code> · SR <code>0.976</code> · MDD <code>-40.48%</code></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="point-notes" style="--fc:var(--forest);">
+        <strong>架构定型结论：</strong>为什么不把 50/50 改成动态权重门控（MoE Gate）？在非平稳外汇市场中，门控网络本身需要额外的体制标签监督，容易像 <code>IC-Sel</code> 一样在样本外过拟合；而两个结构正交的专家（<code>Expanding Macro</code> vs <code>252d FiLM+GRU</code>）在概率空间进行 <code>50/50</code> 等权平均，等价于免费的方差缩减与体制对冲，成为下游 Stage 5–7（AKF + GARCH + Layer 4 Gateway）稳健的 Alpha 底座。
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Lightbox Modal -->
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="图表放大预览">
+  <img id="lightboxImg" src="" alt="">
+  <div id="lightboxCap" class="lightbox-cap"></div>
+
+<nav class="pf-pager" aria-label="章节翻页"><a class="pf-pager-card prev" href="/zh/fx-quant-trading-details/data_and_factor_evolution/"><span class="pf-pager-kicker">← 上一章 (2/5)</span><span class="pf-pager-title">数据对齐与 58 因子工程</span></a><a class="pf-pager-card center" href="/zh/projects/fx-quant-trading/"><span class="pf-pager-kicker">项目概览</span><span class="pf-pager-title">返回外汇量化交易项目页</span></a><a class="pf-pager-card next" href="/zh/fx-quant-trading-details/state_and_risk_evolution/"><span class="pf-pager-kicker">下一章 (4/5) →</span><span class="pf-pager-title">自适应卡尔曼与 GARCH 风控</span></a></nav>
+</div>
+
+<script>
+/* ============ 1. TAB & LOCATION.HASH SYNC ============ */
+const TAB_IDS = ["journey", "s123", "s4ab", "dual"];
+const tabLinks = document.querySelectorAll("nav.tabs a[data-tab]");
+const pages = document.querySelectorAll(".page");
+
+function activateTab(tabId, updateHash = true) {
+  if (!TAB_IDS.includes(tabId)) tabId = "journey";
+  tabLinks.forEach(a => a.setAttribute("aria-current", a.dataset.tab === tabId ? "page" : "false"));
+  pages.forEach(p => p.classList.toggle("active", p.id === "p-" + tabId));
+  if (updateHash && location.hash !== "#" + tabId) {
+    history.replaceState(null, "", "#" + tabId);
+  }
+}
+
+tabLinks.forEach(a => {
+  a.addEventListener("click", e => {
+    e.preventDefault();
+    activateTab(a.dataset.tab, true);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash.replace("#", "");
+  if (TAB_IDS.includes(h)) activateTab(h, false);
+});
+
+/* ============ 2. PYTORCH LAYER STRUCTURE SVG TEMPLATES ============ */
+const ARCH_SVG = {
+  S1_Reg: `
+  <svg viewBox="0 0 560 225" role="img" aria-label="PureLstmModel PyTorch Layer Architecture">
+    <defs>
+      <marker id="pa1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <!-- Input -->
+    <rect x="14" y="20" width="118" height="44" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="73" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Input Tensor x</text>
+    <text x="73" y="54" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2F4A60">(B, 20, 14)</text>
+    <path d="M132 42 L152 42" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+    <!-- LayerNorm -->
+    <rect x="155" y="20" width="118" height="44" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="214" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">nn.LayerNorm(14)</text>
+    <text x="214" y="54" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">(B, 20, 14) step-norm</text>
+    <path d="M273 42 L293 42" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+    <!-- LSTM -->
+    <rect x="296" y="16" width="144" height="52" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.4"/>
+    <text x="368" y="35" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">3× nn.LSTM(14→48)</text>
+    <text x="368" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">hid=48 · dropout=0.25</text>
+    <text x="368" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#526159">out: (B, 20, 48)</text>
+    <path d="M440 42 L460 42" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+    <!-- Slice -->
+    <rect x="463" y="20" width="84" height="44" rx="6" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.3"/>
+    <text x="505" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Slice [:, -1, :]</text>
+    <text x="505" y="54" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#526159">(B, 48)</text>
+
+    <!-- Connector to Row 2 -->
+    <path d="M505 64 L505 88 L78 88 L78 106" stroke="#526159" stroke-width="1.4" fill="none" marker-end="url(#pa1)"/>
+
+    <!-- Row 2: MLP Head -->
+    <rect x="18" y="109" width="244" height="50" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="140" y="127" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Sequential MLP Readout Head</text>
+    <text x="140" y="143" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">Dropout(0.25)→Linear(48→32)→ReLU</text>
+    <text x="140" y="155" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#526159">→Dropout(0.25)→Linear(32→1)</text>
+    <path d="M262 134 L286 134" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <!-- Output + Loss -->
+    <rect x="289" y="109" width="112" height="50" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="345" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Output ŷ.squeeze</text>
+    <text x="345" y="146" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2F4A60">(B,) log-ret</text>
+    <path d="M401 134 L421 134" stroke="#526159" stroke-width="1.4" marker-end="url(#pa1)"/>
+
+    <rect x="424" y="109" width="122" height="50" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="485" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#8A6A2E">HuberLoss(δ=0.02)</text>
+    <text x="485" y="146" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#526159">std(ŷ)/std(y)=8–13%</text>
+
+    <!-- Diagnostic bar -->
+    <rect x="18" y="176" width="528" height="34" rx="5" fill="#F6EFDF" stroke="#DDD0B0"/>
+    <text x="282" y="197" text-anchor="middle" font-size="10.5" fill="#6E521F" font-weight="600">诊断病灶：252d 标准化抹除 Carry 水平 · LayerNorm(14) 放大单步宏观脉冲 · 预测退化为 h 日现货滞后</text>
+  </svg>`,
+
+  S2_Ridge: `
+  <svg viewBox="0 0 560 190" role="img" aria-label="Ridge Linear Control Architecture">
+    <defs>
+      <marker id="pa2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="14" y="24" width="132" height="50" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="80" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Step-t Feature Slice</text>
+    <text x="80" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#2F4A60">[Fast(10); Slow(12)] (B,22)</text>
+    <path d="M146 49 L172 49" stroke="#526159" stroke-width="1.4" marker-end="url(#pa2)"/>
+
+    <rect x="175" y="24" width="175" height="50" rx="6" fill="#FFFFFF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="262" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Ridge Closed-Form Solver</text>
+    <text x="262" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#8A6A2E">w = (XᵀX + αI)⁻¹ Xᵀy</text>
+    <path d="M350 49 L376 49" stroke="#526159" stroke-width="1.4" marker-end="url(#pa2)"/>
+
+    <rect x="379" y="24" width="166" height="50" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="462" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#8A6A2E">Static USD Bias Output</text>
+    <text x="462" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">Raw 0.2749 → Demean 0.0038</text>
+
+    <rect x="14" y="98" width="531" height="72" rx="6" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="122" text-anchor="middle" font-size="11.2" font-weight="700" fill="#17251F">截面去均值（Cross-Sectional Demean）对照实验机制</text>
+    <text x="280" y="141" text-anchor="middle" font-size="10.5" fill="#526159">同一线性权重在样本内学到“长期看多 USD”的无条件均值；在单日跨货币排序时 Demeaned IC 趋近于 0。</text>
+    <text x="280" y="158" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#2F4A60">→ 确立 Demeaned IC 为检验真实跨货币择时能力的必查指标</text>
+  </svg>`,
+
+  S2_Cls3: `
+  <svg viewBox="0 0 560 235" role="img" aria-label="TwoBranchLstm PyTorch Layer Architecture">
+    <defs>
+      <marker id="pa3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <!-- Input -->
+    <rect x="10" y="66" width="92" height="52" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="56" y="86" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Input x</text>
+    <text x="56" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">(B, 20, 22)</text>
+
+    <!-- Fork arrows -->
+    <path d="M102 80 L122 80 L122 44 L138 44" stroke="#526159" stroke-width="1.3" fill="none" marker-end="url(#pa3)"/>
+    <path d="M102 104 L122 104 L122 142 L138 142" stroke="#526159" stroke-width="1.3" fill="none" marker-end="url(#pa3)"/>
+
+    <!-- Top Branch: Fast LSTM -->
+    <rect x="141" y="18" width="142" height="52" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="212" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast: 3× nn.LSTM(10→16)</text>
+    <text x="212" y="49" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">x[:,:,:10] (B,20,10)</text>
+    <text x="212" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#526159">slice [:, -1, :] → (B, 16)</text>
+    <path d="M283 44 L301 44" stroke="#526159" stroke-width="1.3" marker-end="url(#pa3)"/>
+
+    <rect x="304" y="18" width="134" height="52" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="371" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast MLP Head</text>
+    <text x="371" y="49" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#2F4A60">Do→Lin(16→16)→ReLU</text>
+    <text x="371" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#526159">→Do→Lin(16→3) (B,3)</text>
+
+    <!-- Bottom Branch: Slow Linear -->
+    <rect x="141" y="116" width="297" height="50" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="290" y="135" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Slow Direct Linear Head: nn.Linear(12 → 3)</text>
+    <text x="290" y="152" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">x[:,-1,10:] (B, 12) → slow_out: (B, 3)</text>
+
+    <!-- Merge -->
+    <path d="M438 44 L456 44 L456 80" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <path d="M438 142 L456 142 L456 104" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <circle cx="456" cy="92" r="12" fill="#EDF3EE" stroke="#21634B" stroke-width="1.5"/>
+    <text x="456" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#21634B">+</text>
+    <path d="M468 92 L482 92" stroke="#526159" stroke-width="1.3" marker-end="url(#pa3)"/>
+
+    <rect x="485" y="64" width="66" height="56" rx="6" fill="#21634B"/>
+    <text x="518" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Softmax</text>
+    <text x="518" y="99" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EDF3EE">(B, 3)</text>
+    <text x="518" y="112" text-anchor="middle" font-size="8.5" fill="#EDF3EE">Down/Flat/Up</text>
+
+    <!-- Footer note -->
+    <rect x="10" y="182" width="541" height="40" rx="5" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="200" text-anchor="middle" font-size="10.5" font-weight="600" fill="#17251F">TwoBranchLstm · Triple-Barrier 3-Class CE (corr_past = -0.0074，消除滞后)</text>
+    <text x="280" y="215" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">限制：固定 |score|&gt;0.10 致 47/48 Hold；单季度 N=240 样本量不足</text>
+  </svg>`,
+
+  S3_WF: `
+  <svg viewBox="0 0 560 220" role="img" aria-label="44-Fold 5d-Purge Walk-Forward Split and Model">
+    <defs>
+      <marker id="pa4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <!-- Split Bar -->
+    <text x="14" y="24" font-size="11" font-weight="700" fill="#2F4A60">44-Fold 5d-Purge 因果滚动窗口结构 (2016Q1–2026Q4, 11 年)</text>
+    <rect x="14" y="34" width="210" height="36" rx="5" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="119" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Train (Expanding)</text>
+    <text x="119" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#2F4A60">fit Z-score + weights</text>
+
+    <rect x="228" y="34" width="52" height="36" rx="4" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.2"/>
+    <text x="254" y="50" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A6A2E">5d</text>
+    <text x="254" y="62" text-anchor="middle" font-size="8.8" fill="#8A6A2E">Purge</text>
+
+    <rect x="284" y="34" width="102" height="36" rx="5" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="335" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Val (12m)</text>
+    <text x="335" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#21634B">Early-Stop</text>
+
+    <rect x="390" y="34" width="52" height="36" rx="4" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.2"/>
+    <text x="416" y="50" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A6A2E">5d</text>
+    <text x="416" y="62" text-anchor="middle" font-size="8.8" fill="#8A6A2E">Purge</text>
+
+    <rect x="446" y="34" width="100" height="36" rx="5" fill="#2F4A60"/>
+    <text x="496" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Holdout (3m)</text>
+    <text x="496" y="63" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#EBF0F4">OOS Eval (44×)</text>
+
+    <!-- Model below -->
+    <path d="M280 72 L280 94" stroke="#526159" stroke-width="1.4" marker-end="url(#pa4)"/>
+    <rect x="14" y="98" width="532" height="58" rx="6" fill="#FFFFFF" stroke="#C5D0C8" stroke-width="1.3"/>
+    <text x="280" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">每折独立训练 TwoBranchLstm (3 Seeds: 42, 102, 202) → t+5 Triple-Barrier CE</text>
+    <text x="280" y="135" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#2F4A60">v1 (~2,015p): 1L LSTM(16) + PairEmb(4,4)  |  v2 (~6,506p): 3L LSTM(16) + MLP(16→16→3)</text>
+    <text x="280" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">Zero-Gap Train+Val Refit (max(best_epoch, 2)) · 半数折叠 best_epoch=1</text>
+
+    <!-- Diagnostic -->
+    <rect x="14" y="170" width="532" height="36" rx="5" fill="#F6EFDF" stroke="#DDD0B0"/>
+    <text x="280" y="192" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6E521F">SNR 瓶颈：5日漂移 0.08% vs 波动 1.4% (SNR≈0.06) + carry_short/2y/real 共线性 0.90–0.98</text>
+  </svg>`,
+
+  S4_RunAC: `
+  <svg viewBox="0 0 560 220" role="img" aria-label="Stage 4A Seq2Seq 12f Architecture">
+    <defs>
+      <marker id="pa5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <rect x="12" y="18" width="150" height="44" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="87" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast: (B, 20, 10)</text>
+    <text x="87" y="51" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">1L LSTM(hid=32) → (B,32)</text>
+
+    <rect x="12" y="72" width="150" height="36" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="87" y="94" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">Slow: V2 (B, 12) + PairEmb(4,4)</text>
+
+    <path d="M162 40 L185 40 L185 62" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <path d="M162 90 L185 90 L185 68" stroke="#526159" stroke-width="1.3" fill="none"/>
+
+    <rect x="188" y="34" width="136" height="60" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="256" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Concat &amp; MLP Head</text>
+    <text x="256" y="70" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#2F4A60">[h_T; slow; p_emb] (B,48)</text>
+    <text x="256" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#526159">→ Linear → (B, H, 3)</text>
+
+    <path d="M324 64 L344 64" stroke="#526159" stroke-width="1.3" marker-end="url(#pa5)"/>
+    <rect x="347" y="28" width="200" height="72" rx="6" fill="#2F4A60"/>
+    <text x="447" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Multi-Horizon Masked CE</text>
+    <text x="447" y="65" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EBF0F4">ignore_index = -100</text>
+    <text x="447" y="82" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EDF3EE">t+60 IC: Run A 0.0807 · C 0.0798</text>
+
+    <rect x="12" y="128" width="535" height="76" rx="6" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">Run A (60d Purge) vs Run C (split_realtime Causal Mask)</text>
+    <text x="280" y="167" text-anchor="middle" font-size="10.2" fill="#526159">Run A 在 Train/Val 边界丢弃 60 个交易日防止长周期标签重叠；Run C 仅屏蔽跨越边界的 (i, h) 期限，</text>
+    <text x="280" y="183" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#21634B">保留临近边界的短端监督信号，且严格执行 SELECT_BY="loss" 早停。</text>
+  </svg>`,
+
+  S4_Trap: `
+  <svg viewBox="0 0 560 215" role="img" aria-label="Stage 4A Overfitting Controls">
+    <rect x="14" y="18" width="255" height="106" rx="7" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.4"/>
+    <text x="141" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8A6A2E">对照 A · Run B (冗余动量 + 强制训练)</text>
+    <text x="141" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">12f V2 + 6 衍生动量 (18f)</text>
+    <text x="141" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">min_epochs = 5, lr = 3e-4</text>
+    <text x="141" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="700" fill="#6E521F">t+60 IC: 0.0807 → 0.0431 (减半)</text>
+    <text x="141" y="112" text-anchor="middle" font-size="9.5" fill="#526159">共线动量与强制 5 轮触发训练集过拟合</text>
+
+    <rect x="291" y="18" width="255" height="106" rx="7" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.4"/>
+    <text x="418" y="40" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8A6A2E">对照 B · IC-Sel (验证集 Rank 追逐)</text>
+    <text x="418" y="60" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">12f V2, split_realtime</text>
+    <text x="418" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#17251F">checkpoint: select_by = "ic"</text>
+    <text x="418" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="700" fill="#6E521F">t+60 IC: 0.0149 · Demean -0.0008</text>
+    <text x="418" y="112" text-anchor="middle" font-size="9.5" fill="#526159">有限验证集上挑选 IC 峰值等价于拟合噪声</text>
+
+    <rect x="14" y="140" width="532" height="58" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.4"/>
+    <text x="280" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#21634B">确立 Stage 4 核心训练准则</text>
+    <text x="280" y="182" text-anchor="middle" font-family="JetBrains Mono" font-size="10.2" fill="#17251F">1) SELECT_BY="loss" (Cross-Entropy)  2) 禁用共线价格衍生特征  3) min_epochs=1</text>
+  </svg>`,
+
+  S4_RunDv1: `
+  <svg viewBox="0 0 560 235" role="img" aria-label="Seq2SeqSoftmaxLstm PyTorch Layer Architecture">
+    <defs>
+      <marker id="pa6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#526159"/>
+      </marker>
+    </defs>
+    <!-- Fast Stream -->
+    <rect x="12" y="16" width="110" height="44" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="67" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast Shocks</text>
+    <text x="67" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">(B, 20, 10)</text>
+    <path d="M122 38 L140 38" stroke="#526159" stroke-width="1.3" marker-end="url(#pa6)"/>
+
+    <rect x="143" y="14" width="146" height="48" rx="6" fill="#FFFFFF" stroke="#21634B" stroke-width="1.3"/>
+    <text x="216" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">3× nn.LSTM(10→12)</text>
+    <text x="216" y="47" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">do=0.25 → h_T (B, 12)</text>
+
+    <!-- Slow Stream -->
+    <rect x="12" y="74" width="277" height="42" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="150" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Slow Macro Stream: (B, 18) [Expanding Z]</text>
+    <text x="150" y="107" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">12 SLOW_FEATURES_V2 + 6 MACRO_CORE</text>
+
+    <!-- PairEmb -->
+    <rect x="12" y="126" width="277" height="36" rx="6" fill="#F1F4F1" stroke="#C5D0C8" stroke-width="1.2"/>
+    <text x="150" y="148" text-anchor="middle" font-family="JetBrains Mono" font-size="9.6" fill="#526159">Run D: PairEmb(4,4) | 7h v1: 已移除 pair_ids</text>
+
+    <!-- Concat & MLP -->
+    <path d="M289 38 L308 38 L308 78" stroke="#526159" stroke-width="1.3" fill="none"/>
+    <path d="M289 95 L308 95" stroke="#526159" stroke-width="1.3" marker-end="url(#pa6)"/>
+
+    <rect x="311" y="34" width="136" height="84" rx="6" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.4"/>
+    <text x="379" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">Concat + MLP Head</text>
+    <text x="379" y="71" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">[h_T ; x_slow] (B, 30)</text>
+    <text x="379" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">Lin(30→24)→ReLU</text>
+    <text x="379" y="101" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#526159">→Do(0.25)→Lin(24→21)</text>
+
+    <path d="M447 76 L465 76" stroke="#526159" stroke-width="1.3" marker-end="url(#pa6)"/>
+    <rect x="468" y="42" width="80" height="68" rx="6" fill="#2F4A60"/>
+    <text x="508" y="64" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">7-Horizon</text>
+    <text x="508" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" fill="#EBF0F4">(B, 7, 3)</text>
+    <text x="508" y="96" text-anchor="middle" font-size="8.8" fill="#EDF3EE">Softmax</text>
+
+    <!-- Bottom bar -->
+    <rect x="12" y="176" width="536" height="44" rx="5" fill="#EDF3EE" stroke="#B9CFC2"/>
+    <text x="280" y="194" text-anchor="middle" font-size="10.5" font-weight="600" fill="#17251F">Horizons: (1, 3, 5, 10, 20, 40, 60) · train CE 1.0474 vs val CE 1.0545 (+0.0071)</text>
+    <text x="280" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">Attribution: MACRO_CORE +0.1163 · SLOW_V2 +0.1031 · Fast LSTM t+3 -0.0029</text>
+  </svg>`,
+
+  S4_v2: `
+  <svg viewBox="0 0 560 235" role="img" aria-label="v2 Short-Cycle FiLM and GRUCell Architecture">
+    <defs>
+      <marker id="pa7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#21634B"/>
+      </marker>
+    </defs>
+    <!-- Inputs -->
+    <rect x="12" y="16" width="126" height="44" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="75" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">Fast Shocks</text>
+    <text x="75" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#21634B">(B, 20, 10)</text>
+
+    <rect x="12" y="68" width="126" height="46" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="75" y="86" text-anchor="middle" font-size="10.2" font-weight="700" fill="#17251F">Slow *_pair (252d Z)</text>
+    <text x="75" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">(B, 18) + 4y Decay</text>
+
+    <rect x="12" y="122" width="126" height="38" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="75" y="138" text-anchor="middle" font-size="10.2" font-weight="700" fill="#17251F">PairEmb(4, 4)</text>
+    <text x="75" y="152" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#8A6A2E">→ FiLM(γ, β)</text>
+
+    <!-- Arrows -->
+    <path d="M138 38 L160 38" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+    <path d="M138 91 L160 91" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+    <path d="M138 141 L212 141 L212 118" stroke="#8A6A2E" stroke-width="1.3" fill="none" marker-end="url(#pa7)"/>
+
+    <!-- Encoder & FiLM -->
+    <rect x="163" y="16" width="136" height="44" rx="6" fill="#FFFFFF" stroke="#21634B" stroke-width="1.3"/>
+    <text x="231" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">2× nn.LSTM(10→24)</text>
+    <text x="231" y="50" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">do=0.20 · ~14k params</text>
+
+    <rect x="163" y="68" width="136" height="46" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="231" y="87" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">FiLM Conditioning</text>
+    <text x="231" y="103" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">γ⊙[h_T; x_slow] + β</text>
+
+    <path d="M299 38 L318 38 L318 76" stroke="#21634B" stroke-width="1.3" fill="none"/>
+    <path d="M299 91 L322 91" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+
+    <!-- GRUCell Decoder -->
+    <rect x="325" y="40" width="132" height="74" rx="6" fill="#FFFFFF" stroke="#21634B" stroke-width="1.4"/>
+    <text x="391" y="60" text-anchor="middle" font-size="10.8" font-weight="700" fill="#17251F">GRUCell Decoder</text>
+    <text x="391" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">7-step Horizon Unroll</text>
+    <text x="391" y="93" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#526159">h_1 → h_3 → ... → h_60</text>
+    <text x="391" y="107" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#526159">Shared Linear(→3)</text>
+
+    <path d="M457 77 L474 77" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa7)"/>
+    <rect x="477" y="48" width="72" height="58" rx="6" fill="#21634B"/>
+    <text x="513" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">P_v2</text>
+    <text x="513" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#EDF3EE">(B, 7, 3)</text>
+
+    <!-- Bottom -->
+    <rect x="12" y="176" width="537" height="44" rx="5" fill="#EDF3EE" stroke="#B9CFC2"/>
+    <text x="280" y="194" text-anchor="middle" font-size="10.5" font-weight="600" fill="#17251F">修复 2023–25H1 平台盲区：15x +67.07% (t+60 IC +0.3071) · 修复 May-2026 NaN 缺口</text>
+    <text x="280" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#8A6A2E">对称局限：忘却绝对利差水平，2016–22 降至 +5.07%</text>
+  </svg>`,
+
+  S4_v3: `
+  <svg viewBox="0 0 560 210" role="img" aria-label="v3 Single-Model 21f Representation Conflict">
+    <defs>
+      <marker id="pa8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#8A6A2E"/>
+      </marker>
+    </defs>
+    <rect x="14" y="20" width="150" height="42" rx="6" fill="#EBF0F4" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="89" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">18f Expanding Levels</text>
+    <text x="89" y="53" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#2F4A60">v1 静态利率与利差水平</text>
+
+    <rect x="14" y="72" width="150" height="42" rx="6" fill="#EDF3EE" stroke="#21634B" stroke-width="1.3"/>
+    <text x="89" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#17251F">3f Short Impulses</text>
+    <text x="89" y="105" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#21634B">d_carry_5d, ma_5_20, cftc</text>
+
+    <path d="M164 41 L188 41 L188 64" stroke="#8A6A2E" stroke-width="1.3" fill="none"/>
+    <path d="M164 93 L188 93 L188 70" stroke="#8A6A2E" stroke-width="1.3" fill="none"/>
+
+    <rect x="192" y="34" width="168" height="68" rx="6" fill="#F6EFDF" stroke="#8A6A2E" stroke-width="1.5"/>
+    <text x="276" y="54" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8A6A2E">Shared Bottleneck MLP(24)</text>
+    <text x="276" y="71" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#17251F">2L LSTM(16) + 21f (~6kp)</text>
+    <text x="276" y="88" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6E521F">水平梯度 ↔ 脉冲梯度冲突</text>
+
+    <path d="M360 68 L382 68" stroke="#8A6A2E" stroke-width="1.3" marker-end="url(#pa8)"/>
+    <rect x="385" y="34" width="160" height="68" rx="6" fill="#FFFFFF" stroke="#8A6A2E" stroke-width="1.3"/>
+    <text x="465" y="55" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8A6A2E">OOS 过拟合与回撤</text>
+    <text x="465" y="72" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#17251F">train 0.4294 → val 0.1440</text>
+    <text x="465" y="89" text-anchor="middle" font-family="JetBrains Mono" font-size="9.8" font-weight="700" fill="#6E521F">2023–25H1: -34.32%</text>
+
+    <rect x="14" y="132" width="531" height="60" rx="6" fill="#F1F4F1" stroke="#C5D0C8"/>
+    <text x="280" y="155" text-anchor="middle" font-size="11" font-weight="700" fill="#17251F">实证结论：单一瓶颈层无法同时保留“扩张窗口绝对水平”与“252d 相对脉冲”</text>
+    <text x="280" y="175" text-anchor="middle" font-size="10.2" fill="#526159">→ 停止单模型合并方案，转为物理隔离双专家架构（Dual-Expert 50/50）</text>
+  </svg>`,
+
+  S4_Dual: `
+  <svg viewBox="0 0 560 275" role="img" aria-label="Dual-Expert 50/50 PyTorch Layer and Tensor Structure">
+    <defs>
+      <marker id="pa9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1 L10 5 L0 9 z" fill="#21634B"/>
+      </marker>
+    </defs>
+
+    <!-- Expert v1 Box -->
+    <rect x="10" y="10" width="420" height="114" rx="8" fill="#EBF0F4" fill-opacity="0.65" stroke="#2F4A60" stroke-width="1.3"/>
+    <text x="20" y="27" font-size="10.5" font-weight="700" fill="#2F4A60">EXPERT v1 · 长周期宏观水平 (Expanding Window Z)</text>
+
+    <rect x="20" y="36" width="114" height="36" rx="5" fill="#FFFFFF" stroke="#2F4A60"/>
+    <text x="77" y="51" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Fast (B, 20, 10)</text>
+    <text x="77" y="65" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#2F4A60">→ 3×LSTM(hid=12)</text>
+
+    <rect x="20" y="78" width="114" height="36" rx="5" fill="#FFFFFF" stroke="#2F4A60"/>
+    <text x="77" y="93" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Slow (B, 18)</text>
+    <text x="77" y="107" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#526159">12 V2 + 6 MACRO_CORE</text>
+
+    <path d="M134 54 L152 54 L152 72" stroke="#2F4A60" stroke-width="1.2" fill="none"/>
+    <path d="M134 96 L152 96 L152 78" stroke="#2F4A60" stroke-width="1.2" fill="none"/>
+
+    <rect x="156" y="40" width="164" height="68" rx="5" fill="#FFFFFF" stroke="#2F4A60" stroke-width="1.2"/>
+    <text x="238" y="57" text-anchor="middle" font-size="10" font-weight="700" fill="#17251F">Seq2SeqSoftmaxLstm</text>
+    <text x="238" y="72" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#2F4A60">+ PairEmb(4,4) → Concat</text>
+    <text x="238" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#2F4A60">MLP(24→7×3) → Softmax</text>
+    <text x="238" y="100" text-anchor="middle" font-size="8.5" fill="#526159">2016–22 15x: +571.55%</text>
+
+    <path d="M320 74 L340 74" stroke="#2F4A60" stroke-width="1.3" marker-end="url(#pa9)"/>
+    <rect x="343" y="52" width="76" height="44" rx="5" fill="#2F4A60"/>
+    <text x="381" y="71" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">P_v1</text>
+    <text x="381" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#EBF0F4">(B, 7, 3)</text>
+
+    <!-- Expert v2 Box -->
+    <rect x="10" y="136" width="420" height="122" rx="8" fill="#EDF3EE" fill-opacity="0.75" stroke="#21634B" stroke-width="1.3"/>
+    <text x="20" y="153" font-size="10.5" font-weight="700" fill="#21634B">EXPERT v2 · 短周期体制脉冲 (252d Z + *_pair + 4y Decay)</text>
+
+    <rect x="20" y="162" width="114" height="38" rx="5" fill="#FFFFFF" stroke="#21634B"/>
+    <text x="77" y="178" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Fast (B, 20, 10)</text>
+    <text x="77" y="192" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">→ 2×LSTM(hid=24)</text>
+
+    <rect x="20" y="206" width="114" height="42" rx="5" fill="#FFFFFF" stroke="#21634B"/>
+    <text x="77" y="222" text-anchor="middle" font-size="9.8" font-weight="700" fill="#17251F">Slow (B, 18) *_pair</text>
+    <text x="77" y="236" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#8A6A2E">+ PairEmb(4,4) FiLM</text>
+
+    <path d="M134 181 L152 181 L152 199" stroke="#21634B" stroke-width="1.2" fill="none"/>
+    <path d="M134 227 L152 227 L152 205" stroke="#21634B" stroke-width="1.2" fill="none"/>
+
+    <rect x="156" y="166" width="164" height="76" rx="5" fill="#FFFFFF" stroke="#21634B" stroke-width="1.2"/>
+    <text x="238" y="183" text-anchor="middle" font-size="10" font-weight="700" fill="#17251F">FiLM + GRUCell Decoder</text>
+    <text x="238" y="198" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">γ⊙feat+β → 7-step GRU</text>
+    <text x="238" y="213" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">Linear(24→3) → Softmax</text>
+    <text x="238" y="229" text-anchor="middle" font-size="8.5" fill="#526159">2023–25H1: +67.07% (IC +0.307)</text>
+
+    <path d="M320 204 L340 204" stroke="#21634B" stroke-width="1.3" marker-end="url(#pa9)"/>
+    <rect x="343" y="182" width="76" height="44" rx="5" fill="#21634B"/>
+    <text x="381" y="201" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">P_v2</text>
+    <text x="381" y="216" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#EDF3EE">(B, 7, 3)</text>
+
+    <!-- 50/50 Blend -->
+    <path d="M419 74 L446 74 L446 122" stroke="#21634B" stroke-width="1.6" fill="none"/>
+    <path d="M419 204 L446 204 L446 156" stroke="#21634B" stroke-width="1.6" fill="none"/>
+    <rect x="434" y="114" width="118" height="50" rx="7" fill="#21634B"/>
+    <text x="493" y="133" text-anchor="middle" font-size="10.8" font-weight="700" fill="#FFFFFF">0.5 P_v1 + 0.5 P_v2</text>
+    <text x="493" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="9.2" fill="#EDF3EE">Dual-Expert (B,7,3)</text>
+    <text x="493" y="176" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#21634B">t+1,3,5,10,20,40,60</text>
+    <text x="493" y="190" text-anchor="middle" font-family="JetBrains Mono" font-size="8.8" fill="#17251F">→ Stage 5 AKF</text>
+  </svg>`
+};
+
+/* ============ 3. INTERACTIVE SVG TREE & DETAIL PANEL ============ */
+const svg = document.getElementById("treeSvg");
+const detailPanel = document.getElementById("detailPanel");
+
+const INFO = {
+  S1_Reg: {
+    k: "Stage 1 · 序列回归基线", c: "#8A6A2E",
+    t: "PureLstmModel 序列回归 (HuberLoss)", e: "fx_models/alpha/step1_pure_lstm_baseline.ipynb",
+    one: "直接用多层 LSTM / 3L MLP 回归未来 h 日对数收益，在单折 Holdout 上因 Bayes 最优收缩退化为 h 日现货滞后。",
+    fx: "$$\\text{HuberLoss}(\\delta=0.02), \\quad \\frac{\\text{std}(\\hat{y})}{\\text{std}(y)} = 8\\%\\text{–}13\\%, \\quad R^2_{\\text{OOS}} = -2.77\\%$$",
+    specs: [
+      ["输入张量", "<code>x: (B, 20, 14)</code>，<code>252d</code> 滚动 Z-score 标准化"],
+      ["网络层结构", "<code>LayerNorm(14)</code> → <code>3×LSTM(hid=48, do=0.25)</code> → <code>Linear(48→32)+ReLU+Do(0.25)→Linear(32→1)</code>"],
+      ["消融实验", "<code>6y_h5</code>, <code>15y_h5</code>, <code>15y_h3</code>, <code>15y_h2</code>; <code>v1</code> (31,201p) vs <code>v2</code> (3L MLP)"],
+      ["诊断发现", "<code>252d</code> Z 抹除 Carry 水平；<code>v2</code> 出现 <code>USDJPY +0.4499</code> vs <code>AUDUSD -0.4767</code> 极性冲突"]
+    ],
+    ul: [
+      "<code>AUDUSD 15y_h5</code> 方向准确率 <code>61.67%</code> 但 <code>IC = -0.4926</code>，揭示高 DA 来自单边漂移而非择时能力。"
+    ]
+  },
+  S2_Ridge: {
+    k: "Stage 2 · 线性对照组", c: "#8A6A2E",
+    t: "Ridge / tb_reg 静态偏差对照", e: "fx_models/alpha/step2_softmax_vs_regression.ipynb",
+    one: "作为线性与连续回归对照，揭示了“原始 IC 偏高但截面去均值后归零”的静态看多 USD 偏差。",
+    fx: "$$\\text{Raw IC} = 0.2749 \\xrightarrow{\\text{Cross-Sectional Demean}} \\text{Demeaned IC} = 0.0038$$",
+    specs: [
+      ["特征输入", "<code>Fast (10d) + Slow (12d)</code> 在时间步 <code>t</code> 的截面向量 <code>(B, 22)</code>"],
+      ["求解形式", "线性闭式解 $w = (X^\\top X + \\alpha I)^{-1} X^\\top y$"],
+      ["诊断结论", "线性模型主要学到样本内美元长期走强的无条件均值，缺少跨货币择时分辨力"]
+    ],
+    ul: [
+      "确立 <strong>Demeaned IC</strong> 作为检验真实跨期 Alpha 的核心评估标准。"
+    ]
+  },
+  S2_Cls3: {
+    k: "Stage 2 · 双分支三分类", c: "#2F4A60",
+    t: "TwoBranchLstm 三分类 (h5_tb_cls3)", e: "fx_models/alpha/step2_softmax_vs_regression.ipynb",
+    one: "将目标改为带止盈/止损/超时的三分类 Softmax，消除现货滞后（corr_past = -0.0074），但受限于单季度样本与固定阈值。",
+    fx: "$$\\text{IC}_{\\text{raw}} = 0.3614, \\quad \\text{IC}_{\\text{demeaned}} = 0.2155, \\quad \\text{AUC} = 0.6918$$",
+    specs: [
+      ["输入张量", "<code>Fast x[:,:,:10]: (B, 20, 10)</code> + <code>Slow x[:,-1,10:]: (B, 12)</code>"],
+      ["网络层结构", "Fast <code>3×LSTM(hid=16)→MLP(16→16→3)</code> + Slow <code>Linear(12→3)</code> → <code>Softmax(3)</code>"],
+      ["参数规模", "<code>v1</code> (<code>2,015p</code>) 与 <code>v2</code> (<code>6,506p</code>); 优于 <code>tb_reg</code> 与二分类 <code>tb_cls</code>"],
+      ["暴露局限", "固定阈值 <code>|score| &gt; 0.10</code> 导致 <code>47/48</code> 天空仓；单季度 <code>N=240</code> Bootstrap CI 较宽"]
+    ],
+    ul: [
+      "证明三分类概率输出优于连续回归，推动后续改用连续仓位映射与多折检验。"
+    ]
+  },
+  S3_WF: {
+    k: "Stage 3 · 滚动检验", c: "#2F4A60",
+    t: "44 折 Walk-Forward 滚动检验 (t+5)", e: "fx_models/alpha/step3_walk_forward.ipynb",
+    one: "将 Stage 2 胜出的 TwoBranchLstm 推入 11 年 44 折滚动重训，样本外 IC 降至 +0.0077，验证 t+5 单期限受限于信噪比瓶颈。",
+    fx: "$$\\text{SNR}_{t+5} \\approx \\frac{0.08\\%}{1.4\\%} \\approx 0.06, \\quad \\text{IC}_{\\text{WF}} = +0.0077\\;(\\text{Demeaned }+0.0004)$$",
+    specs: [
+      ["切分协议", "11 年 44 折滚动重训，<code>5d Purge</code> 隔离 + <code>12m Val</code> + Zero-Gap <code>Train+Val</code> Refit"],
+      ["44 折对比", "<code>tb_cls3</code> IC <code>+0.0077</code> (Sharpe <code>+0.111</code>, <code>7/11</code> 年为负); <code>tb_reg -0.0143</code>; <code>ridge -0.0192</code>"],
+      ["训练病理", "半数折叠 <code>best_epoch=1</code> 即早停，均值主要靠 <code>2026 +0.130</code> 拉正；<code>carry</code> 共线性 <code>0.90–0.98</code>"]
+    ],
+    ul: [
+      "得出核心物理约束：宏观变量在 5 天内难以充分兑现，必须向 <code>t+40 / t+60</code> 长视野迁移。"
+    ]
+  },
+  S4_RunAC: {
+    k: "Stage 4A · 视野迁移", c: "#2F4A60",
+    t: "Run A & Run C (12f Seq2Seq 多期限)", e: "fx_models/alpha/step4_seq2seq_multi_horizon.ipynb",
+    one: "采用 Seq2Seq 联合预测多期限，通过 60d purge 隔离标签重叠（Run A）与实时掩码（Run C），在 t+60 成功越过 SNR 瓶颈。",
+    fx: "$$\\text{Run A } t+60\\text{ IC} = 0.0807\\;(\\text{Demeaned } 0.0673,\\; t=2.16), \\quad \\text{Run C} = 0.0798$$",
+    specs: [
+      ["网络配置", "<code>1L LSTM(hid=32)</code> + <code>Slow V2 (12f)</code> + <code>PairEmb(4,4)</code> → 多期限联合分类"],
+      ["关键机制", "<code>Run A</code>: <code>60d</code> purge; <code>Run C</code>: <code>split_realtime</code> <code>ignore_index=-100</code> 掩码"],
+      ["阶段意义", "首次在严格 Walk-Forward 下取得统计显著 (<code>t=2.16</code>) 的截面 Alpha"]
+    ],
+    ul: [
+      "为 Stage 4B 注入双边宏观特征奠定了干净的多期限底座。"
+    ]
+  },
+  S4_Trap: {
+    k: "Stage 4A · 过拟合对照", c: "#8A6A2E",
+    t: "Run B 与 IC-Sel 对照实验", e: "Ablation Controls :: Run B & IC-Sel",
+    one: "Run B 堆砌衍生动量并强制 min_epochs=5，IC-Sel 改用验证集 IC 选模，均导致 OOS 泛化能力下降。",
+    fx: "$$\\text{Run B } t+60\\text{ IC} = 0.0431, \\quad \\text{IC-Sel } t+60\\text{ IC} = 0.0149\\;(\\text{Demeaned }-0.0008)$$",
+    specs: [
+      ["Run B 对照", "<code>12 V2 + 6 衍生动量 (18f)</code> + <code>min_epochs=5</code> → <code>t+60</code> IC 较 Run A 减半"],
+      ["IC-Sel 对照", "<code>select_by=\"ic\"</code> 在有限验证集上追逐 Rank 噪声，削弱 OOS 泛化"],
+      ["训练准则", "确立 <code>SELECT_BY=\"loss\"</code>（按交叉熵损失早停）与 <code>min_epochs=1</code>"]
+    ],
+    ul: [
+      "验证集早停必须以校准后的交叉熵损失为基准，避免追逐单折排序噪声。"
+    ]
+  },
+  S4_RunDv1: {
+    k: "Stage 4B · 双边宏观提升", c: "#2F4A60",
+    t: "Run D (18f MACRO_CORE) & 7-Horizon v1", e: "fx_models/alpha/step4_seq2seq_multi_horizon.ipynb",
+    one: "向 12f 注入 6 个正交双边宏观特征（MACRO_CORE），使 t+60 IC 翻倍至 0.1702；随后重构为 7 期限（76,839 行）v1 模型。",
+    fx: "$$\\text{Run D } t+60\\text{ IC} = 0.1702\\;[+0.063, +0.310], \\quad \\text{Demeaned} = 0.1611\\;(t=4.51)$$",
+    specs: [
+      ["输入维度", "Fast <code>(B, 20, 10)</code> + Slow <code>(B, 18)</code> = <code>12 SLOW_V2 + 6 MACRO_CORE</code>"],
+      ["7h v1 层结构", "<code>3×LSTM(hid=12, do=0.25)</code> + <code>Concat(30)</code> → <code>Linear(30→24)+ReLU+Do→Linear(24→21)</code> → <code>(B,7,3)</code>"],
+      ["Run D 指标", "<code>DA = 56.73%</code>, <code>AUC = 0.5939</code> (同期 <code>mh_ridge</code> Demeaned <code>-0.0192</code>)"],
+      ["7h v1 泛化", "76,839 行全样本; <code>train CE 1.0474</code> vs <code>val CE 1.0545</code>; <code>t+40 0.1156</code>, <code>t+60 0.1390</code>"]
+    ],
+    ul: [
+      "Permutation Importance：<code>MACRO_CORE +0.1163</code>, <code>SLOW_FEATURES_V2 +0.1031</code>, Fast LSTM <code>t+3 -0.0029</code>。"
+    ]
+  },
+  S4_v2: {
+    k: "Stage 4C · 短周期专家", c: "#21634B",
+    t: "v2 短周期体制脉冲专家 (FiLM + GRUCell)", e: "Stage 4C Regime-Impulse Expert",
+    one: "针对 v1 在 2023–2025H1 高息平台期 -49.90% 的盲区，构建 252d Z-score + *_pair + 4y 半衰期加权的 FiLM+GRU 模型。",
+    fx: "$$\\text{2023–25H1: }+67.07\\%\\text{ @ 15x}\\;(\\text{t+60 IC }+0.3071), \\quad \\text{2016–22: }+5.07\\%$$",
+    specs: [
+      ["输入与标准化", "<code>Fast (B,20,10)</code> + <code>Slow (B,18) *_pair</code>，<code>252d</code> 滚动 Z-score + <code>4y</code> 指数半衰期加权"],
+      ["网络层结构", "<code>2×LSTM(hid=24, do=0.20)</code> + <code>PairEmb(4,4) FiLM(γ,β)</code> → <code>GRUCell</code> 7 步展开 (~14k 参数)"],
+      ["对称局限", "忘却长期利率绝对水平，<code>2020–2022</code> <code>t+10</code> IC <code>-0.0838</code>; <code>train_ic 0.3009</code> vs <code>val_ic 0.1112</code>"]
+    ],
+    ul: [
+      "与 <code>v1</code> 形成周期互补：<code>v1</code> 擅长低息趋势期，<code>v2</code> 擅长高息震荡期。"
+    ]
+  },
+  S4_v3: {
+    k: "Stage 4C · 混合对照", c: "#8A6A2E",
+    t: "v3 单模型 21f 混合（表征冲突）", e: "Stage 4C Single-Model Ablation",
+    one: "尝试将长周期水平特征与短周期脉冲特征合并为 21f 喂入单一 MLP(24) (~6k 参数)，结果发生梯度冲突与过拟合。",
+    fx: "$$t+60\\;\\text{train\\_ic}=0.4294 \\;\\text{vs}\\; \\text{val\\_ic}=0.1440, \\quad \\text{2023–25H1}=-34.32\\%$$",
+    specs: [
+      ["混合输入", "<code>18f</code> 扩张水平特征 + <code>3f</code> 短周期脉冲 (<code>d_carry_5d, ma_5_20, cftc</code>) = <code>21f</code>"],
+      ["失败原因", "同一共享瓶颈层难以同时保留“扩张窗口绝对水平”与“252d 相对脉冲”两种尺度"],
+      ["决策意义", "停止单模型合并方案，确立双专家物理隔离架构"]
+    ],
+    ul: [
+      "证明结构性解耦（Dual-Expert）是处理外汇非平稳体制切换的有效方案。"
+    ]
+  },
+  S4_Dual: {
+    k: "Stage 4C · 生产定型", c: "#21634B",
+    t: "Dual-Expert 50/50 概率集成", e: "dual_expert_v1_v2_50_50 :: 76,839 rows OOS",
+    one: "将长周期宏观水平专家 v1 与短周期体制脉冲专家 v2 在概率空间按 50/50 等权融合，四大子区间 IC 全部保持正值。",
+    fx: "$$P_{\\text{dual}} = 0.5\\,P_{v1} + 0.5\\,P_{v2}, \\quad \\text{IC}_{t+60}=0.1688\\;(\\text{DA }56.76\\%)$$",
+    specs: [
+      ["双专家输入", "<code>Seq2SeqSoftmaxLstm (B,20,10)+(B,18)+PairEmb(4,4)</code>（<code>v1</code> 扩张 Z + <code>v2</code> FiLM/GRU 252d Z）"],
+      ["7 期限 IC", "<code>t+1 0.0235</code> · <code>t+3 0.0338</code> · <code>t+5 0.0398</code> · <code>t+10 0.0449</code> · <code>t+20 0.0956</code> · <code>t+40 0.1411</code> · <code>t+60 0.1688</code>"],
+      ["端到端回测", "<code>15x</code>: <code>+667.23%</code> (SR <code>0.964</code>, MDD <code>-28.57%</code>); <code>25x</code>: <code>+1939.86%</code> (SR <code>0.976</code>, MDD <code>-40.48%</code>)"]
+    ],
+    ul: [
+      "作为最终采用的 Alpha 底座，向 Stage 5 AKF 与 Stage 7 Gateway 输送平滑且跨周期稳健的多期限预期。"
+    ]
+  }
+};
+
+const TOUR = ["S1_Reg", "S2_Ridge", "S2_Cls3", "S3_WF", "S4_RunAC", "S4_Trap", "S4_RunDv1", "S4_v2", "S4_v3", "S4_Dual"];
+let cur = TOUR.indexOf("S4_Dual");
+let pinned = "S4_Dual";
+
+function highlight(id) {
+  if (!id) {
+    svg.classList.remove("hl");
+    svg.querySelectorAll(".dim").forEach(e => e.classList.remove("dim"));
+    return;
+  }
+  svg.classList.add("hl");
+  const keep = new Set([id]);
+  svg.querySelectorAll("#edges .e").forEach(e => {
+    if (e.dataset.from === id || e.dataset.to === id) {
+      keep.add(e.dataset.from);
+      keep.add(e.dataset.to);
+    }
+  });
+  svg.querySelectorAll(".n").forEach(n => n.classList.toggle("dim", !keep.has(n.dataset.id)));
+  svg.querySelectorAll("#edges .e").forEach(e => {
+    const on = e.dataset.from === id || e.dataset.to === id;
+    e.classList.toggle("dim", !on);
+  });
+}
+
+function show(key) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  detailPanel.style.borderTopColor = d.c;
+
+  let s = `<div class="kick"><i style="background:${d.c}"></i>${d.k}</div>`;
+  s += `<h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+
+  if (ARCH_SVG[key]) {
+    s += `<div class="arch-diagram-card">
+      <div class="arch-diagram-label">
+        <span>PyTorch 网络层与张量流结构</span>
+        <span class="badge-mono">nn.Module · Tensor Flow</span>
+      </div>
+      ${ARCH_SVG[key]}
+    </div>`;
+  }
+
+  if (d.specs) {
+    s += `<h3>超参配置与张量维度</h3><table class="spec-table"><tbody>${d.specs.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</tbody></table>`;
+  }
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.ul) s += `<h3>关键工程结论</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← 上一节点</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">下一节点 →</button></div>`;
+
+  detailPanel.innerHTML = s;
+  if (window.renderMathInElement) {
+    renderMathInElement(detailPanel, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+  detailPanel.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const el = svg.querySelector(`.n[data-id="${key}"]`);
+  if (el) el.classList.add("sel");
+  pinned = key;
+  highlight(pinned);
+}
+
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+
+svg.addEventListener("mouseover", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) highlight(t.dataset.id);
+});
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("click", e => {
+  const t = e.target.closest("[data-id]");
+  if (t) show(t.dataset.id);
+});
+svg.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") {
+    const t = e.target.closest("[data-id]");
+    if (t) { e.preventDefault(); show(t.dataset.id); }
+  }
+});
+document.getElementById("resetBtn").addEventListener("click", () => show("S4_Dual"));
+
+document.addEventListener("keydown", e => {
+  const treeActive = document.getElementById("p-journey").classList.contains("active");
+  if (!treeActive) return;
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    go(cur + 1);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    go(cur - 1);
+  }
+});
+
+/* ============ 4. CHART LIGHTBOX ============ */
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCap = document.getElementById("lightboxCap");
+document.querySelectorAll(".chart-figure img").forEach(img => {
+  img.addEventListener("click", () => {
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    const cap = img.closest("figure")?.querySelector("figcaption span");
+    lightboxCap.textContent = cap ? cap.textContent : img.alt;
+    lightbox.classList.add("open");
+  });
+});
+lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && lightbox.classList.contains("open")) {
+    lightbox.classList.remove("open");
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  const initialHash = location.hash.replace("#", "");
+  if (TAB_IDS.includes(initialHash)) activateTab(initialHash, false);
+  show("S4_Dual");
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

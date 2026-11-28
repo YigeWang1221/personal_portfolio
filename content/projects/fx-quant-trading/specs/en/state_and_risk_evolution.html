@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFO 7374 · Stages 5–6 State &amp; Risk Evolution (Innovation AKF &amp; USD GARCH(1,1)-t)</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+
+  --cA: #2F4A60;
+  --cB: #8A6A2E;
+  --cC: #2F4A60;
+  --cD: #21634B;
+  --cG: #8A6A2E;
+  --navy: #17251F;
+
+  --forest-wash: #EDF3EE;
+  --slate-wash: #EBF0F4;
+  --ochre-wash: #F6EFDF;
+
+  --sans: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --cond: "Barlow Semi Condensed", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 30px) 56px;
+}
+
+/* Header */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 28px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.top h1 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.top p.sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 96ch;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(22,32,43,0.05);
+}
+
+.lang-toggle {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #FFFFFF;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.lang-toggle:hover { opacity: 0.88; }
+
+/* Mandatory Shared Suite Navigation */
+nav.suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 14px 0 0;
+  padding: 9px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(22,32,43,0.04);
+}
+
+nav.suite-nav .suite-label {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+nav.suite-nav a {
+  text-decoration: none;
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.suite-nav a:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+nav.suite-nav a.active {
+  color: #FFFFFF;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
+nav.suite-nav a.map-link {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--cA);
+  border: 1px solid var(--border);
+  background: var(--slate-wash);
+}
+
+nav.suite-nav a.map-link:hover {
+  background: var(--soft);
+  border-color: var(--cA);
+}
+
+/* Navigation Tabs */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 16px 0 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+nav.tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14.5px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+nav.tabs a:hover {
+  color: var(--ink);
+  background: rgba(255,255,255,0.6);
+}
+
+nav.tabs a[aria-current="page"] {
+  color: var(--ink);
+  border-color: var(--border);
+  border-bottom-color: var(--ink);
+  border-bottom-width: 2px;
+  background: var(--surface);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ TOOLBAR & INTERACTIVE SVG ============ */
+.arch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.04);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 15px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tools-right button {
+  font: 600 12.5px var(--sans);
+  border: 1px solid var(--border);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.tools-right button:hover {
+  border-color: var(--ink);
+  background: #FFFFFF;
+}
+
+.hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  background: var(--forest-wash);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cD);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  font-size: 12.8px;
+  color: var(--ink);
+}
+
+.hint-bar strong {
+  color: var(--cD);
+  font-family: var(--cond);
+  letter-spacing: 0.02em;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: #fff;
+}
+
+.diagram-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+.diagram-shell.drawer-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diagram-shell.drawer-closed .drawer {
+  display: none;
+}
+
+.stage {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(23,37,31,0.06), 0 1px 4px rgba(23,37,31,0.04);
+  padding: 14px;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.stage svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+  margin: 0 auto;
+}
+
+svg text { font-family: var(--sans); }
+.gnum { font-family: var(--cond); font-weight: 700; font-size: 21px; fill: var(--ink); }
+.glay { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .11em; fill: var(--muted); }
+.glab { font-size: 12px; fill: var(--muted); }
+.cap { font-size: 11.5px; fill: var(--muted); }
+.e { fill: none; transition: opacity .22s; }
+.n { cursor: pointer; transition: opacity .22s; outline: none; }
+.n:hover .card, .n:focus-visible .card { filter: url(#lift); }
+.n.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.ct { font-family: var(--cond); font-weight: 700; font-size: 15.5px; fill: #fff; }
+.cs { font-size: 11.5px; fill: rgba(255,255,255,.92); }
+.cm { font-family: var(--mono); font-size: 11px; fill: rgba(255,255,255,.94); }
+.tagt { font-family: var(--cond); font-weight: 700; font-size: 10.5px; letter-spacing: .09em; fill: rgba(255,255,255,.82); }
+.cue { font-family: var(--mono); font-size: 10.2px; font-weight: 600; fill: rgba(255,255,255,.88); }
+.chip rect { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.35); }
+.chip text { font-size: 10.8px; fill: #fff; font-weight: 500; }
+svg.hl .dim { opacity: .16; }
+
+/* Docked detail panel for SVG clicks */
+.drawer {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(23,37,31,.08);
+  padding: 18px 20px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.drawer .x { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+.kick { display: inline-flex; gap: 7px; align-items: center; font-family: var(--cond); font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.kick i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.drawer h2 { font-family: var(--cond); font-weight: 700; font-size: 20px; line-height: 1.25; margin: 6px 0 2px; }
+.drawer .en { color: var(--muted); font-size: 12.5px; font-family: var(--mono); margin: 0 0 10px; }
+.drawer .one { font-size: 13.5px; line-height: 1.6; margin: 0 0 10px; }
+.drawer h3 { font-family: var(--cond); font-weight: 700; font-size: 15px; margin: 13px 0 6px; padding-top: 9px; border-top: 1px solid var(--soft); }
+.drawer ul { margin: 0; padding-left: 18px; font-size: 13.1px; line-height: 1.58; }
+.drawer li { margin-bottom: 4px; }
+.io { display: grid; grid-template-columns: 98px 1fr; gap: 6px 10px; font-size: 13px; line-height: 1.52; }
+.io b { font-family: var(--cond); color: var(--muted); }
+.fx { font-size: 13px; background: var(--bg); border-left: 3px solid var(--cD); border-radius: 6px; padding: 10px 12px; margin: 8px 0; line-height: 1.7; overflow-x: auto; }
+.nav { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--soft); align-items: center; }
+.nav button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--soft); cursor: pointer; font: 600 13px var(--sans); color: var(--ink); }
+.nav button:hover { border-color: var(--ink); background: var(--surface); }
+.nav span { font-size: 12.5px; color: var(--muted); min-width: 46px; text-align: center; }
+
+/* ============ SHARED CARD, ITERATION & TABLE STYLES ============ */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 6px rgba(22,32,43,0.03);
+}
+
+.section-card h2 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.section-card p.desc {
+  margin: 0 0 16px;
+  font-size: 13.8px;
+  color: var(--muted);
+}
+
+.callout-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--forest-wash);
+  color: var(--cD);
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.callout-badge.warn {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.callout-badge.red {
+  background: var(--ochre-wash);
+  color: var(--cB);
+  border-color: var(--border);
+}
+
+.callout-badge.blue {
+  background: var(--slate-wash);
+  color: var(--cA);
+  border-color: var(--border);
+}
+
+/* Mandatory 4-Box Iteration Component */
+.iter-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--ic, var(--cA));
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 8px rgba(23,37,31,0.04);
+}
+
+.iter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+
+.iter-head h2 {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.iter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.iter-box {
+  background: var(--bg);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--bc, var(--cA));
+  border-radius: 7px;
+  padding: 13px 15px;
+  font-size: 13.4px;
+  line-height: 1.62;
+}
+
+.iter-box h3 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--bc, var(--ink));
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.iter-box ul {
+  margin: 0;
+  padding-left: 17px;
+}
+
+.iter-box li { margin-bottom: 4px; }
+
+.table-wrap { overflow-x: auto; }
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+  min-width: 720px;
+}
+
+table.data-table th, table.data-table td {
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+table.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 12.8px;
+}
+
+table.data-table tr:nth-child(even) td { background: var(--bg); }
+table.data-table tr.highlight-row td { background: var(--forest-wash); font-weight: 600; }
+table.data-table tr.warn-row td { background: var(--ochre-wash); }
+table.data-table tr.fail-row td { background: var(--ochre-wash); }
+
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--cA);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Formula Cards */
+.formula-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formula-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--fc, var(--ink));
+  border-radius: 8px;
+  padding: 18px 22px;
+}
+
+.formula-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.formula-card p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.math-box {
+  background: var(--bg);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+
+.math-box:last-child { margin-bottom: 0; }
+
+/* Chart Figure & Lightbox */
+.chart-figure {
+  margin: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(23,37,31,0.05);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.chart-figure:hover {
+  border-color: var(--cD);
+  box-shadow: 0 4px 14px rgba(33,99,75,0.12);
+}
+
+.chart-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.chart-figure figcaption {
+  padding: 8px 12px;
+  font-size: 12.2px;
+  color: var(--muted);
+  background: var(--soft);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 37, 31, 0.86);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 9999;
+  cursor: zoom-out;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox img {
+  max-width: min(1320px, 95vw);
+  max-height: 88vh;
+  border-radius: 8px;
+  background: #FFFFFF;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-cap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(23, 37, 31, 0.92);
+  color: #FAF9F5;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  max-width: 90vw;
+  text-align: center;
+}
+
+footer {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1180px) {
+  .diagram-shell { grid-template-columns: 1fr; }
+  .drawer { position: static; max-height: none; }
+}
+@media (max-width: 1080px) {
+  .formula-list, .iter-grid { grid-template-columns: 1fr; }
+}
+
+/* Portfolio integration navigation bars */
+.pf-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pf-topbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #C5D0C8;
+  background: #FAF9F5;
+  color: #17251F;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-btn:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+  color: #17251F;
+}
+.pf-btn-primary {
+  background: #21634B;
+  border-color: #21634B;
+  color: #FFFFFF;
+}
+.pf-btn-primary:hover {
+  background: #174937;
+  border-color: #174937;
+  color: #FFFFFF;
+}
+.pf-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #526159;
+  padding: 4px 9px;
+  background: #F1F4F1;
+  border: 1px solid #DCE3DD;
+  border-radius: 6px;
+}
+.pf-pager {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid #C5D0C8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.pf-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid #C5D0C8;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #17251F;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-pager-card:hover {
+  border-color: #21634B;
+  background: #EDF3EE;
+}
+.pf-pager-card.next { text-align: right; }
+.pf-pager-card.center { text-align: center; justify-content: center; align-items: center; }
+.pf-pager-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #21634B;
+}
+.pf-pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17251F;
+}
+@media (max-width: 760px) {
+  .pf-pager { grid-template-columns: 1fr; }
+  .pf-pager-card.next { text-align: left; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="Specification navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/fx-quant-trading/">← FX Quant Trading Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Chapter 4 / 5</span><a class="pf-btn" href="/fx-quant-trading-details/alpha_model_evolution/">← Prev</a><a class="pf-btn" href="/fx-quant-trading-details/trading_strategy_and_gateway/">Next →</a></div></nav>
+
+  <header class="top">
+    <div>
+      <h1>Stages 5–6 State &amp; Risk Evolution (Innovation AKF &amp; USD GARCH(1,1)-t)</h1>
+      <p class="sub">Chronicles the <code>P-005</code> / <code>P-006</code> plan-order swap: why first-moment Kalman denoising (<code>kalman.py</code>) precedes second-moment sizing, how parsimonious USD-denominated <code>GARCH(1,1)-t</code> + signed 60d EWMA portfolio VaR (<code>garch.py</code>) led the 5-model comparison, and how 15,404 lines of legacy bloat were removed.</p>
+    </div>
+    <div class="header-actions">
+      <div class="meta-tag">OOS 2016Q1–2026Q4 · 44 Folds · 76,839 Rows</div>
+      <a class="lang-toggle" href="/zh/fx-quant-trading-details/state_and_risk_evolution/">中文</a>
+    </div>
+  </header>
+
+  <nav class="suite-nav" aria-label="Design &amp; R&amp;D Suite">
+    <span class="suite-label">Design &amp; R&amp;D Suite · 5 Portals</span>
+    <a href="/fx-quant-trading-details/system_structure/">① System Overview &amp; Roadmap</a>
+    <a href="/fx-quant-trading-details/data_and_factor_evolution/">② Layer 1–2 Data &amp; 58-Factor R&amp;D</a>
+    <a href="/fx-quant-trading-details/alpha_model_evolution/">③ Stages 1–4 Alpha Evolution</a>
+    <a href="/fx-quant-trading-details/state_and_risk_evolution/" class="active" aria-current="page">④ Stages 5–6 AKF &amp; GARCH R&amp;D</a>
+    <a href="/fx-quant-trading-details/trading_strategy_and_gateway/">⑤ Stage 7 Strategy &amp; Gateway</a>
+    <a href="/zh/fx-quant-trading-details/system_structure_map/" class="map-link">1-Screen Map (ZH)</a>
+  </nav>
+
+  <nav class="tabs" id="mainTabs">
+    <a href="#order" data-tab="order" aria-current="page">1. Plan-Order Swap &amp; Interactive Flow</a>
+    <a href="#kalman" data-tab="kalman">2. Stage 5 Kalman Evolution: Static → Innovation AKF</a>
+    <a href="#garch" data-tab="garch">3. Stage 6 5-GARCH Comparison &amp; USD Portfolio VaR</a>
+    <a href="#ledger" data-tab="ledger">4. Before/After Formulas &amp; Code Simplification Ledger</a>
+  </nav>
+
+  <!-- ==================== TAB 1: PLAN-ORDER SWAP & INTERACTIVE FLOW ==================== -->
+  <section id="p-order" class="page active">
+    <div class="arch-toolbar">
+      <div class="legend">
+        <span><i style="background:var(--cB)"></i>Initial Order / Transitional Patch</span>
+        <span><i style="background:var(--cA)"></i>Stage 5 AKF Denoising (P-005)</span>
+        <span><i style="background:var(--cD)"></i>Stage 6 USD GARCH-t (P-006)</span>
+        <span><i style="background:var(--navy)"></i>Portfolio VaR &amp; Layer 4</span>
+      </div>
+      <div class="tools-right">
+        <span>Primary node pre-selected · <kbd>←</kbd>/<kbd>→</kbd> step · <kbd>Esc</kbd> collapse</span>
+        <button id="resetBtn" type="button">Collapse / Reset</button>
+      </div>
+    </div>
+
+    <div class="hint-bar">
+      <span><strong>Interaction Guide</strong> · Click any node to inspect mathematical derivations, parameter changes, and module disposition in the side panel; hover to highlight adjacent dependencies.</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Esc</kbd> close</span>
+    </div>
+
+    <div id="diagramShell" class="diagram-shell">
+      <div class="stage">
+        <svg id="flowSvg" viewBox="0 0 1220 740" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="P-005 and P-006 Plan-Order Swap Interactive Flow">
+          <defs>
+            <filter id="lift" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#17251F" flood-opacity="0.16"/>
+            </filter>
+            <marker id="arrOchre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#8A6A2E"/>
+            </marker>
+            <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#2F4A60"/>
+            </marker>
+            <marker id="arrForest" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#21634B"/>
+            </marker>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#17251F"/>
+            </marker>
+          </defs>
+
+          <!-- Background Lanes -->
+          <rect x="20" y="22" width="1180" height="290" rx="12" fill="#F6EFDF" stroke="#C5D0C8" stroke-dasharray="6 4"/>
+          <text x="40" y="50" class="glay" style="fill:#8A6A2E">INITIAL ORDER (2026-11-20 · Iteration 1–2) · 2nd-Moment Vol Sizing First, Static 1st-Moment Patch Later</text>
+
+          <rect x="20" y="346" width="1180" height="372" rx="12" fill="#EDF3EE" stroke="#C5D0C8"/>
+          <text x="40" y="374" class="glay" style="fill:#21634B">ACTIVE PIPELINE ORDER (Order Swap → Refactor) · 1st-Moment AKF Denoising (P-005) → 2nd-Moment USD GARCH-t (P-006)</text>
+
+          <!-- Static Stage 4 Input Anchors -->
+          <rect x="44" y="130" width="170" height="96" rx="10" fill="#526159"/>
+          <text x="58" y="152" class="tagt">STAGE 4 INPUT</text>
+          <text x="58" y="176" class="ct">Dual-Expert 50/50</text>
+          <text x="58" y="196" class="cs">Raw Daily Softmax Scores</text>
+          <text x="58" y="214" class="cm">15–40% Daily Signal Flips</text>
+
+          <rect x="44" y="476" width="170" height="96" rx="10" fill="#17251F"/>
+          <text x="58" y="498" class="tagt">STAGE 4 INPUT</text>
+          <text x="58" y="522" class="ct">Dual-Expert 50/50</text>
+          <text x="58" y="542" class="cs">44 Folds · 76,839 Rows</text>
+          <text x="58" y="560" class="cm">score, p_up/hold/down</text>
+
+          <!-- Edges: Upper Legacy Lane -->
+          <path class="e" data-from="stage4_top" data-to="old_p005_vol" d="M214,178 L266,178" stroke="#8A6A2E" stroke-width="2.5" marker-end="url(#arrOchre)"/>
+          <path class="e" data-from="old_p005_vol" data-to="contract_b" d="M510,178 L566,178" stroke="#8A6A2E" stroke-width="2.5" marker-end="url(#arrOchre)"/>
+          <path class="e" data-from="contract_b" data-to="old_p006_static" d="M810,178 L866,178" stroke="#8A6A2E" stroke-width="2.5" marker-end="url(#arrOchre)"/>
+          <path class="e" data-from="old_p006_static" data-to="new_p005_akf" d="M988,246 C988,325 388,310 388,452" stroke="#8A6A2E" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrSlate)"/>
+          <text x="690" y="328" text-anchor="middle" class="cap" style="fill:#8A6A2E;font-weight:700">Plan-Order Swap: Promoted Kalman to P-005 &amp; Refocused GARCH as P-006</text>
+
+          <!-- Edges: Lower Production Lane -->
+          <path class="e" data-from="stage4_bot" data-to="new_p005_akf" d="M214,524 L266,524" stroke="#2F4A60" stroke-width="3" marker-end="url(#arrSlate)"/>
+          <path class="e" data-from="new_p005_akf" data-to="new_p006_garch" d="M510,524 L566,524" stroke="#21634B" stroke-width="3" marker-end="url(#arrForest)"/>
+          <path class="e" data-from="new_p006_garch" data-to="usd_var" d="M810,524 L866,524" stroke="#17251F" stroke-width="3" marker-end="url(#arrDark)"/>
+
+          <!-- Output Gate Pill -->
+          <rect x="868" y="620" width="308" height="68" rx="10" fill="#F1F4F1" stroke="#C5D0C8"/>
+          <text x="884" y="644" class="cap" style="font-weight:700;fill:#17251F">Handoff → Stage 7 (system/strategy.py + risk_gateway.py)</text>
+          <text x="884" y="663" class="cap">Consumes continuous kalman_snr &amp; unbiased sigma_1d_garch_t / Port_VaR_99%</text>
+          <text x="884" y="679" class="cap">Removes 10d stagger, 252d quantile scaling &amp; Option B bias</text>
+          <path class="e" data-from="usd_var" data-to="layer4_out" d="M1022,588 L1022,616" stroke="#17251F" stroke-width="2" marker-end="url(#arrDark)"/>
+
+          <!-- Clickable Node 1: old_p005_vol -->
+          <g class="n" data-id="old_p005_vol" tabindex="0">
+            <rect class="ring" x="264" y="106" width="248" height="144" rx="12"/>
+            <rect class="card" x="268" y="110" width="240" height="136" rx="10" fill="#8A6A2E"/>
+            <text x="284" y="132" class="tagt">INITIAL DRAFT · OLD P-005</text>
+            <text x="494" y="132" text-anchor="end" class="cue">Details →</text>
+            <text x="284" y="156" class="ct">Standalone fx_models/vol/</text>
+            <text x="284" y="176" class="cs">Scaled raw alpha by multi-h σ_{t+h}</text>
+            <text x="284" y="196" class="cm">fx_models/vol/garch.py</text>
+            <g class="chip"><rect x="284" y="210" width="206" height="22" rx="5"/><text x="292" y="225">Flaw: Amplified low-vol whipsaw</text></g>
+          </g>
+
+          <!-- Clickable Node 2: contract_b -->
+          <g class="n" data-id="contract_b" tabindex="0">
+            <rect class="ring" x="564" y="106" width="248" height="144" rx="12"/>
+            <rect class="card" x="568" y="110" width="240" height="136" rx="10" fill="#8A6A2E"/>
+            <text x="584" y="132" class="tagt">RETIRED · CONTRACT B</text>
+            <text x="794" y="132" text-anchor="end" class="cue">Details →</text>
+            <text x="584" y="156" class="ct">fx_models/vol/contract_b.py</text>
+            <text x="584" y="176" class="cs">risk_adj_score = y_hat / sigma_hat</text>
+            <text x="584" y="196" class="cm">72 lines · removed in consolidation</text>
+            <g class="chip"><rect x="584" y="210" width="206" height="22" rx="5"/><text x="592" y="225">Flaw: Unfiltered flips → excess turnover</text></g>
+          </g>
+
+          <!-- Clickable Node 3: old_p006_static -->
+          <g class="n" data-id="old_p006_static" tabindex="0">
+            <rect class="ring" x="864" y="106" width="312" height="144" rx="12"/>
+            <rect class="card" x="868" y="110" width="304" height="136" rx="10" fill="#8A6A2E"/>
+            <text x="884" y="132" class="tagt">ITERATION 2 · STATIC KALMAN</text>
+            <text x="1158" y="132" text-anchor="end" class="cue">Details →</text>
+            <text x="884" y="156" class="ct">Static-Ratio Filter &amp; Patches</text>
+            <text x="884" y="176" class="cs">var_ewma canceled · R_t ~10.2x inflated</text>
+            <text x="884" y="196" class="cm">mean_nis = 1.3098 &gt; 1.0 (sluggish)</text>
+            <g class="chip"><rect x="884" y="210" width="272" height="22" rx="5"/><text x="892" y="225">Spawned: 10d stagger / 252d quantile / fuse</text></g>
+          </g>
+
+          <!-- Clickable Node 4: new_p005_akf -->
+          <g class="n" data-id="new_p005_akf" tabindex="0">
+            <rect class="ring" x="264" y="448" width="248" height="152" rx="12"/>
+            <rect class="card" x="268" y="452" width="240" height="144" rx="10" fill="#2F4A60"/>
+            <text x="284" y="474" class="tagt">ACTIVE · NEW P-005 (STAGE 5)</text>
+            <text x="494" y="474" text-anchor="end" class="cue">Details →</text>
+            <text x="284" y="498" class="ct">Innovation-Based AKF</text>
+            <text x="284" y="518" class="cs">1st-moment denoising · Centered H + NIS</text>
+            <text x="284" y="538" class="cm">tools/kalman.py (zero-torch)</text>
+            <g class="chip"><rect x="284" y="554" width="206" height="26" rx="5"/><text x="292" y="571">t+10: IC 0.0589 · Flips -65.7% · NIS 0.931</text></g>
+          </g>
+
+          <!-- Clickable Node 5: new_p006_garch -->
+          <g class="n" data-id="new_p006_garch" tabindex="0">
+            <rect class="ring" x="564" y="448" width="248" height="152" rx="12"/>
+            <rect class="card" x="568" y="452" width="240" height="144" rx="10" fill="#21634B"/>
+            <text x="584" y="474" class="tagt">ACTIVE · NEW P-006 (STAGE 6)</text>
+            <text x="794" y="474" text-anchor="end" class="cue">Details →</text>
+            <text x="584" y="498" class="ct">Symmetric USD GARCH(1,1)-t</text>
+            <text x="584" y="518" class="cs">1-day conditional σ &amp; Student-t 99% VaR</text>
+            <text x="584" y="538" class="cm">tools/garch.py · 44-Fold MLE</text>
+            <g class="chip"><rect x="584" y="554" width="206" height="26" rx="5"/><text x="592" y="571">100% Conv · BIC 5184.75 · p=0.8001</text></g>
+          </g>
+
+          <!-- Clickable Node 6: usd_var -->
+          <g class="n" data-id="usd_var" tabindex="0">
+            <rect class="ring" x="864" y="448" width="312" height="152" rx="12"/>
+            <rect class="card" x="868" y="452" width="304" height="144" rx="10" fill="#17251F"/>
+            <text x="884" y="474" class="tagt">P-006 PORTFOLIO RISK · STAGE 6 OUTPUT</text>
+            <text x="1158" y="474" text-anchor="end" class="cue">Details →</text>
+            <text x="884" y="498" class="ct">Signed USD Portfolio 99% VaR</text>
+            <text x="884" y="518" class="cs">60d EWMA corr (0.05 shrink) · Cross-hedging</text>
+            <text x="884" y="538" class="cm">compute_usd_portfolio_var()</text>
+            <g class="chip"><rect x="884" y="554" width="272" height="26" rx="5"/><text x="892" y="571">USD-Neutral VaR 0.9533% → 0.4658% (-51%)</text></g>
+          </g>
+        </svg>
+      </div>
+      <aside id="drawer" class="drawer" aria-hidden="false" aria-label="Node Details Panel"></aside>
+    </div>
+
+    <div class="iter-card" style="--ic:var(--cB)">
+      <div class="iter-head">
+        <h2>Plan-Order Swap Story: Why Kalman Became P-005 and GARCH Became P-006</h2>
+        <span class="callout-badge warn">Initial Order → Plan Swap → Active Pipeline</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box" style="--bc:var(--cG)">
+          <h3>1. Original Design &amp; Pain Point (Initial Order)</h3>
+          <ul>
+            <li>In the initial plan (2026-11-20), <code>P-005</code> originally built a standalone multi-horizon volatility engine under <code>fx_models/vol/</code> (<code>contract_b.py</code>, <code>vol_walk_forward.py</code>) forecasting $\hat{\sigma}_{t+h}$.</li>
+            <li>Its <code>Contract B</code> interface computed <code>risk_adj_score = y_hat / sigma_hat</code> directly on raw Stage 4 daily Softmax predictions.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cB)">
+          <h3>2. Root-Cause Diagnosis: 2nd Moment Cannot Fix 1st-Moment Noise</h3>
+          <ul>
+            <li>Raw Stage 4 daily Softmax outputs exhibited <strong>15–40% daily directional flips</strong>. Scaling noisy raw scores by inverse GARCH volatility ($1/\hat{\sigma}_{t+h}$) amplified whipsaw turnover during low-volatility regimes.</li>
+            <li>Mixing multi-horizon vol forecasts with unsmoothed directional noise violated statistical separation of concerns: first-moment state estimation must precede second-moment risk sizing.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cA)">
+          <h3>3. Plan-Order Swap &amp; Refactoring</h3>
+          <ul>
+            <li>Iteration 2 (2026-11-21) verified Kalman filtering was essential; that same day the roadmap was reordered so <strong>Kalman became <code>P-005</code></strong> and <strong>GARCH became <code>P-006</code></strong>.</li>
+            <li>Consolidation removed <code>fx_models/vol/</code> (862 lines incl. <code>contract_b.py</code>) and focused GARCH inside <code>fx_models/alpha/tools/garch.py</code>, strictly scoped to <strong>1-day USD conditional volatility &amp; Student-$t$ 99% VaR</strong>.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cD)">
+          <h3>4. Clean Decoupled Production Loop</h3>
+          <ul>
+            <li><strong>Stage 5 (`P-005`)</strong>: Owns 1st-moment causal state estimation, emitting continuous <code>kalman_snr = x_{t|t} / sqrt(P_{t|t})</code>.</li>
+            <li><strong>Stage 6 (`P-006`)</strong>: Owns 2nd-moment tail risk, emitting unbiased symmetric <code>GARCH(1,1)-t</code> $\hat{\sigma}_{1d}$ and signed USD portfolio 99% VaR without directional bias.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: STAGE 5 KALMAN EVOLUTION ==================== -->
+  <section id="p-kalman" class="page">
+    <div class="iter-card" style="--ic:var(--cA)">
+      <div class="iter-head">
+        <h2>Stage 5 Kalman Evolution: From Static-Ratio Filter to Innovation AKF</h2>
+        <span class="callout-badge blue">P-005 · Static Ratio → Innovation AKF</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box" style="--bc:var(--cG)">
+          <h3>1. Why Two-Sided RTS Smoothing ($\hat{x}_{t|T}$) Was Rejected</h3>
+          <ul>
+            <li>Offline Rauch–Tung–Striebel (RTS) smoothing $\hat{x}_{t|T}$ uses future observations to revise past states, introducing look-ahead bias in walk-forward backtests.</li>
+            <li>Production enforces <strong>strictly causal online filtering $\hat{x}_{t|t}$</strong> across 44 quarterly folds (<code>2016Q1–2026Q4</code>): <code>mean_ewma</code>, <code>var_ewma</code>, and $\bar{H}_{t-1}$ come strictly from $\le t-1$ and update only <em>after</em> step $t$.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cB)">
+          <h3>2. Legacy Static-Ratio Flaws (Static-Ratio Iteration)</h3>
+          <ul>
+            <li><strong>Canceled $Q_t/R_t$</strong>: Scaling both $Q_t$ and $R_t$ by <code>var_ewma</code> canceled the scale factor in steady-state Kalman gain $K_t = P_{t|t-1}/(P_{t|t-1}+R_t)$.</li>
+            <li><strong>Uncentered Entropy Inflation</strong>: Uncentered $\exp(2.5 H_t)$ with baseline Softmax entropy $\bar{H} \approx 0.93$ inflated $R_t$ by <code>~10.2×</code> ($e^{2.5 \times 0.93} \approx 10.23$), making $K_t$ sluggish (<code>t+10</code> <code>mean_nis = 1.3098 &gt; 1.0</code>).</li>
+            <li><strong>Downstream Patch Accumulation</strong>: Reversal lag forced <code>10d</code> mechanical staggering, <code>252d</code> rolling-quantile scaling, and <code>fuse_multi_horizon_kalman</code> heuristics.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cA)">
+          <h3>3. Innovation AKF Solution</h3>
+          <ul>
+            <li><strong>Causally Centered Entropy</strong>: $R_t = R_{\text{base}}\hat{\sigma}^2_{t-1}\exp(\gamma(H_t - \bar{H}_{t-1}))$ penalizes $R_t$ only when uncertainty rises above its causal EWMA baseline, removing the <code>10.2×</code> static inflation.</li>
+            <li><strong>EWMA NIS Adaptive $Q_t$</strong>: Tracks normalized innovation squared $\epsilon_t^{\text{base}} = v_t^2 / S_t^{\text{base}}$ via EWMA (<code>nis_alpha=0.25</code>) to scale $Q_t = \lambda_t Q_t^{\text{base}}$ ($\lambda_t \in [1, 15]$, <code>q_adapt = 32.4%</code>).</li>
+            <li><strong>Natural Boundary Absorption</strong>: Innovation scaling absorbs quarterly refit jumps naturally, allowing <code>fold_boundary_boost = 1.0</code>.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cD)">
+          <h3>4. Empirical Calibration &amp; 2026-11-13 Live Snapshot</h3>
+          <ul>
+            <li><strong>Primary Horizon <code>t+10</code></strong>: Spearman IC rises from Raw <code>0.0449</code> to <code>0.0589</code> (<code>+31.2%</code>), daily flips drop by <code>-65.7%</code>, and <code>mean_nis = 0.931</code> calibrates near theoretical <code>1.0</code>.</li>
+            <li><strong>Long Horizon <code>t+60</code></strong>: Raw IC <code>0.1688 → AKF 0.1806</code> with <code>-79.3%</code> flip reduction.</li>
+            <li><strong><code>2026-11-13</code> Live Snapshot</strong> (<code>step5_kalman_state.json</code>): On <code>USDJPY</code> impulse (<code>score = 0.1374</code>), <code>kalman_nis = 4.6274</code> triggers <code>q_mult = 2.9128x</code>, driving <code>kalman_snr = 3.6904</code> without lag.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>All-7-Horizon Innovation AKF Summary (2016Q1–2026Q4 · 76,839 OOS Rows)<span class="callout-badge">step5_kalman_state.json</span></h2>
+      <p class="desc">Defaults: <code>q_scale = 0.15</code>, <code>r_base = 1.5</code>, <code>entropy_gamma = 2.5</code>, <code>nis_alpha = 0.25</code>, <code>nis_threshold = 1.0</code>, <code>q_max_mult = 15.0</code>, <code>fold_boundary_boost = 1.0</code>.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th>Stage 4 Raw IC</th>
+              <th>Stage 5 AKF IC</th>
+              <th>IC Gain</th>
+              <th>Flip Reduction (<code>flip_red</code>)</th>
+              <th><code>mean_nis</code></th>
+              <th><code>q_adapt_%</code></th>
+              <th>Role in Pipeline</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>t+1</code></td>
+              <td>0.0184</td>
+              <td>0.0196</td>
+              <td>+0.0012</td>
+              <td>45.6%</td>
+              <td>1.224</td>
+              <td>44.4%</td>
+              <td>Too noisy for direct execution</td>
+            </tr>
+            <tr>
+              <td><code>t+3</code></td>
+              <td>0.0338</td>
+              <td>0.0313</td>
+              <td>-0.0025</td>
+              <td>46.6%</td>
+              <td>1.295</td>
+              <td>44.2%</td>
+              <td>High-turnover short impulse</td>
+            </tr>
+            <tr>
+              <td><code>t+5</code></td>
+              <td>0.0313</td>
+              <td>0.0313</td>
+              <td>0.0000</td>
+              <td>58.4%</td>
+              <td>1.036</td>
+              <td>38.4%</td>
+              <td>Layer 4.1 agile fast sleeve (20%)</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>t+10</code> (Primary)</td>
+              <td>0.0449</td>
+              <td><strong>0.0589</strong></td>
+              <td><strong>+0.0140 (+31.2%)</strong></td>
+              <td><strong>65.7%</strong></td>
+              <td><strong>0.931</strong></td>
+              <td>32.4%</td>
+              <td>Primary trading horizon (SNR &amp; responsiveness sweet spot)</td>
+            </tr>
+            <tr>
+              <td><code>t+20</code></td>
+              <td>0.0607</td>
+              <td>0.0714</td>
+              <td>+0.0107</td>
+              <td>74.8%</td>
+              <td>0.831</td>
+              <td>26.5%</td>
+              <td>Medium-term trend confirmation</td>
+            </tr>
+            <tr>
+              <td><code>t+40</code></td>
+              <td>0.1411</td>
+              <td>0.1510</td>
+              <td>+0.0099</td>
+              <td>75.7%</td>
+              <td>0.787</td>
+              <td>23.6%</td>
+              <td>Macro swing anchor</td>
+            </tr>
+            <tr>
+              <td><code>t+60</code></td>
+              <td>0.1688</td>
+              <td><strong>0.1806</strong></td>
+              <td>+0.0118</td>
+              <td><strong>79.3%</strong></td>
+              <td>0.780</td>
+              <td>23.6%</td>
+              <td>Long-horizon macro regime anchor</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2><code>t+10</code> A/B Calibration &amp; <code>2026-11-13</code> Live State Snapshot<span class="callout-badge blue">Calibration &amp; Live Snapshot</span></h2>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th><code>t+10</code> Variant</th>
+              <th><code>ic_raw</code></th>
+              <th><code>ic_kalman</code></th>
+              <th><code>mean_nis</code></th>
+              <th><code>median_nis</code></th>
+              <th><code>q_adapt_%</code></th>
+              <th><code>flip_red_%</code></th>
+              <th>1x Net Sharpe</th>
+              <th>Annual Turnover</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="warn-row">
+              <td><strong>Legacy Static-Ratio</strong> (<code>q_max=1.0, boost=1.5</code>)</td>
+              <td>0.0449</td>
+              <td>0.0583</td>
+              <td>1.3098 <span class="callout-badge red">Sluggish &gt; 1.0</span></td>
+              <td>0.5345</td>
+              <td>0.0%</td>
+              <td>64.90%</td>
+              <td>0.620</td>
+              <td>2.57x</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>Innovation AKF</strong> (<code>q_max=15.0, boost=1.0</code>)</td>
+              <td>0.0449</td>
+              <td><strong>0.0589</strong></td>
+              <td><strong>0.9306</strong> <span class="callout-badge">Calibrated ≈ 1.0</span></td>
+              <td>0.4702</td>
+              <td><strong>32.44%</strong></td>
+              <td><strong>65.69%</strong></td>
+              <td>0.591</td>
+              <td><strong>2.43x</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Pair (<code>2026-11-13</code>)</th>
+              <th>Stage 4 <code>score</code></th>
+              <th><code>kalman_score</code></th>
+              <th><code>kalman_score_std</code></th>
+              <th><code>kalman_snr</code></th>
+              <th><code>kalman_nis</code></th>
+              <th><code>kalman_q_mult</code></th>
+              <th><code>uncertainty_entropy</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>AUDUSD</code></td>
+              <td>-0.0126</td>
+              <td>-0.0018</td>
+              <td>0.0138</td>
+              <td>-0.1302</td>
+              <td>0.0438</td>
+              <td>1.0000x</td>
+              <td>0.9812</td>
+            </tr>
+            <tr>
+              <td><code>EURUSD</code></td>
+              <td>-0.0022</td>
+              <td>+0.0036</td>
+              <td>0.0115</td>
+              <td>+0.3132</td>
+              <td>0.0199</td>
+              <td>1.0000x</td>
+              <td>0.9333</td>
+            </tr>
+            <tr>
+              <td><code>USDCAD</code></td>
+              <td>+0.0189</td>
+              <td>+0.0092</td>
+              <td>0.0048</td>
+              <td>+1.9215</td>
+              <td>0.3194</td>
+              <td>1.0000x</td>
+              <td>0.9227</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>USDJPY</code> (Adaptive Surge)</td>
+              <td>+0.1374</td>
+              <td>+0.0549</td>
+              <td>0.0149</td>
+              <td><strong>+3.6904</strong></td>
+              <td><strong>4.6274</strong></td>
+              <td><strong>2.9128x</strong></td>
+              <td>0.9256</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="chart-figure">
+        <img src="assets/stage5_kalman_comparison.svg" alt="Stage 5 Kalman Filtering Comparison across 7 horizons and t+10 dynamic leverage">
+        <figcaption>
+          <span>Stage 5 Causal Kalman IC across 7 horizons, flip reduction %, and <code>t+10</code> dynamic leverage backtest (click to zoom)</span>
+          <code>assets/stage5_kalman_comparison.svg</code>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: STAGE 6 GARCH COMPARISON & USD PORTFOLIO VAR ==================== -->
+  <section id="p-garch" class="page">
+    <div class="iter-card" style="--ic:var(--cD)">
+      <div class="iter-head">
+        <h2>Stage 6 5-GARCH Model Comparison &amp; Signed USD Portfolio VaR</h2>
+        <span class="callout-badge">P-006 · 880 Fits · 11,310 OOS Obs</span>
+      </div>
+      <div class="iter-grid">
+        <div class="iter-box" style="--bc:var(--cG)">
+          <h3>1. Gaussian &amp; Exogenous Failure Modes</h3>
+          <ul>
+            <li><strong><code>garch_n</code> Fails Fat Tails</strong>: Empirical excess kurtosis spans <code>2.07–4.11</code> (<code>USDJPY 4.11</code>), causing 99% VaR breaches of <code>1.3439%</code> and Kupiec POF rejection (<code>p = 0.0000</code>).</li>
+            <li><strong><code>garchx_t</code> Exogenous Term Vanishes</strong>: Across 44 expanding-window folds, $\phi_{\text{ads}} = 0.00000$ on all 4 pairs, adding parameter bloat (<code>BIC = 5194.19</code>) with zero predictive lift.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cB)">
+          <h3>2. Quote-Convention Artifacts &amp; Coupled Legacy Flaws</h3>
+          <ul>
+            <li><strong><code>gjr_garchx_t</code> / <code>egarch_t</code> Sign Flip</strong>: Asymmetry $\gamma$ flips sign by USD quote convention—<code>AUDUSD +0.02617</code> vs. <code>USDCAD -0.02901</code>—hurting BIC (<code>5196.75</code> vs. <code>5184.75</code>) and worsening <code>acf1_z2</code> (<code>0.0171</code> vs. <code>0.0070</code>).</li>
+            <li><strong>Legacy <code>abs(pos)</code> VaR &amp; <code>Option B</code></strong>: Ignored net-USD cross-hedging and mixed Good/Bad-Vol alpha bias into second-moment risk estimation.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--cD)">
+          <h3>3. Selected Specification: Symmetric USD <code>GARCH(1,1)-t</code> (<code>garch_t</code>)</h3>
+          <ul>
+            <li>Under unified USD settlement, 1-day variance $r_t^2 = (-r_t)^2$ is <strong>sign-invariant</strong>, decoupling volatility from quote conventions.</li>
+            <li>With just 5 parameters $(\mu, \omega, \alpha, \beta, \nu)$, <code>garch_t</code> achieves <strong><code>100.0%</code> convergence</strong>, lowest <strong>BIC <code>5184.75</code></strong>, lowest <strong><code>acf1_z2 = 0.0070</code></strong>, 99% VaR breach <strong><code>1.0168%</code></strong>, and <strong>Kupiec <code>p = 0.8001</code></strong>.</li>
+          </ul>
+        </div>
+        <div class="iter-box" style="--bc:var(--navy)">
+          <h3>4. Signed USD Portfolio VaR (<code>compute_usd_portfolio_var</code>)</h3>
+          <ul>
+            <li>Constructs a causal <code>60d</code> EWMA correlation matrix (<code>0.05</code> shrinkage toward $\mathbf{I}_P$) over strictly lagged OOS standardized residuals <code>z_garch_t</code> (clipped to <code>[-8, 8]</code>).</li>
+            <li>Shows a USD-neutral hedged book (<code>[+0.25, -0.25, +0.25, -0.25]</code>) cuts 1-day 99% VaR by <strong><code>&gt;51%</code></strong> from <code>0.9533%</code> to <code>0.4658%</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>5-Model 44-Fold MLE Comparison &amp; 11,310-Obs OOS Diagnostics<span class="callout-badge">880 Fits · 2016Q1–2026Q4</span></h2>
+      <p class="desc">Compares 44-fold mean likelihood/information criteria against OOS volatility-clustering removal (<code>acf1_z2</code>) and 99% VaR Kupiec POF coverage.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Specification</th>
+              <th>Conv %</th>
+              <th>LogLik</th>
+              <th>AIC</th>
+              <th>BIC (Lower Better)</th>
+              <th>Mean $\bar{\nu}$</th>
+              <th><code>acf1_z2</code> (Raw <code>0.1144</code>)</th>
+              <th>99% VaR Breach</th>
+              <th>Kupiec <code>p-value</code></th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="fail-row">
+              <td><code>garch_n</code> (Normal)</td>
+              <td>100.0%</td>
+              <td>-2627.95</td>
+              <td>5263.89</td>
+              <td>5287.99</td>
+              <td>$\infty$</td>
+              <td>0.0085</td>
+              <td>1.3439%</td>
+              <td><strong>0.0000</strong></td>
+              <td>Rejected: severe fat-tail undercoverage</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong><code>garch_t</code> (Student-$t$)</strong></td>
+              <td><strong>100.0%</strong></td>
+              <td>-2572.31</td>
+              <td>5154.62</td>
+              <td><strong>5184.75</strong></td>
+              <td>9.00</td>
+              <td><strong>0.0070</strong></td>
+              <td><strong>1.0168%</strong></td>
+              <td><strong>0.8001</strong></td>
+              <td><strong>Selected: parsimonious, best BIC &amp; lowest acf1_z2</strong></td>
+            </tr>
+            <tr>
+              <td><code>garchx_t</code> (+ADS/VIX)</td>
+              <td>100.0%</td>
+              <td>-2569.01</td>
+              <td>5152.01</td>
+              <td>5194.19</td>
+              <td>9.33</td>
+              <td>0.0071</td>
+              <td>0.9593%</td>
+              <td>0.5359</td>
+              <td>Dropped: $\phi_{\text{ads}}=0$, parameter bloat</td>
+            </tr>
+            <tr class="warn-row">
+              <td><code>gjr_garchx_t</code> (Asym)</td>
+              <td>99.43%</td>
+              <td>-2566.27</td>
+              <td>5148.54</td>
+              <td>5196.75</td>
+              <td>9.44</td>
+              <td>0.0171</td>
+              <td>0.9947%</td>
+              <td>0.9360</td>
+              <td>Dropped: quote-convention $\gamma$ flip, worse BIC</td>
+            </tr>
+            <tr>
+              <td><code>egarch_t</code> (Log-Asym)</td>
+              <td>100.0%</td>
+              <td>-2570.60</td>
+              <td>5153.19</td>
+              <td>5189.35</td>
+              <td>9.15</td>
+              <td>0.0250</td>
+              <td>1.0433%</td>
+              <td>0.5155</td>
+              <td>Dropped: highest residual clustering (<code>0.0250</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>Pairwise Kurtosis, 2026Q4 Parameters &amp; Signed USD Portfolio VaR Proof<span class="callout-badge blue">compute_usd_portfolio_var</span></h2>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Pair</th>
+              <th>Excess Kurtosis (2009–2026)</th>
+              <th>$\omega$</th>
+              <th>$\alpha$</th>
+              <th>$\beta$</th>
+              <th>Persistence ($\alpha+\beta$)</th>
+              <th>$\nu$</th>
+              <th>$\phi_{\text{ads}}$</th>
+              <th><code>gjr_gamma</code> Sign Flip</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>AUDUSD</code> (USD Quote)</td>
+              <td>2.83</td>
+              <td>0.00306</td>
+              <td>0.04255</td>
+              <td>0.93354</td>
+              <td>0.9761</td>
+              <td>9.51</td>
+              <td>0.00000</td>
+              <td><code>+0.02617</code></td>
+            </tr>
+            <tr>
+              <td><code>EURUSD</code> (USD Quote)</td>
+              <td>2.07</td>
+              <td>0.00057</td>
+              <td>0.04271</td>
+              <td>0.95205</td>
+              <td>0.9948</td>
+              <td>8.59</td>
+              <td>0.00000</td>
+              <td><code>+0.01843</code></td>
+            </tr>
+            <tr>
+              <td><code>USDCAD</code> (USD Base)</td>
+              <td>2.18</td>
+              <td>0.00049</td>
+              <td>0.04459</td>
+              <td>0.94921</td>
+              <td>0.9938</td>
+              <td>10.25</td>
+              <td>0.00000</td>
+              <td><code>-0.02901</code> (Reversed)</td>
+            </tr>
+            <tr>
+              <td><code>USDJPY</code> (USD Base)</td>
+              <td><strong>4.11</strong></td>
+              <td>0.00406</td>
+              <td>0.06885</td>
+              <td>0.92350</td>
+              <td>0.9924</td>
+              <td><strong>4.74</strong></td>
+              <td>0.00000</td>
+              <td><code>+0.00087</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Portfolio Weights <code>[AUDUSD, EURUSD, USDCAD, USDJPY]</code></th>
+              <th><code>net_usd_exposure</code></th>
+              <th>Mean 1d Port $\sigma$</th>
+              <th>Mean 1d 99% VaR</th>
+              <th>Max 1d 99% VaR</th>
+              <th>Risk Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>All-Long-USD</strong> (<code>[-0.25, -0.25, +0.25, +0.25]</code>)</td>
+              <td><code>1.0</code></td>
+              <td>0.3809%</td>
+              <td>0.9533%</td>
+              <td>2.1028%</td>
+              <td>Unhedged directional USD concentration</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>USD-Neutral Hedged</strong> (<code>[+0.25, -0.25, +0.25, -0.25]</code>)</td>
+              <td><code>0.0</code></td>
+              <td><strong>0.1835%</strong></td>
+              <td><strong>0.4658%</strong></td>
+              <td><strong>1.0653%</strong></td>
+              <td><strong>51.1% (&gt;51%) reduction in 1d 99% VaR</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: FORMULAS & CODE SIMPLIFICATION LEDGER ==================== -->
+  <section id="p-ledger" class="page">
+    <div class="section-card">
+      <h2>Before/After Mathematical Specifications: Legacy vs. Production<span class="callout-badge">KaTeX Math Spec</span></h2>
+      <p class="desc">Side-by-side comparison of observation/process noise scaling in Stage 5 and conditional variance / portfolio VaR aggregation in Stage 6.</p>
+      <div class="formula-list">
+        <div class="formula-card" style="--fc:var(--cG)">
+          <h3>Legacy Stage 5: Static-Ratio Filter &amp; Uncentered Entropy</h3>
+          <p><code>var_ewma</code> cancels in $K_t$, and $\bar{H}\approx 0.93$ inflates $R_t$ by <code>~10.2×</code>.</p>
+          <div class="math-box">
+            $$Q^{\text{old}}_t = q_{\text{scale}}(1-\phi_h^2)\hat{\sigma}^2_{t-1}, \quad R^{\text{old}}_t = R_{\text{base}}\hat{\sigma}^2_{t-1}\exp(2.5 H_t)$$
+          </div>
+          <div class="math-box">
+            $$\text{mean\_nis} = 1.3098 > 1.0 \implies \text{forced 10d stagger &amp; 252d quantile patches}$$
+          </div>
+        </div>
+
+        <div class="formula-card" style="--fc:var(--cA)">
+          <h3>Production Stage 5: Centered Entropy &amp; NIS Adaptive AKF</h3>
+          <p>Penalizes $R_t$ only above causal $\bar{H}_{t-1}$; scales $Q_t$ dynamically via EWMA NIS.</p>
+          <div class="math-box">
+            $$R_t = R_{\text{base}}\hat{\sigma}^2_{t-1,\text{ewma}}\exp\!\bigl(\gamma(H_t - \bar{H}_{t-1})\bigr), \quad \epsilon^{\text{base}}_t = \frac{(z_t - \hat{x}_{t|t-1})^2}{P^{\text{base}}_{t|t-1} + R_t}$$
+          </div>
+          <div class="math-box">
+            $$\lambda_t = \text{clip}\!\left(\frac{\bar{\epsilon}_t}{\tau_{\text{nis}}},\, 1,\, 15\right), \quad Q_t = \lambda_t Q^{\text{base}}_t, \quad \text{SNR}_t = \frac{\hat{x}_{t|t}}{\sqrt{P_{t|t}}}$$
+          </div>
+        </div>
+
+        <div class="formula-card" style="--fc:var(--cB)">
+          <h3>Legacy Stage 6: <code>GJR-GARCH-X-t</code> &amp; <code>abs(pos)</code> VaR</h3>
+          <p>Asymmetry $\gamma$ flips with USD quote convention and ignores cross-pair USD hedging.</p>
+          <div class="math-box">
+            $$\sigma_t^2 = \omega + \bigl(\alpha + \gamma\mathbb{I}(\varepsilon_{t-1}<0)\bigr)\varepsilon_{t-1}^2 + \beta\sigma_{t-1}^2 + \phi_1 x_{\text{ads},t-1} + \phi_2 x_{\text{vix},t-1}$$
+          </div>
+          <div class="math-box">
+            $$v_{t,p} = |\text{pos}_{t,p}|\cdot\text{VaR}_{99\%,p}, \quad \text{Port\_VaR}_{\text{old}} = \sqrt{\sum v_{t,p}^2 + 0.5\Bigl[\Bigl(\sum v_{t,p}\Bigr)^2 - \sum v_{t,p}^2\Bigr]}$$
+          </div>
+        </div>
+
+        <div class="formula-card" style="--fc:var(--cD)">
+          <h3>Production Stage 6: Symmetric USD <code>GARCH(1,1)-t</code> &amp; Signed VaR</h3>
+          <p>5-parameter sign-invariant variance + 60d EWMA correlation $\mathbf{R}_{t|t-1}$ (0.05 shrinkage).</p>
+          <div class="math-box">
+            $$\sigma_t^2 = \omega + \alpha \varepsilon_{t-1}^2 + \beta \sigma_{t-1}^2, \quad \text{VaR}_{99\%,t|t-1} = \left|t_{0.01}(\nu)\sqrt{\frac{\nu-2}{\nu}}\right|\frac{\hat{\sigma}_{t+1|t}}{100}$$
+          </div>
+          <div class="math-box">
+            $$\mathbf{v}_t = \mathbf{w}_t \odot \text{VaR}_{99\%,t|t-1}, \qquad \text{Port\_VaR}_{99\%,t|t-1} = \sqrt{\max(\mathbf{v}_t^\top \mathbf{R}_{t|t-1} \mathbf{v}_t,\; 0)}$$
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2>15,404-Line Code Simplification Ledger &amp; Zero-Torch Decoupling<span class="callout-badge">24 Files · -15,404 / +4,205 Lines</span></h2>
+      <p class="desc">Refactoring Stages 5–6 into pure numerical Python (<code>numpy</code> / <code>pandas</code> / <code>scipy</code>) removed legacy heuristics, duplicate backtest curves, and PyTorch runtime dependencies.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Module / Artifact</th>
+              <th>Refactoring Action (Stages 5–6 Refactor)</th>
+              <th>Line / Format Delta</th>
+              <th>Architectural Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td><code>fx_models/alpha/tools/backtest.py</code></td>
+              <td>Removed legacy patches &amp; redundant curve sweeps</td>
+              <td><strong><code>1,052 → 89</code> lines</strong></td>
+              <td>Retains only minimal Stage 5 1x continuous-SNR benchmark; removes overlap with Layer 4 <code>system/strategy.py</code></td>
+            </tr>
+            <tr>
+              <td><code>fx_models/alpha/step5_kalman_filter.ipynb</code></td>
+              <td>Stripped legacy static-ratio &amp; multi-horizon trial cells</td>
+              <td><strong><code>-3,274</code> lines</strong></td>
+              <td>Focused strictly on 7-horizon AKF summary, <code>t+10</code> A/B calibration &amp; <code>2026-11-13</code> live snapshot</td>
+            </tr>
+            <tr>
+              <td><code>fx_models/alpha/step6_garch_risk_control.ipynb</code></td>
+              <td>Stripped coupled backtest outputs &amp; redundant tables</td>
+              <td><strong><code>-8,977</code> lines</strong></td>
+              <td>Focused strictly on 5-model 44-fold MLE comparison, Kupiec POF &amp; <code>compute_usd_portfolio_var</code></td>
+            </tr>
+            <tr>
+              <td><code>fx_models/alpha/tools/kalman.py</code> &amp; <code>garch.py</code></td>
+              <td><code>zero-torch</code> pure scientific Python core</td>
+              <td><code>441</code> / <code>831</code> lines</td>
+              <td>Zero PyTorch imports (<code>numpy</code> + <code>scipy.signal.lfilter</code> + <code>SLSQP</code>) for fast local execution</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><code>step5_kalman_state.pt → step5_kalman_state.json</code></td>
+              <td>Migrated binary PyTorch checkpoint to human-readable JSON</td>
+              <td><code>.pt → .json</code> (151 lines)</td>
+              <td>Removes <code>torch.load</code> dependency downstream; enables version diffing and cross-language inspection</td>
+            </tr>
+            <tr>
+              <td><code>fx_models/vol/</code> (<code>contract_b.py</code>, etc.)</td>
+              <td>Removed after plan-order swap</td>
+              <td><strong><code>-862</code> lines</strong></td>
+              <td>Retired the 2nd-moment-first path and locked in the <code>P-005 AKF → P-006 GARCH</code> pipeline</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>INFO 7374 FX Algorithmic Trading System · Portal 4: Stages 5–6 State &amp; Risk Evolution</span>
+    <span>Pipeline Stages: Initial Order → Plan Swap → Stage 5 Innovation AKF → Stage 6 USD GARCH(1,1)-t · Bilingual Documentation Suite</span>
+  </footer>
+</div>
+
+<!-- Lightbox Modal -->
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Chart Zoom">
+  <img id="lightboxImg" src="" alt="">
+  <div id="lightboxCap" class="lightbox-cap"></div>
+
+<nav class="pf-pager" aria-label="Chapter pagination"><a class="pf-pager-card prev" href="/fx-quant-trading-details/alpha_model_evolution/"><span class="pf-pager-kicker">← Previous (3/5)</span><span class="pf-pager-title">Stages 1–4 Alpha Model Progression</span></a><a class="pf-pager-card center" href="/projects/fx-quant-trading/"><span class="pf-pager-kicker">Overview</span><span class="pf-pager-title">FX Case Study Overview</span></a><a class="pf-pager-card next" href="/fx-quant-trading-details/trading_strategy_and_gateway/"><span class="pf-pager-kicker">Next (5/5) →</span><span class="pf-pager-title">Sizing Strategy & Safety Gateway</span></a></nav>
+</div>
+
+<script>
+/* ============ 1. TAB & LOCATION.HASH SYNC ============ */
+const TAB_IDS = ["order", "kalman", "garch", "ledger"];
+const tabLinks = document.querySelectorAll("#mainTabs a[data-tab]");
+const pages = document.querySelectorAll(".page");
+
+function activateTab(tabId, pushHash = false) {
+  const id = TAB_IDS.includes(tabId) ? tabId : "order";
+  tabLinks.forEach(a => {
+    a.setAttribute("aria-current", a.dataset.tab === id ? "page" : "false");
+  });
+  pages.forEach(p => {
+    p.classList.toggle("active", p.id === `p-${id}`);
+  });
+  if (pushHash && location.hash !== `#${id}`) {
+    history.replaceState(null, "", `#${id}`);
+  }
+  if (id !== "order") closeDrawer();
+}
+
+tabLinks.forEach(a => {
+  a.addEventListener("click", e => {
+    e.preventDefault();
+    activateTab(a.dataset.tab, true);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash.replace("#", "");
+  if (TAB_IDS.includes(h)) activateTab(h, false);
+});
+
+/* ============ 2. INTERACTIVE SVG LINEAGE & DRAWER ============ */
+const svg = document.getElementById("flowSvg");
+const drawer = document.getElementById("drawer");
+const shell = document.getElementById("diagramShell");
+
+const ADJ = {
+  old_p005_vol: ["contract_b"],
+  contract_b: ["old_p005_vol", "old_p006_static"],
+  old_p006_static: ["contract_b", "new_p005_akf"],
+  new_p005_akf: ["old_p006_static", "new_p006_garch"],
+  new_p006_garch: ["new_p005_akf", "usd_var"],
+  usd_var: ["new_p006_garch"]
+};
+
+function highlight(id) {
+  if (!id) {
+    svg.classList.remove("hl");
+    svg.querySelectorAll(".dim").forEach(el => el.classList.remove("dim"));
+    return;
+  }
+  svg.classList.add("hl");
+  const keep = new Set([id, ...(ADJ[id] || [])]);
+  svg.querySelectorAll(".n[data-id]").forEach(el => {
+    el.classList.toggle("dim", !keep.has(el.dataset.id));
+  });
+  svg.querySelectorAll(".e").forEach(el => {
+    const f = el.dataset.from, t = el.dataset.to;
+    const match = f === id || t === id;
+    el.classList.toggle("dim", !match);
+  });
+}
+
+const INFO = {
+  old_p005_vol: {
+    k: "Initial P-005 · 2026-11-20", c: "#8A6A2E",
+    t: "Standalone fx_models/vol/ Volatility Engine", e: "fx_models/vol/garch.py & vol_walk_forward.py (Removed)",
+    one: "Originally planned to forecast multi-horizon conditional volatility right after Stage 4 and scale raw directional scores by inverse volatility, ignoring first-moment daily noise.",
+    fx: "$$\\text{risk\\_adj\\_score}_{t,h} = \\frac{\\hat{y}_{t,h}}{\\hat{\\sigma}_{t+h|t}}$$",
+    io: [
+      ["Iteration Trail", "Initial creation → Plan-order swap → Removed"],
+      ["Root Flaw", "Raw Stage 4 Softmax had <code>15–40%</code> daily directional flips"]
+    ],
+    ul: [
+      "<strong>Noise Amplification</strong>: Dividing noisy daily scores by small $\\hat{\\sigma}_{t+h}$ during calm regimes magnified spurious flips into costly turnover.",
+      "<strong>Coupled Responsibility</strong>: Mixed second-moment volatility forecasting with multi-horizon alpha sizing."
+    ]
+  },
+  contract_b: {
+    k: "Retired Interface · Contract B", c: "#8A6A2E",
+    t: "Contract B Multi-Horizon Risk-Adjusted Interface", e: "fx_models/vol/contract_b.py (72 lines · Removed)",
+    one: "Interface linking the old <code>P-005</code> volatility engine to backtesting, attempting to normalize unfiltered Stage 4 predictions directly by $\\hat{\\sigma}_{t+h|t}$.",
+    fx: "$$w^{\\text{legacy}}_{t,h} \\propto \\text{clip}\\!\\left(\\frac{\\text{exp\\_ret}_{t,h}}{\\hat{\\sigma}_{t+h|t}},\\; -w_{\\max},\\; w_{\\max}\\right)$$",
+    io: [
+      ["Core Failure", "Whipsaw turnover and quote-convention sign confusion"],
+      ["Disposition", "Removed with <code>fx_models/vol/</code> during consolidation"]
+    ],
+    ul: [
+      "<strong>Key Lesson</strong>: First-moment state denoising (Kalman) must precede second-moment risk sizing (GARCH)."
+    ]
+  },
+  old_p006_static: {
+    k: "Iteration 2 · Static-Ratio Kalman (2026-11-21)", c: "#8A6A2E",
+    t: "Static-Ratio Kalman Filter & Downstream Patches", e: "fx_models/alpha/evaluate.py (Legacy) & backtest.py",
+    one: "First 1D causal Kalman implementation, where <code>var_ewma</code> canceled out in $Q_t/R_t$ and uncentered entropy inflated $R_t$, leading to downstream heuristics.",
+    fx: "$$K_t = \\frac{P_{t|t-1}}{P_{t|t-1} + R_t}, \\quad R_t \\propto \\exp(2.5 H_t) \\approx 10.2\\times \\text{ (at } \\bar{H}\\approx 0.93\\text{)}$$",
+    io: [
+      ["Diagnostics", "<code>t+10</code> <code>mean_nis = 1.3098 &gt; 1.0</code>, <code>q_adapt = 0%</code>"],
+      ["Patch Accumulation", "<code>10d stagger</code>, <code>252d quantile</code>, <code>fuse_multi_horizon_kalman</code>"]
+    ],
+    ul: [
+      "<strong>Reversal Lag</strong>: Inflated $R_t$ kept $K_t$ sluggish at trend reversals.",
+      "<strong>Catalyst</strong>: Diagnosing this static-ratio bottleneck drove the Innovation AKF redesign."
+    ]
+  },
+  new_p005_akf: {
+    k: "Active P-005 · Stage 5", c: "#2F4A60",
+    t: "Innovation-Based Adaptive Kalman Filter (AKF)", e: "fx_models/alpha/tools/kalman.py :: run_causal_kalman_filter",
+    one: "Swapped Stage 5 engine: combines causally centered entropy observation noise $R_t$ with EWMA NIS adaptive process noise $Q_t$ to denoise Stage 4 without retraining any neural net.",
+    fx: "$$R_t = R_{\\text{base}}\\hat{\\sigma}^2_{t-1}\\exp(\\gamma(H_t - \\bar{H}_{t-1})), \\quad Q_t = \\text{clip}\\!\\left(\\frac{\\bar{\\epsilon}_t}{\\tau_{\\text{nis}}},\\, 1,\\, 15\\right) Q^{\\text{base}}_t$$",
+    io: [
+      ["Primary t+10", "Raw IC <code>0.0449 → AKF 0.0589</code>, flips <code>-65.7%</code>"],
+      ["Calibration", "<code>mean_nis = 0.931</code>, <code>q_adapt = 32.4%</code>, <code>boost = 1.0</code>"]
+    ],
+    ul: [
+      "<strong>Strictly Causal</strong>: Online filtering $\\hat{x}_{t|t}$ only (rejects two-sided RTS $\\hat{x}_{t|T}$ look-ahead).",
+      "<strong>Zero-Torch</strong>: Persists live state to <code>step5_kalman_state.json</code>."
+    ]
+  },
+  new_p006_garch: {
+    k: "Active P-006 · Stage 6", c: "#21634B",
+    t: "Symmetric USD-Benchmark GARCH(1,1)-t", e: "fx_models/alpha/tools/garch.py :: run_garch_walk_forward",
+    one: "Refactored Stage 6 risk engine: drops exogenous `-X` and asymmetric GJR terms in favor of a 5-parameter sign-invariant <code>GARCH(1,1)-t</code> model for 1-day USD conditional volatility and VaR.",
+    fx: "$$\\sigma_t^2 = \\omega + \\alpha \\varepsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2, \\quad \\text{VaR}_{99\\%,t|t-1} = \\left|t_{0.01}(\\nu)\\sqrt{\\frac{\\nu-2}{\\nu}}\\right|\\frac{\\hat{\\sigma}_{t+1|t}}{100}$$",
+    io: [
+      ["44-Fold MLE", "<code>176/176 = 100.0%</code> convergence, lowest <code>BIC = 5184.75</code>"],
+      ["Tail Coverage", "99% VaR breach <code>1.0168%</code>, Kupiec POF <code>p = 0.8001</code>"]
+    ],
+    ul: [
+      "<strong>Pure 2nd Moment</strong>: Removes <code>Option B</code> directional Good/Bad-Vol heuristics from risk estimation."
+    ]
+  },
+  usd_var: {
+    k: "Stage 6 Output · compute_usd_portfolio_var", c: "#17251F",
+    t: "Signed USD Portfolio 99% VaR Aggregator", e: "fx_models/alpha/tools/garch.py :: compute_usd_portfolio_var",
+    one: "Builds a causal 60-day EWMA correlation matrix (0.05 shrinkage) on lagged OOS standardized residuals <code>z_garch_t</code> to capture cross-pair USD hedging.",
+    fx: "$$\\text{Port\\_VaR}_{99\\%,t|t-1} = \\sqrt{\\max(\\mathbf{v}_t^\\top \\mathbf{R}_{t|t-1} \\mathbf{v}_t,\\; 0)}, \\quad \\mathbf{v}_t = \\mathbf{w}_t \\odot \\text{VaR}_{99\\%,t|t-1}$$",
+    io: [
+      ["Hedging Proof", "<code>All-Long-USD 0.9533%</code> → <code>USD-Neutral 0.4658%</code>"],
+      ["Handoff", "Feeds Layer 4.2 Safety Gateway ex-ante VaR governor"]
+    ],
+    ul: [
+      "<strong>&gt;51% VaR Reduction</strong>: Properly rewards USD-neutral books instead of penalizing gross weights via <code>abs(pos)</code>."
+    ]
+  }
+};
+
+const TOUR = ["old_p005_vol", "contract_b", "old_p006_static", "new_p005_akf", "new_p006_garch", "usd_var"];
+let cur = 0, pinned = null;
+
+function show(key) {
+  cur = TOUR.indexOf(key);
+  const d = INFO[key];
+  if (!d) return;
+  let s = `<button class="x" aria-label="Close">×</button><div class="kick"><i style="background:${d.c}"></i>${d.k}</div><h2>${d.t}</h2><p class="en">${d.e}</p>`;
+  if (d.one) s += `<p class="one">${d.one}</p>`;
+  if (d.fx) s += `<div class="fx">${d.fx}</div>`;
+  if (d.io) s += `<h3>Parameters, Evidence &amp; Lineage</h3><div class="io">${d.io.map(r => `<b>${r[0]}</b><div>${r[1]}</div>`).join("")}</div>`;
+  if (d.ul) s += `<h3>Key Takeaways</h3><ul>${d.ul.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  s += `<div class="nav"><button data-step="-1">← Prev</button><span>${cur + 1} / ${TOUR.length}</span><button data-step="1">Next →</button></div>`;
+  drawer.innerHTML = s;
+  if (window.renderMathInElement) {
+    renderMathInElement(drawer, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false
+    });
+  }
+  drawer.classList.add("open");
+  shell.classList.remove("drawer-closed");
+  drawer.setAttribute("aria-hidden", "false");
+  drawer.querySelector(".x").onclick = closeDrawer;
+  drawer.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(cur + +b.dataset.step));
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+  const el = svg.querySelector(`.n[data-id="${key}"]`);
+  if (el) el.classList.add("sel");
+  pinned = key;
+  highlight(pinned);
+}
+
+function closeDrawer() {
+  drawer.classList.remove("open");
+  shell.classList.add("drawer-closed");
+  drawer.setAttribute("aria-hidden", "true");
+  pinned = null;
+  highlight(null);
+  svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+}
+
+const go = i => show(TOUR[(i + TOUR.length) % TOUR.length]);
+
+svg.addEventListener("mouseover", e => {
+  const t = e.target.closest(".n[data-id]");
+  if (t) highlight(t.dataset.id);
+});
+svg.addEventListener("mouseleave", () => highlight(pinned));
+svg.addEventListener("mouseout", e => {
+  if (!e.relatedTarget || !svg.contains(e.relatedTarget) || !e.relatedTarget.closest(".n[data-id]")) highlight(pinned);
+});
+svg.addEventListener("click", e => {
+  const t = e.target.closest(".n[data-id]");
+  if (t) show(t.dataset.id);
+  else closeDrawer();
+});
+
+document.getElementById("resetBtn").addEventListener("click", closeDrawer);
+
+document.addEventListener("keydown", e => {
+  const orderActive = document.getElementById("p-order").classList.contains("active");
+  if (!orderActive) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+    if (drawer.classList.contains("open")) { e.preventDefault(); go(cur + 1); }
+  } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+    if (drawer.classList.contains("open")) { e.preventDefault(); go(cur - 1); }
+  } else if (e.key === "Escape") {
+    closeDrawer();
+  }
+});
+
+/* ============ 3. CHART LIGHTBOX ============ */
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCap = document.getElementById("lightboxCap");
+document.querySelectorAll(".chart-figure img").forEach(img => {
+  img.addEventListener("click", () => {
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    const cap = img.closest("figure")?.querySelector("figcaption span");
+    lightboxCap.textContent = cap ? cap.textContent : img.alt;
+    lightbox.classList.add("open");
+  });
+});
+lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && lightbox.classList.contains("open")) {
+    lightbox.classList.remove("open");
+  }
+});
+
+/* ============ 4. INIT HASH & KATEX ============ */
+window.addEventListener("DOMContentLoaded", () => {
+  const h = location.hash.replace("#", "");
+  if (TAB_IDS.includes(h)) activateTab(h, false);
+  if (document.getElementById("p-order").classList.contains("active")) {
+    show("new_p005_akf");
+  }
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

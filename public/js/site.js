@@ -154,9 +154,55 @@
     apply();
   }
 
+  function initModelExplorer() {
+    var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-model-explorer]'));
+    if (!hosts.length) return;
+    hosts.forEach(function (host) {
+      var tabs = Array.prototype.slice.call(host.querySelectorAll('[data-model-stage]'));
+      var panels = Array.prototype.slice.call(host.querySelectorAll('[data-model-panel]'));
+      if (!tabs.length || !panels.length) return;
+      host.classList.add('explorer-ready');
+
+      var defaultTab = tabs.find(function (t) { return t.getAttribute('data-model-stage') === 's4'; }) || tabs[tabs.length - 1];
+
+      function select(selected) {
+        var targetId = selected.getAttribute('aria-controls');
+        tabs.forEach(function (tab) {
+          var active = tab === selected;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.tabIndex = active ? 0 : -1;
+        });
+        panels.forEach(function (panel) {
+          panel.hidden = panel.id !== targetId;
+        });
+      }
+
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () {
+          select(tab);
+        });
+        tab.addEventListener('keydown', function (event) {
+          var target;
+          if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+          else if (event.key === 'ArrowLeft') target = tabs[(index + tabs.length - 1) % tabs.length];
+          else if (event.key === 'Home') target = tabs[0];
+          else if (event.key === 'End') target = tabs[tabs.length - 1];
+          if (target) {
+            event.preventDefault();
+            select(target);
+            target.focus();
+          }
+        });
+      });
+
+      select(defaultTab);
+    });
+  }
+
   function init() {
     initMenu();
     initTracks();
+    initModelExplorer();
     initFilter();
     initLanguageSwitch();
   }

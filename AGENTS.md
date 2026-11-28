@@ -1,194 +1,73 @@
 # Portfolio Repository Instructions
 
-This repository is the source of a bilingual (English / 简体中文) engineering portfolio. It is a **public** GitHub
-repository.
+Source repository for Yige Wang's bilingual (English / 简体中文) engineering portfolio. **This is a public GitHub repository.** Treat every document as orientation only and verify task-relevant facts against source files.
 
-Read these before material work, in order:
-1. `PROJECT_CONTEXT.md`
-2. `DECISIONS.md`
-3. `internal/CURRENT_STATE.md`
-4. `internal/PROJECT_SOURCES.md`
-5. The inventory of the project you are working on: `internal/docs/projects/<slug>.md`
+## Plan-First & Archiving
 
-Content work also reads:
-- `internal/docs/CONTENT_STRATEGY.md`
-- `docs/style/BILINGUAL_STYLE.md`
-- `docs/style/GLOSSARY.md`
+- Plan non-trivial changes before editing; archive completed plans in `Design&Dev-plan/Dev-plans/P-<id>-<ChangeSummary>.md`.
+- Update `Design&Dev-plan/SystemDesigns/` only when architecture, schemas, or specs change.
+- Record each fact once in its canonical home and link to it elsewhere:
+  - Sources, project inventories, claim ledgers, strategy, state → `internal/` (`PROJECT_SOURCES.md`, `docs/projects/<slug>.md`, `CURRENT_STATE.md`)
+  - Staged asset provenance & labels → `content/projects/<slug>/ASSETS.md`
+  - Authoring, bilingual style, AI specs → `Design&Dev-plan/SystemDesigns/`
+- Read `git branch --show-current` instead of taking the current branch from documents.
+- Run `npm run build` before finishing changes to `content/`, `src/`, `public/`, or `scripts/`. Run `npm test` (after `npm run build`) when touching `backend/`, `shared/`, `scripts/`, or `content/ai/`.
 
-Treat every document as orientation only. Verify task-relevant facts against the source.
+## Task-Based Reading Router
 
-## Terms
+Read **only** what your task requires; never load the whole repository up front.
 
-- **CURRENT BRANCH**: the branch checked out in this repository. Read it with `git branch --show-current`. Never take
-  it from documents.
-- **EXTERNAL PROJECTS**: the repositories and folders that serve as evidence for portfolio content.
-  - They are registered in `internal/PROJECT_SOURCES.md`.
-  - They are never copied into this repository and never modified.
-  - They do not exist inside any branch of this repository.
-- **Public files**: everything tracked by git.
-- **Internal files**: everything under `internal/`, which is git-ignored on purpose (ADR-001).
-- **Claim statuses**, used in internal ledgers: `VERIFIED`, `PARTIAL`, `NEEDS VERIFICATION`, `DISCREPANCY`,
-  `OWNERSHIP NEEDS VERIFICATION`, `OWNER-ATTESTED` (ADR-012), `RESUME-ONLY`.
-- **Asset labels**, used in `content/`: `CURRENT`, `PROPOSED`, `HISTORICAL` (ADR-011).
-
-## Working with internal/
-
-- Search tools skip ignored files. Open internal files by path, or use `rg --no-ignore`.
-- Never `git add -f` anything under `internal/`.
-- Never copy internal text into a tracked file. The one exception is a claim whose ledger row says `Public use: Use`,
-  and only in the wording that row allows.
-- If `internal/` is missing, this is a public clone. Stop evidence work, and never rebuild evidence from memory.
-
-## Evidence rules (ADR-003)
-
-Source priority for technical facts, highest first:
-1. Repository implementation
-2. Git history
-3. Repository documentation
-4. Deployment configuration
-5. Tests, benchmarks and logs
-6. Resume and LinkedIn
-7. The owner's verbal description
-
-- **Sources 6–7 never verify a claim on their own.** A resume claim without repository evidence is `NEEDS VERIFICATION`.
-- **When evidence and resume differ**, record a `DISCREPANCY` in `internal/docs/RESUME_CROSSCHECK.md`. Never rewrite
-  either side to make them agree.
-- **Commit authorship is not proof of design ownership.** For team course projects, the owner's attestation of
-  co-implementation is accepted (`OWNER-ATTESTED`, ADR-012). Public copy states the team size, uses "we" for team
-  results and "I" for the owner's roles, and never says "solely" about a teammate's work.
-- **Incomplete code copies (ADR-013):** resume-described features missing from an incomplete copy are
-  `OWNER-ATTESTED (code not preserved)`.
-  - Don't link the incomplete repository as proof of those features.
-  - Unmeasured metrics stay off the site unless the owner confirms them.
-- **Never rank projects** by lines of code, file count, commit count or dependency count.
-
-## Non-negotiable boundaries
-
-- **External projects are read-only.**
-  - Allowed git commands: `log`, `show`, `grep`, `blame`, `ls-files`, `rev-parse`, `remote -v`, `branch -a`,
-    `shortlog`, and `status` (run as `git --no-optional-locks status`).
-  - Forbidden: `checkout`, `switch`, `fetch`, `pull`, `stash`, `commit`, creating branches, `reset`, `clean`,
-    `push`, and any build or test that writes files.
-  - GitHub access is read-only `gh api` / `gh repo view`.
-- **Never open secret files:** `.env*` (except `*.example`), `*.tfstate*`, `*.tfvars` (except examples), `*.pem`,
-  `*.key`, `*.p12`, `*.jks`, `*.pkrvars.hcl`, `local.properties`, `credentials*`. You may record that they exist.
-- **Never write these into any file:** secrets, tokens, account IDs, private IPs, internal hostnames, private URLs,
-  personal emails or user data. Use placeholders such as `<REDACTED:TOKEN>` or `<CLOUDFLARE_TUNNEL_TOKEN>`.
-- **Never publish:**
-  - instructor course materials;
-  - graded or exam work;
-  - classmates' names or faces;
-  - student IDs;
-  - third-party copyrighted files.
-- **Owner-only actions:** pushing, repository visibility, GitHub Pages, DNS, editing resumes, and any change to an
-  external project. A push to `main` deploys production (Cloudflare Workers Builds). Do these only when the owner explicitly asks in the current task.
-- **Discovery gate (ADR-009, ADR-011):** no site code, no page text and no facts files until
-  `internal/CURRENT_STATE.md` shows the gate cleared.
-  - Before the gate, `content/` holds only the skeleton, meaning `ASSETS.md` manifests and reviewed, labeled assets.
-    See `content/README.md`.
-  - When pages are written, use the staged assets as their manifests specify.
-- **Diagrams (ADR-008):**
-  - They come from the implementation.
-  - Each one is labeled `CURRENT` or `PROPOSED`.
-  - Never draw a planned component as deployed.
-
-## Build
-
-- `npm run build` runs the content checks, the Astro build and the output scan (`scripts/check-dist.mjs`). It must pass
-  before any commit that touches `content/`, `src/`, `public/` or `scripts/`.
-- After editing a Mermaid source (`content/**/assets/*.mmd`), run `npm run diagrams` and commit the rendered SVG. The
-  script uses the local Chrome; never let it download a browser.
-- Install dependencies with `npm ci` (or `npm install` when changing `package.json`). Check what is already installed
-  or cached before downloading anything.
-- Authoring rules for `content/` live in `content/README.md`: numbers only through `{{fact:key}}`, identical section ids
-  in `en.md` and `zh.md`, quoted YAML values when they contain commas or colons.
-
-## Content rules for the build phase
-
-- **Language parity (ADR-005):** every public page exists in English and Chinese, with the same structure and the
-  same facts.
-- **Numbers and outcome claims** come only from ledger rows marked `Public use: Use`, with their stated conditions.
-- **Status labels are honest**, e.g. "Implemented, not deployed / 已实现，未部署".
-- **Complement the resume, don't repeat it (ADR-007).**
-  - Show planning and architecture-design work: problem framing, options, decisions, phased plans, and CURRENT vs
-    PROPOSED diagrams.
-  - Quant AI is described by its implementation, not by its results.
-- **Modular projects (ADR-006):**
-  - Each project is a self-contained module.
-  - Capability membership lives in the project's metadata (`focus`).
-  - Ordering and featuring live only in the catalog registry, `content/catalog.yaml` (ADR-016).
-
-## Keeping documents current
-
-| Fact | Home |
+| Task | Read first |
 |---|---|
-| Sources, access rules, Final Discovery Summary | `internal/PROJECT_SOURCES.md` |
-| Project facts, planning evidence, claim ledger | `internal/docs/projects/<slug>.md` |
-| Resume text and discrepancies | `internal/docs/RESUME_CROSSCHECK.md` |
-| Polished resume and site copy (EN / 中文) | `internal/docs/RESUME_POLISHED.md` |
-| Staged assets and their intended use | `content/projects/<slug>/ASSETS.md` |
-| Site structure, build gates, hosting | `ARCHITECTURE.md`; commands and deploy steps in `README.md` |
-| Positioning, featured order, overlap with the resume | `internal/docs/CONTENT_STRATEGY.md` |
-| Effort and confidence | `internal/docs/ESTIMATE.md` |
-| Phase, gate, owner actions, log | `internal/CURRENT_STATE.md` |
-| Policies | `DECISIONS.md` |
-| Terminology | `docs/style/GLOSSARY.md` |
+| Adding or editing a project | `Design&Dev-plan/SystemDesigns/project_authoring_spec.md`, `Design&Dev-plan/SystemDesigns/bilingual_style_and_glossary.md`, `internal/PROJECT_SOURCES.md`, `internal/docs/projects/<slug>.md` |
+| Writing or editing bilingual prose | `Design&Dev-plan/SystemDesigns/bilingual_style_and_glossary.md` |
+| AI assistant, prompts, or retrieval | `Design&Dev-plan/SystemDesigns/ai_assistant_spec.md`, `content/README.md` |
+| Astro routing, schemas, or content loader | `src/CONTEXT.md` |
+| Build pipeline, diagrams, or safety gates | `scripts/CONTEXT.md` |
+| Historical ADR context | `Design&Dev-plan/Dev-plans/adr_archive.md` |
 
-- Record each fact once, in its home, and link to it elsewhere.
-- Security findings go to the owner in chat and into the owner-only notes in `internal/`. Never put them in a tracked
-  file.
+## Non-Negotiable `internal/` & Public-Repo Safety Boundaries
 
-## AI chat work (ADR-022, SDD-AICHAT-001)
+- **`internal/` is git-ignored on purpose** (source registry, project inventories, claim ledgers, resume cross-check, strategy, current state). Open internal files by exact path or `rg --no-ignore`.
+  - Never `git add -f` anything under `internal/`.
+  - Never copy internal text into a tracked file unless the claim ledger row explicitly marks `Public use: Use` (and only within its stated wording and conditions).
+  - If `internal/` is absent, this is a public clone: stop evidence work and never reconstruct evidence from memory.
+- **External evidence projects are strictly read-only.** Allowed git commands: `log`, `show`, `grep`, `blame`, `ls-files`, `rev-parse`, `remote -v`, `branch -a`, `shortlog`, and `git --no-optional-locks status`. Never modify, branch, commit, push, or run write-producing builds there.
+- **Never open secret files** (`.env*` except `*.example`, `*.tfstate*`, `*.tfvars` except examples, `*.pem`, `*.key`, `*.p12`, `*.jks`, `credentials*`) or print env/secret values (`backend/.env` values must never appear in tracked files, `dist/`, or `generated/ai/`).
+- **Never write into any tracked file:**
+  - local user-home file paths, private IPv4 ranges, private URLs, internal stack service/network names, or secrets/tokens/keys/account IDs;
+  - private working names, unapproved email addresses, classmates' names or faces, student IDs, course/exam materials, or third-party copyrighted files;
+  - internal ledger claim IDs in rendered page text, AI prompts, or `generated/ai/` artifacts;
+  - security findings (report to the owner in chat and in `internal/` only).
 
-- **Documents:**
-  - Spec: `docs/AI_Chat/AI_CHAT_DESIGN.md`.
-  - Pre-implementation checks and the runtime contract: `docs/AI_Chat/deployment-contract.md`.
-  - Implementation log: `docs/AI_Chat/CHANGELOG.md`. Add an entry for every completed feature or phase: files
-    changed, commands run, checks skipped and why, open risks.
-- **Tests:** `npm test` (after `npm run build`) must pass before any commit that touches `backend/`, `shared/`,
-  `scripts/` or `content/ai/`. Tests use mock providers only.
-- **Hooks:** resolve every 【LOCAL-CHECK】 / 【WEB-CHECK】 before relying on it.
-  - Web lookups use official docs only (Cloudflare, DeepSeek, Google AI, Astro, Docker). Record the URL and the date.
-  - When a doc contradicts the spec, fix the spec first, then the code.
-- **Secrets:**
-  - Never print environment variables, secret files or `docker inspect` Env.
-  - Backend settings, the keys and the three model plans, live in the git-ignored `backend/.env`, which the owner
-    fills in. Never read its values into output.
-  - The repository holds placeholders only (`backend/.env.example`, `.env.example`,
-    `deploy/compose.portfolio.yaml`).
-  - Never write the stack's internal service names, hostnames or network names into tracked files. Use the
-    contract's placeholders. The owner-approved exception is plan A's gateway URL in the git-ignored
-    `backend/.env`.
-- **Prompts:**
-  - They live in `content/ai/prompts/`, in the order set by `prompt-order.yaml`. Never hardcode prompt text in backend
-    code.
-  - Check prompt changes with `npm run chat:preview`, which calls no model.
-- **Scope (owner decision, 2026-10-08):** the assistant answers only about the résumé and portfolio.
-  - Rules for what is refused before any model call live in `content/ai/guard.yaml`.
-  - Never weaken a rule without adding the case to `tests/ai/guard.test.mjs`.
-  - Models are the owner's choice: never hardcode a provider or model name. Plans are
-    `API_URL_PLAN_x` / `MODEL_PLAN_x` / `KEY_PLAN_x`.
-- **Knowledge:** artifacts come only from the public projection. `fact.claim`, chart claims and `internal/` never
-  reach code, artifacts, tests or PR text.
-- **Ask the owner before:**
-  - commit or push;
-  - `wrangler deploy` or `wrangler secret`;
-  - Tunnel, Access or DNS changes;
-  - real provider calls;
-  - any change to the Mac mini stack (renaming the project, recreating containers).
+## Evidence, Build & AI Rules
 
-## Before any commit
+- **Evidence priority (highest first):** (1) repository implementation, (2) git history, (3) repo docs, (4) deployment config, (5) tests/benchmarks/logs, (6) resume/LinkedIn, (7) verbal description. Sources 6–7 never verify a claim alone.
+- **Team & incomplete copies:** State team size honestly (`OWNER-ATTESTED` for co-implemented coursework; "we" for team results, "I" for owned work, never "solely" for shared work). Unpreserved features stay unlinked and unmeasured metrics stay off the site. Never rank projects by LOC, file count, or commit count.
+- **Language & authoring parity:** Every public page exists in English and 简体中文 with matching section IDs, sub-headings, and `{{fact:key}}` references; measurements belong only in `meta.yaml` `facts`.
+- **Diagrams & asset labels:** Derived from implementation, labeled `CURRENT` (shipped), `PROPOSED` (designed/undeployed), or `HISTORICAL` (early design sketch only), and rendered to SVG via `npm run diagrams` (uses local Chrome; commit SVGs).
+- **AI assistant:** Answers only from the public projection about the résumé and portfolio. Never hardcode prompt text or model names (`API_URL_PLAN_x`/`MODEL_PLAN_x`/`KEY_PLAN_x`) in `backend/`, never weaken `content/ai/guard.yaml` without adding both must-refuse and must-pass cases to `tests/ai/guard.test.mjs`, and never put unpublished data in `content/ai/prompts/local/`. Verify prompt edits with `npm run chat:preview`.
 
-Commits and pushes happen only when the owner asks. `npm run build` must pass, and each of these checks must print
-nothing:
+## Pre-Commit Safety Checks
+
+Before any owner-approved commit:
+1. `npm run build` passes (and `npm test` passes if `backend/`, `shared/`, `scripts/`, or `content/ai/` changed).
+2. `git status --porcelain --ignored` shows `internal/` as `!!`.
+3. Each check below prints nothing:
 
 ```bash
-# Nothing from internal/ is tracked
+# Nothing from internal/ or *.local.md is tracked
 git ls-files | grep -E '^internal/|\.local\.md$'
-# Staged changes contain no local paths or secret patterns
-git diff --cached | grep -nE '/Users/|AKIA[0-9A-Z]{16}|PRIVATE KEY|key-[0-9a-f]{32}|[0-9]{12}'
-# Staged changes contain no private-range IPs
+
+# Staged diff has no user-home paths, key/secret patterns, or private IPv4 ranges
+git diff --cached | grep -nE '/U''sers/|/home/[a-z_]|AKIA[0-9A-Z]{16}|PRIVATE KEY|key-[0-9a-f]{32}|[0-9]{12}'
 git diff --cached | grep -nE '(^|[^0-9.])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}'
 ```
 
-`git status --porcelain --ignored` must show `internal/` as ignored (`!!`).
+## Owner-Only Actions
+
+Ask the owner before running or changing any of the following (only execute when explicitly requested in the current task):
+- `git commit` or `git push` (a push to `main` triggers Cloudflare Workers Builds production deploy);
+- `wrangler deploy`, `wrangler secret`, or Cloudflare Tunnel / Access / DNS configuration;
+- live/paid AI provider calls (`npm run chat:preview -- --provider A|B|C --live`);
+- any change to the Mac mini backend stack (recreating containers or changing compose config), resume files, or external repositories.

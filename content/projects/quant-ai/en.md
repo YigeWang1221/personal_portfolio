@@ -1,6 +1,6 @@
 ## Pipeline {#pipeline}
 
-I built a research prototype covering feature engineering, model training and backtesting. The pipeline ranks a hand-picked universe of US stocks by their predicted five-day return after removing what broad ETFs explain, and trades a dollar-neutral long/short basket on the ranking.
+This research prototype covers feature engineering, model training and backtesting. The pipeline ranks a hand-picked universe of US stocks by their predicted five-day return after removing what broad ETFs explain, and trades a dollar-neutral long/short basket on the ranking.
 
 - **Data and features.** Daily prices from 2018 to 2025, cached locally, and 35 factors covering momentum, volatility, volume, bands, RSI and performance relative to index, sector, bond and gold ETFs.
 - **Labels.** The five-day return minus the return implied by the ETFs, using trailing betas, z-scored per ticker on a rolling window.
