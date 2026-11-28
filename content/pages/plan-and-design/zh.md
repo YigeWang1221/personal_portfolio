@@ -29,3 +29,7 @@
 ## 扩展实验保持 token 总量一致 {#hpc-token-budget}
 
 我们在不同 GPU 配置中保持训练 token 预算一致，并在增加 GPU 数量时减少迭代次数。我结合吞吐与验证集困惑度，分析执行速度、有效 batch 和优化更新之间的关系。单卡基线与四卡 FSDP 日志分别记录了 {{fact:distributed-llm.ppl_1gpu}} 和 {{fact:distributed-llm.ppl_4gpu}}。
+
+## 时点宏观隔离与独立风险网关 {#fx-pit-and-gateway}
+
+在外汇量化交易管线中，事后平滑宏观序列与决策日实点状态在重叠交易日中的分歧率达到 {{fact:fx-quant-trading.ads_disagree}}，因此我将日频输入锁定在美东 17:00 并严格加载实点历史版本，同时把下游风险控制拆分为独立的安全网关。仓位生成与网关限流均通过前缀截断因果校验，最大输出差异为 {{fact:fx-quant-trading.causality_diff}}。

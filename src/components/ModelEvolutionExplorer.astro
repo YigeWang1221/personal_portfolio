@@ -1,0 +1,489 @@
+---
+import type { Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const zh = locale === 'zh';
+
+const stages = [
+  {
+    id: 's1',
+    num: zh ? '阶段 1' : 'Stage 1',
+    title: zh ? '纯 LSTM 回归' : 'Pure LSTM',
+    chips: zh ? ['3 层 · hid=48', 'Huber 回归'] : ['3L · hid=48', 'Huber Reg'],
+    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    specTitle: 'PureLstmModel',
+    specTag: zh ? '点回归基线' : 'Point Regression Baseline',
+    diagramTitle: zh ? 'Stage 1 PureLstmModel 网络与张量维度图' : 'Stage 1 PureLstmModel layer and tensor dimensions',
+    diagramCaption: zh
+      ? '单流 LSTM 序列编码后经 MLP 回归 t+5 标量收益。'
+      : 'Single-stream LSTM encoder projecting the final step through an MLP to scalar t+5 return.',
+    specs: [
+      {
+        label: zh ? '输入张量' : 'Inputs',
+        value: zh
+          ? '日频窗口 (B, 20, 14)：6 项宏观与利差序列 + 8 项市场日频冲击序列。'
+          : 'Daily window (B, 20, 14): 6 macro/yield series + 8 daily market shock series.',
+      },
+      {
+        label: zh ? '网络结构与参数' : 'Architecture & Params',
+        value: zh
+          ? 'LayerNorm(14) → 3 层 LSTM (hid=48, do=0.25) → 末步切片 [:, -1, :] → Linear(48→32) + ReLU + Dropout → Linear(32→1)。'
+          : 'LayerNorm(14) → 3×LSTM (hid=48, do=0.25) → Last Step [:, -1, :] → Linear(48→32) + ReLU + Dropout → Linear(32→1).',
+      },
+      {
+        label: zh ? '损失与切分 / 隔离' : 'Loss & Split / Purge',
+        value: zh
+          ? '对 t+5 收益做 SmoothL1（Huber）点回归；按时间顺序划分训练 / 验证 / 测试集。'
+          : 'SmoothL1 (Huber) scalar regression on t+5 return; chronological train / validation / test split.',
+      },
+      {
+        label: zh ? '演进脉络 (From → To)' : 'Transition (From → To)',
+        value: zh
+          ? '基线 → 阶段 2：低信噪比下连续回归易向零均值塌缩；改用三分类方向概率，并将快/慢时间尺度分离建模。'
+          : 'Baseline → Stage 2: Continuous regression collapsed toward zero mean under low FX SNR; replaced with 3-class directional probabilities and separated fast/slow branches.',
+      },
+    ],
+  },
+  {
+    id: 's2',
+    num: zh ? '阶段 2' : 'Stage 2',
+    title: zh ? '双分支 Softmax' : 'Two-Branch Softmax',
+    chips: zh ? ['快 LSTM + 慢线性', '三分类 CE'] : ['Fast LSTM + Slow Linear', '3-Class CE'],
+    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    specTitle: 'TwoBranchLstm',
+    specTag: zh ? '快慢时间尺度解耦' : 'Timescale-Separated Classifier',
+    diagramTitle: zh ? 'Stage 2 TwoBranchLstm 双分支融合结构图' : 'Stage 2 TwoBranchLstm parallel branch architecture',
+    diagramCaption: zh
+      ? '快分支序列特征与慢分支宏观截面线性相加后输出三分类方向概率。'
+      : 'Fast sequential dynamics summed additively with slow macro context before 3-class softmax.',
+    specs: [
+      {
+        label: zh ? '输入张量' : 'Inputs',
+        value: zh
+          ? '快序列输入 (B, 20, 10) 技术特征 + 慢截面输入 (B, 12) 宏观与利差特征。'
+          : 'Fast sequence (B, 20, 10) technicals + Slow snapshot (B, 12) macro and rate context.',
+      },
+      {
+        label: zh ? '网络结构与参数' : 'Architecture & Params',
+        value: zh
+          ? '快分支 3 层 LSTM (hid=16) → MLP(16→16→3)，与慢分支 Linear(12→3) 逐元素相加 → 三分类 Softmax [Down, Flat, Up]。'
+          : 'Fast 3×LSTM (hid=16) → MLP(16→16→3) summed with Slow Linear(12→3) → 3-Class Softmax [Down, Flat, Up].',
+      },
+      {
+        label: zh ? '损失与切分 / 隔离' : 'Loss & Split / Purge',
+        value: zh
+          ? '三分类交叉熵损失，按方向阈值构造跌/平/涨标签并平衡类别权重。'
+          : '3-class Cross-Entropy with thresholded [Down, Flat, Up] directional labels and balanced class weights.',
+      },
+      {
+        label: zh ? '演进脉络 (From → To)' : 'Transition (From → To)',
+        value: zh
+          ? '阶段 1 → 阶段 3：完成了快慢时间尺度解耦，同时推动评估协议升级为严格无泄漏的滚动前瞻验证。'
+          : 'Stage 1 → Stage 3: Decoupled fast price dynamics from slow macro levels, motivating strict walk-forward folds with purge gaps.',
+      },
+    ],
+  },
+  {
+    id: 's3',
+    num: zh ? '阶段 3' : 'Stage 3',
+    title: zh ? '44 折滚动前瞻' : '44-Fold Walk-Forward',
+    chips: zh ? ['t+5 · 5 日隔离', '验证集分位 τ'] : ['t+5 · 5d Purge', 'Val Quantile τ'],
+    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    specTitle: zh ? '44 折滚动前瞻协议' : '44-Fold Walk-Forward',
+    specTag: zh ? '无泄漏因果评估框架' : 'Purged Causal Validation Harness',
+    diagramTitle: zh ? 'Stage 3 44 折滚动前瞻与双侧 5 日隔离带示意图' : 'Stage 3 44-fold purged walk-forward timeline and evaluation flow',
+    diagramCaption: zh
+      ? '每一折在验证集两侧均保留 5 日隔离带以消除 t+5 标签重叠，并在验证集上校准平盘阈值 τ_0.5。'
+      : 'Each fold brackets 12-month validation with 5-day purge gaps matching the t+5 horizon, calibrating τ_0.5 prior to OOS test.',
+    specs: [
+      {
+        label: zh ? '输入张量' : 'Inputs',
+        value: zh
+          ? '2009 年起的多币种日频面板，在每折切分前完成严格因果特征对齐。'
+          : 'Multi-pair daily panel from 2009 onward with strictly causal feature alignment before fold splitting.',
+      },
+      {
+        label: zh ? '网络结构与参数' : 'Architecture & Params',
+        value: zh
+          ? '扩展训练窗 (2009–) → 5 日隔离带 → 12 个月验证集（校准 τ_0.5）→ 5 日隔离带 → 44 折季度样本外测试。'
+          : 'Expanding Train (2009–) → 5d Purge Gap → 12m Val (Calibrate τ_0.5) → 5d Purge Gap → Quarterly OOS Test (44 folds).',
+      },
+      {
+        label: zh ? '损失与切分 / 隔离' : 'Loss & Split / Purge',
+        value: zh
+          ? 't+5 预测期匹配双侧 5 日隔离；同时追踪汇总 IC 与币种去均值 IC（Pair-Demeaned IC）。'
+          : 't+5 label horizon matched with 5-day purge gaps on both sides of validation; tracked via Pooled & Pair-Demeaned IC.',
+      },
+      {
+        label: zh ? '演进脉络 (From → To)' : 'Transition (From → To)',
+        value: zh
+          ? '阶段 2 → 阶段 4：在 44 折样本外测试中 t+5 去均值 IC 仅为 +0.0004（11 年中 7 年为负），表明 5 日噪声掩盖了慢速宏观漂移，由此转向多期限联合预测。'
+          : 'Stage 2 → Stage 4: Across 44 folds, t+5 pair-demeaned IC averaged +0.0004 (negative in 7 of 11 years), showing 5-day noise masks slow macro drift and motivating multi-horizon forecasting.',
+      },
+    ],
+  },
+  {
+    id: 's4',
+    num: zh ? '阶段 4' : 'Stage 4',
+    title: zh ? '双专家 Seq2Seq' : 'Dual-Expert Seq2Seq',
+    chips: zh ? ['50/50 v1+v2', '7 个预测期'] : ['50/50 v1+v2', '7 Horizons'],
+    cue: zh ? '查看层结构 →' : 'Inspect structure →',
+    specTitle: 'Seq2SeqSoftmaxLstm · Dual-Expert',
+    specTag: zh ? '多期限 50/50 集成' : 'Multi-Horizon 50/50 Ensemble',
+    diagramTitle: zh ? 'Stage 4 Seq2SeqSoftmaxLstm 与双专家 50/50 融合结构图' : 'Stage 4 Seq2SeqSoftmaxLstm and Dual-Expert 50/50 ensemble diagram',
+    diagramCaption: zh
+      ? '单专家融合快慢分支与币种嵌入输出 7 个预测期概率分布，双专家以 50/50 概率加权输出最终信号。'
+      : 'Each expert fuses fast LSTM, slow macro context, and PairEmb(4, 4) into (B, 7, 3) probabilities, blended 50/50 across v1 and v2.',
+    specs: [
+      {
+        label: zh ? '输入张量' : 'Inputs',
+        value: zh
+          ? '快序列 (B, 20, 10) + 慢特征 (B, 18) + 币种嵌入 PairEmb(4, 4)，覆盖 4 个货币对与 7 个预测期（1–60 日）。'
+          : 'Fast (B, 20, 10) + Slow (B, 18) + PairEmb(4, 4) across 4 FX pairs and 7 horizons (1, 3, 5, 10, 20, 40, 60d).',
+      },
+      {
+        label: zh ? '网络结构与参数' : 'Architecture & Params',
+        value: zh
+          ? '拼接 [LSTM 末步, Slow(18), Emb(4)] → MLP(→24→7×3) → (B, 7, 3) Softmax；50/50 融合 Expert v1（宏观水平，3L hid=12）与 Expert v2（美元极性脉冲，2L hid=24）。'
+          : 'Concat → MLP (→24→7×3) → (B, 7, 3) Softmax. Blends Expert v1 (Macro Levels, 3L hid=12) and Expert v2 (USD-Polarity Impulses, 2L hid=24) at 50/50.',
+      },
+      {
+        label: zh ? '损失与切分 / 隔离' : 'Loss & Split / Purge',
+        value: zh
+          ? '44 折季度滚动前推下采用 split_realtime 逐期限边界掩码（t+h 越界置 ignore_index = -100），输出因果概率均值 0.5·P_v1 + 0.5·P_v2。'
+          : 'Multi-horizon 3-class Cross-Entropy across 44 folds with split_realtime boundary masking (ignore_index = -100 when t + h crosses fold end); outputs 0.5·P_v1 + 0.5·P_v2.',
+      },
+      {
+        label: zh ? '演进脉络 (From → To)' : 'Transition (From → To)',
+        value: zh
+          ? '阶段 3 → 组合回测：由单点 t+5 升级为 7 期限概率曲面，在波动期兼顾宏观趋势与美元极性脉冲。'
+          : 'Stage 3 → Portfolio Execution: Replaced single t+5 forecasts with a 7-horizon probability surface combining macro levels and USD-polarity impulses.',
+      },
+    ],
+  },
+] as const;
+
+const hintText = zh
+  ? '交互式网络结构图 · 点击任一阶段查看对应的张量层结构与超参配置'
+  : 'Interactive architecture · Select any stage to inspect its layer structure and hyperparameters';
+const activeCue = zh ? '下方已展开 ↓' : 'Showing below ↓';
+const tablistLabel = zh ? '模型演进阶段' : 'Model evolution stages';
+---
+
+<div class="model-explorer" data-model-explorer>
+  <p class="model-explorer-hint">{hintText}</p>
+
+  <div class="model-stage-strip" role="tablist" aria-label={tablistLabel}>
+    {stages.map((st, idx) => (
+      <>
+        {idx > 0 && <span class="model-stage-arrow" aria-hidden="true">→</span>}
+        <button
+          type="button"
+          class="model-stage-card"
+          id={`model-tab-${st.id}`}
+          role="tab"
+          aria-controls={`model-panel-${st.id}`}
+          aria-selected={st.id === 's4' ? 'true' : 'false'}
+          tabindex={st.id === 's4' ? '0' : '-1'}
+          data-model-stage={st.id}
+        >
+          <span class="model-stage-num">{st.num}</span>
+          <span class="model-stage-title">{st.title}</span>
+          <span class="model-stage-chips">
+            {st.chips.map((c) => <span class="model-stage-chip">{c}</span>)}
+          </span>
+          <span class="model-stage-cue">
+            <span class="cue-idle">{st.cue}</span>
+            <span class="cue-active">{activeCue}</span>
+          </span>
+        </button>
+      </>
+    ))}
+  </div>
+
+  <div class="model-panels">
+    {stages.map((st) => (
+      <div
+        class="model-panel"
+        id={`model-panel-${st.id}`}
+        role="tabpanel"
+        aria-labelledby={`model-tab-${st.id}`}
+        data-model-panel={st.id}
+        tabindex="0"
+      >
+        <h3 class="model-panel-fallback-title">{`${st.num} · ${st.title}`}</h3>
+        <div class="model-panel-grid">
+          <figure class="model-diagram-frame">
+            {st.id === 's1' && (
+              <svg viewBox="0 0 420 422" role="img" aria-labelledby="model-svg-title-s1">
+                <title id="model-svg-title-s1">{st.diagramTitle}</title>
+                <defs>
+                  <marker id="m-arrow-s1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head" />
+                  </marker>
+                </defs>
+
+                <rect x="60" y="14" width="300" height="42" rx="7" class="svg-box-input" />
+                <text x="210" y="32" text-anchor="middle" class="svg-label">Input</text>
+                <text x="210" y="47" text-anchor="middle" class="svg-dim">(B, 20, 14)</text>
+
+                <line x1="210" y1="56" x2="210" y2="70" class="svg-line" marker-end="url(#m-arrow-s1)" />
+
+                <rect x="60" y="72" width="300" height="40" rx="7" class="svg-box-layer" />
+                <text x="210" y="90" text-anchor="middle" class="svg-label">LayerNorm(14)</text>
+                <text x="210" y="104" text-anchor="middle" class="svg-dim">(B, 20, 14)</text>
+
+                <line x1="210" y1="112" x2="210" y2="126" class="svg-line" marker-end="url(#m-arrow-s1)" />
+
+                <rect x="60" y="128" width="300" height="48" rx="7" class="svg-box-core" />
+                <text x="210" y="149" text-anchor="middle" class="svg-label-accent">3× LSTM</text>
+                <text x="210" y="165" text-anchor="middle" class="svg-dim-accent">hid=48, do=0.25 → (B, 20, 48)</text>
+
+                <line x1="210" y1="176" x2="210" y2="190" class="svg-line" marker-end="url(#m-arrow-s1)" />
+
+                <rect x="60" y="192" width="300" height="40" rx="7" class="svg-box-layer" />
+                <text x="210" y="210" text-anchor="middle" class="svg-label">Last Step [:, -1, :]</text>
+                <text x="210" y="224" text-anchor="middle" class="svg-dim">(B, 48)</text>
+
+                <line x1="210" y1="232" x2="210" y2="246" class="svg-line" marker-end="url(#m-arrow-s1)" />
+
+                <rect x="60" y="248" width="300" height="44" rx="7" class="svg-box-layer" />
+                <text x="210" y="267" text-anchor="middle" class="svg-label">Linear(48→32) + ReLU + Dropout</text>
+                <text x="210" y="282" text-anchor="middle" class="svg-dim">(B, 32)</text>
+
+                <line x1="210" y1="292" x2="210" y2="306" class="svg-line" marker-end="url(#m-arrow-s1)" />
+
+                <rect x="60" y="308" width="300" height="40" rx="7" class="svg-box-layer" />
+                <text x="210" y="326" text-anchor="middle" class="svg-label">Linear(32→1)</text>
+                <text x="210" y="340" text-anchor="middle" class="svg-dim">(B, 1) → squeeze</text>
+
+                <line x1="210" y1="348" x2="210" y2="362" class="svg-line-accent" marker-end="url(#m-arrow-s1)" />
+
+                <rect x="60" y="364" width="300" height="44" rx="7" class="svg-box-out" />
+                <text x="210" y="383" text-anchor="middle" class="svg-label-inv">y_hat (B,)</text>
+                <text x="210" y="398" text-anchor="middle" class="svg-dim-inv">Huber Regression (t+5)</text>
+              </svg>
+            )}
+
+            {st.id === 's2' && (
+              <svg viewBox="0 0 440 344" role="img" aria-labelledby="model-svg-title-s2">
+                <title id="model-svg-title-s2">{st.diagramTitle}</title>
+                <defs>
+                  <marker id="m-arrow-s2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head" />
+                  </marker>
+                  <marker id="m-arrow-accent-s2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head-accent" />
+                  </marker>
+                </defs>
+
+                <text x="114" y="18" text-anchor="middle" class="svg-caption-tag">
+                  {zh ? '快分支 · 价格序列' : 'FAST BRANCH'}
+                </text>
+                <text x="326" y="18" text-anchor="middle" class="svg-caption-tag">
+                  {zh ? '慢分支 · 宏观截面' : 'SLOW BRANCH'}
+                </text>
+
+                <rect x="16" y="28" width="196" height="44" rx="7" class="svg-box-input" />
+                <text x="114" y="47" text-anchor="middle" class="svg-label">Fast</text>
+                <text x="114" y="62" text-anchor="middle" class="svg-dim">(B, 20, 10)</text>
+
+                <rect x="228" y="28" width="196" height="44" rx="7" class="svg-box-input" />
+                <text x="326" y="47" text-anchor="middle" class="svg-label">Slow</text>
+                <text x="326" y="62" text-anchor="middle" class="svg-dim">(B, 12)</text>
+
+                <line x1="114" y1="72" x2="114" y2="88" class="svg-line" marker-end="url(#m-arrow-s2)" />
+                <line x1="326" y1="72" x2="326" y2="154" class="svg-line" marker-end="url(#m-arrow-s2)" />
+
+                <rect x="16" y="90" width="196" height="48" rx="7" class="svg-box-core" />
+                <text x="114" y="111" text-anchor="middle" class="svg-label-accent">3× LSTM</text>
+                <text x="114" y="127" text-anchor="middle" class="svg-dim-accent">hid=16 → (B, 16)</text>
+
+                <line x1="114" y1="138" x2="114" y2="154" class="svg-line" marker-end="url(#m-arrow-s2)" />
+
+                <rect x="16" y="156" width="196" height="46" rx="7" class="svg-box-layer" />
+                <text x="114" y="176" text-anchor="middle" class="svg-label">MLP (16→16→3)</text>
+                <text x="114" y="191" text-anchor="middle" class="svg-dim">logits (B, 3)</text>
+
+                <rect x="228" y="156" width="196" height="46" rx="7" class="svg-box-layer" />
+                <text x="326" y="176" text-anchor="middle" class="svg-label">Linear(12→3)</text>
+                <text x="326" y="191" text-anchor="middle" class="svg-dim">logits (B, 3)</text>
+
+                <path d="M 114 202 L 114 236 L 201 236" class="svg-line-accent" marker-end="url(#m-arrow-accent-s2)" />
+                <path d="M 326 202 L 326 236 L 239 236" class="svg-line-accent" marker-end="url(#m-arrow-accent-s2)" />
+
+                <circle cx="220" cy="236" r="16" class="svg-circle-op" />
+                <text x="220" y="241" text-anchor="middle" class="svg-label-accent">+</text>
+                <text x="244" y="240" class="svg-dim">Sum (B, 3)</text>
+
+                <line x1="220" y1="252" x2="220" y2="274" class="svg-line-accent" marker-end="url(#m-arrow-accent-s2)" />
+
+                <rect x="60" y="276" width="320" height="52" rx="7" class="svg-box-out" />
+                <text x="220" y="298" text-anchor="middle" class="svg-label-inv">3-Class Softmax</text>
+                <text x="220" y="315" text-anchor="middle" class="svg-dim-inv">[Down, Flat, Up] · (B, 3)</text>
+              </svg>
+            )}
+
+            {st.id === 's3' && (
+              <svg viewBox="0 0 440 322" role="img" aria-labelledby="model-svg-title-s3">
+                <title id="model-svg-title-s3">{st.diagramTitle}</title>
+                <defs>
+                  <marker id="m-arrow-s3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head" />
+                  </marker>
+                  <marker id="m-arrow-accent-s3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head-accent" />
+                  </marker>
+                </defs>
+
+                <text x="16" y="20" class="svg-caption-tag">
+                  {zh ? '单折因果时间切分（共 44 折，按季度前移）' : 'FOLD k CHRONOLOGICAL SPLIT (×44 QUARTERLY FOLDS)'}
+                </text>
+
+                <rect x="16" y="32" width="126" height="48" rx="6" class="svg-box-input" />
+                <text x="79" y="52" text-anchor="middle" class="svg-label">Expanding Train</text>
+                <text x="79" y="68" text-anchor="middle" class="svg-dim">2009–</text>
+
+                <rect x="148" y="32" width="44" height="48" rx="6" class="svg-box-warn" />
+                <text x="170" y="52" text-anchor="middle" class="svg-label-warn">5d</text>
+                <text x="170" y="67" text-anchor="middle" class="svg-label-warn">Purge</text>
+
+                <rect x="198" y="32" width="96" height="48" rx="6" class="svg-box-core" />
+                <text x="246" y="52" text-anchor="middle" class="svg-label-accent">12m Val</text>
+                <text x="246" y="68" text-anchor="middle" class="svg-dim-accent">Calibrate τ_0.5</text>
+
+                <rect x="300" y="32" width="44" height="48" rx="6" class="svg-box-warn" />
+                <text x="322" y="52" text-anchor="middle" class="svg-label-warn">5d</text>
+                <text x="322" y="67" text-anchor="middle" class="svg-label-warn">Purge</text>
+
+                <rect x="350" y="32" width="74" height="48" rx="6" class="svg-box-out" />
+                <text x="387" y="52" text-anchor="middle" class="svg-label-inv">OOS Test</text>
+                <text x="387" y="68" text-anchor="middle" class="svg-dim-inv">3m · t+5</text>
+
+                <rect x="16" y="96" width="408" height="44" rx="6" class="svg-group-box" />
+                <text x="30" y="114" class="svg-dim">Fold 1 → Fold 2 → … → Fold 44</text>
+                <text x="30" y="130" class="svg-dim">
+                  {zh ? '每折训练窗扩展 +1 季度；验证与测试零重叠' : 'Train expands +1 quarter per fold; zero label overlap across purge gaps'}
+                </text>
+
+                <line x1="246" y1="80" x2="246" y2="96" class="svg-line" />
+                <line x1="111" y1="140" x2="111" y2="174" class="svg-line" marker-end="url(#m-arrow-s3)" />
+                <line x1="329" y1="140" x2="329" y2="174" class="svg-line-accent" marker-end="url(#m-arrow-accent-s3)" />
+
+                <rect x="16" y="176" width="190" height="50" rx="7" class="svg-box-core" />
+                <text x="111" y="197" text-anchor="middle" class="svg-label-accent">Calibrate τ_0.5</text>
+                <text x="111" y="213" text-anchor="middle" class="svg-dim-accent">Val Quantile Flat Rate</text>
+
+                <line x1="206" y1="201" x2="232" y2="201" class="svg-line-accent" marker-end="url(#m-arrow-accent-s3)" />
+
+                <rect x="234" y="176" width="190" height="50" rx="7" class="svg-box-layer" />
+                <text x="329" y="197" text-anchor="middle" class="svg-label">Quarterly OOS Test</text>
+                <text x="329" y="213" text-anchor="middle" class="svg-dim">44 Folds · t+5 Horizon</text>
+
+                <line x1="329" y1="226" x2="329" y2="246" class="svg-line-accent" />
+                <path d="M 329 246 L 220 246 L 220 256" class="svg-line-accent" marker-end="url(#m-arrow-accent-s3)" />
+
+                <rect x="52" y="258" width="336" height="48" rx="7" class="svg-box-out" />
+                <text x="220" y="279" text-anchor="middle" class="svg-label-inv">Pooled &amp; Pair-Demeaned IC</text>
+                <text x="220" y="295" text-anchor="middle" class="svg-dim-inv">Demeaned IC +0.0004 · Short-Horizon SNR Limit</text>
+              </svg>
+            )}
+
+            {st.id === 's4' && (
+              <svg viewBox="0 0 440 436" role="img" aria-labelledby="model-svg-title-s4">
+                <title id="model-svg-title-s4">{st.diagramTitle}</title>
+                <defs>
+                  <marker id="m-arrow-s4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head" />
+                  </marker>
+                  <marker id="m-arrow-accent-s4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head-accent" />
+                  </marker>
+                </defs>
+
+                <rect x="12" y="10" width="416" height="224" rx="8" class="svg-group-box" />
+                <text x="24" y="27" class="svg-caption-tag">SINGLE EXPERT: Seq2SeqSoftmaxLstm</text>
+
+                <rect x="22" y="38" width="128" height="42" rx="6" class="svg-box-input" />
+                <text x="86" y="56" text-anchor="middle" class="svg-label">Fast</text>
+                <text x="86" y="71" text-anchor="middle" class="svg-dim">(B, 20, 10)</text>
+
+                <rect x="162" y="38" width="122" height="42" rx="6" class="svg-box-input" />
+                <text x="223" y="56" text-anchor="middle" class="svg-label">Slow</text>
+                <text x="223" y="71" text-anchor="middle" class="svg-dim">(B, 18)</text>
+
+                <rect x="296" y="38" width="122" height="42" rx="6" class="svg-box-layer" />
+                <text x="357" y="56" text-anchor="middle" class="svg-label">PairEmb(4, 4)</text>
+                <text x="357" y="71" text-anchor="middle" class="svg-dim">(B, 4)</text>
+
+                <line x1="86" y1="80" x2="86" y2="92" class="svg-line" marker-end="url(#m-arrow-s4)" />
+
+                <rect x="22" y="94" width="128" height="38" rx="6" class="svg-box-core" />
+                <text x="86" y="112" text-anchor="middle" class="svg-label-accent">LSTM</text>
+                <text x="86" y="125" text-anchor="middle" class="svg-dim-accent">last step</text>
+
+                <line x1="86" y1="132" x2="86" y2="146" class="svg-line" marker-end="url(#m-arrow-s4)" />
+                <line x1="223" y1="80" x2="223" y2="146" class="svg-line" marker-end="url(#m-arrow-s4)" />
+                <line x1="357" y1="80" x2="357" y2="146" class="svg-line" marker-end="url(#m-arrow-s4)" />
+
+                <rect x="52" y="148" width="336" height="30" rx="6" class="svg-box-layer" />
+                <text x="220" y="167" text-anchor="middle" class="svg-label">Concat [LSTM_last, Slow(18), PairEmb(4)]</text>
+
+                <line x1="220" y1="178" x2="220" y2="190" class="svg-line-accent" marker-end="url(#m-arrow-accent-s4)" />
+
+                <rect x="52" y="192" width="336" height="34" rx="6" class="svg-box-core" />
+                <text x="220" y="208" text-anchor="middle" class="svg-label-accent">MLP (→24→7×3) → (B, 7, 3) Softmax</text>
+                <text x="220" y="221" text-anchor="middle" class="svg-dim-accent">7 horizons × [Down, Flat, Up]</text>
+
+                <line x1="220" y1="234" x2="220" y2="250" class="svg-line-accent" marker-end="url(#m-arrow-accent-s4)" />
+
+                <rect x="12" y="252" width="416" height="172" rx="8" class="svg-group-box" />
+                <text x="24" y="269" class="svg-caption-tag">DUAL-EXPERT 50/50 ENSEMBLE</text>
+
+                <rect x="22" y="280" width="190" height="48" rx="6" class="svg-box-core" />
+                <text x="117" y="300" text-anchor="middle" class="svg-label-accent">Expert v1 · Macro Levels</text>
+                <text x="117" y="317" text-anchor="middle" class="svg-dim-accent">3L hid=12 → P_v1 (B, 7, 3)</text>
+
+                <rect x="228" y="280" width="190" height="48" rx="6" class="svg-box-core" />
+                <text x="323" y="300" text-anchor="middle" class="svg-label-accent">Expert v2 · USD-Polarity</text>
+                <text x="323" y="317" text-anchor="middle" class="svg-dim-accent">2L hid=24 → P_v2 (B, 7, 3)</text>
+
+                <path d="M 117 328 L 117 356 L 138 356" class="svg-line-accent" marker-end="url(#m-arrow-accent-s4)" />
+                <path d="M 323 328 L 323 356 L 302 356" class="svg-line-accent" marker-end="url(#m-arrow-accent-s4)" />
+
+                <rect x="140" y="342" width="160" height="28" rx="6" class="svg-box-layer" />
+                <text x="220" y="360" text-anchor="middle" class="svg-label">0.5 P_v1 + 0.5 P_v2</text>
+
+                <line x1="220" y1="370" x2="220" y2="382" class="svg-line-accent" marker-end="url(#m-arrow-accent-s4)" />
+
+                <rect x="44" y="384" width="352" height="32" rx="6" class="svg-box-out" />
+                <text x="220" y="404" text-anchor="middle" class="svg-label-inv">Causal Multi-Horizon Probs (B, 7, 3)</text>
+              </svg>
+            )}
+
+            <figcaption class="model-diagram-caption">{st.diagramCaption}</figcaption>
+          </figure>
+
+          <div class="model-spec-col">
+            <div class="model-spec-head">
+              <span class="model-spec-tag">{st.specTag}</span>
+              <h3 class="model-spec-title">{st.specTitle}</h3>
+            </div>
+            <dl class="model-spec-list">
+              {st.specs.map((item) => (
+                <div class="model-spec-item">
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+</div>

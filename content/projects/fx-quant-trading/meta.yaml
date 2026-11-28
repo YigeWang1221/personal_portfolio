@@ -1,0 +1,234 @@
+tracks: [ finance-data, ai-ml ]
+slug: fx-quant-trading
+aliases:
+  [
+    "FX Quant Trading",
+    "FX Quantitative Trading",
+    "FX Risk Gateway",
+    "Dual-Expert Seq2Seq",
+    "外汇量化交易",
+    "外汇量化研究",
+    "外汇风险网关",
+    "自适应卡尔曼滤波",
+  ]
+title:
+  en: FX Quantitative Trading & Risk Gateway
+  zh: 外汇量化交易与独立风险网关系统
+subtitle:
+  en: Point-in-time G10 FX research pipeline pairing Dual-Expert Seq2Seq, Adaptive Kalman filtering, USD GARCH(1,1)-t, and a causal Safety Gateway
+  zh: 严格时点隔离的 G10 外汇量化研究管线：双专家 Seq2Seq、自适应卡尔曼滤波、美元 GARCH(1,1)-t 与独立风险网关
+summary:
+  en: I designed and implemented a four-layer G10 FX trading research pipeline covering point-in-time macro vintage isolation, 58 causal factors across four USD pairs, a 50/50 Dual-Expert multi-horizon BiLSTM Seq2Seq with Adaptive Kalman filtering, symmetric USD GARCH(1,1)-t risk control, and a deterministic Strategy and Safety Gateway verified across 44 quarterly walk-forward folds.
+  zh: 我独立设计与实现四层 G10 外汇量化研究管线，覆盖实点宏观版本隔离、4 个美元货币对的 58 个因果因子、50/50 双专家多周期 BiLSTM Seq2Seq 与自适应卡尔曼滤波、对称美元 GARCH(1,1)-t 波动率建模，以及在 44 个季度滚动前推折上完成验证的确定性策略与独立风险网关。
+focus:
+  primary: ai-research
+  also: [ planning-delivery, business-modeling ]
+status: research-prototype
+team: { size: 1 }
+role:
+  en: Solo research and engineering project. I designed the four-layer contracts, implemented point-in-time data ingestion, all modeling and filtering stages, and built the deterministic strategy, risk gateway, and ablation suite.
+  zh: 个人研究与工程项目。我设计四层模块契约，实现实点数据清洗、全部建模与滤波阶段，并构建确定性定仓策略、风险网关与消融实验体系。
+context:
+  en: Quantitative FX research and risk-gateway engineering
+  zh: 外汇量化研究与风险控制工程
+period: { start: "2026-11", end: "2026-11" }
+stack:
+  - Python
+  - PyTorch
+  - BiLSTM Seq2Seq
+  - Adaptive Kalman Filter
+  - GARCH(1,1)-t
+  - SciPy
+  - pandas
+  - NumPy
+  - Parquet
+links: []
+highlights: [ t60_ic, sharpe_15x, sharpe_25x, causality_diff ]
+lead: architecture
+deep_dive_from: state-and-risk
+related: quant-ai
+
+card:
+  intro:
+    en: I built a four-layer G10 FX research pipeline from point-in-time macro vintages and Dual-Expert Seq2Seq forecasts through Adaptive Kalman filtering, USD GARCH(1,1)-t volatility, and an independent Safety Gateway.
+    zh: 我从实点宏观版本隔离与双专家 Seq2Seq 出发，串联自适应卡尔曼滤波、美元 GARCH(1,1)-t 波动率估计与独立风险网关，完成四层 G10 外汇量化研究管线。
+  highlight:
+    en: Isolating Philadelphia Fed real-time macro vintages, enforcing USD-base polarity alignment, and separating deterministic risk gating from alpha generation yield zero prefix-truncation drift across 44 quarterly walk-forward folds.
+    zh: 通过实点宏观版本隔离、美元基底极性对齐，以及将确定性风险网关与 Alpha 预测解耦，在 44 个季度滚动前推折上实现零前视截断差异。
+  tech: [ PyTorch, Kalman · GARCH, pandas ]
+  anchor: pipeline
+  figure: architecture
+
+facts:
+  ads_disagree:
+    value: "51.24%"
+    label:
+      en: decision-date macro regime disagreement between real-time vintages and ex-post smoothed ADS
+      zh: 实点历史版本与事后平滑版本 ADS 指数在决策日的宏观状态分歧率
+    condition:
+      en: "4,674 overlapping trading days (2008-12-08 to 2026-11-16); Pearson r = 0.3835, max gap 38.3981 on 2020-05-14"
+      zh: "4,674 个重叠交易日（2008-12-08 至 2026-11-16）；皮尔逊相关 0.3835，2020-05-14 最大偏差 38.3981"
+    claim: FX-04
+  realtime_days:
+    value: { en: "4,674 trading days", zh: "4,674 个交易日" }
+    label:
+      en: real-time ADS macro coverage with zero post-vintage missingness
+      zh: 实点 ADS 宏观覆盖天数（版本生效后零缺失）
+    condition:
+      en: "1,581 historical vintages active after 2008-12-08; 5,699 total aligned trading days (2005-01-03 to 2026-11-16)"
+      zh: "2008-12-08 起生效的 1,581 个历史版本；全样本共 5,699 个对齐交易日（2005-01-03 至 2026-11-16）"
+    claim: FX-03
+  factors:
+    value: "58"
+    label:
+      en: causal factors across the three-view feature catalog
+      zh: 三视图特征目录中的因果因子总数
+    condition:
+      en: "14 View A daily sequence dims (56/56 pair-series ADF p < 0.05), 32 View B market/carry/technical dims, 12 View C relative macro dims"
+      zh: "View A 14 维日线序列（56 条单对序列全部通过 ADF p < 0.05）、View B 32 维市场/利差/技术池、View C 12 维相对宏观差"
+    claim: FX-05
+  wf_folds:
+    value: "44"
+    label:
+      en: quarterly expanding walk-forward folds
+      zh: 季度扩展式滚动前推验证折数
+    condition:
+      en: "2016Q1–2026Q4 across 4 FX pairs (76,839 out-of-sample multi-horizon prediction rows)"
+      zh: "覆盖 2016Q1–2026Q4 共 4 个外汇货币对（76,839 条样本外多周期预测记录）"
+    claim: FX-08
+  t60_ic:
+    value: "0.1806"
+    label:
+      en: t+60 out-of-sample Spearman IC after Stage 5 Adaptive Kalman Filtering
+      zh: 第 5 阶段自适应卡尔曼滤波后的 t+60 样本外 Spearman IC
+    condition:
+      en: "Up from 0.1688 raw Dual-Expert 50/50 IC across 76,839 OOS rows (44 folds, 2016Q1–2026Q4); t+60 daily flips cut by 79.3%"
+      zh: "在 44 折 76,839 条样本外记录上由原始双专家 0.1688 提升至 0.1806（2016Q1–2026Q4），日内方向翻转减少 79.3%"
+    claim: FX-11
+  t10_flip_red:
+    value: "65.7%"
+    label:
+      en: t+10 daily direction-flip reduction via Adaptive Kalman Filtering
+      zh: 自适应卡尔曼滤波对 t+10 日频方向翻转的削减比例
+    condition:
+      en: "Lifts t+10 OOS Spearman IC from 0.0449 raw to 0.0589 across 44 quarterly folds"
+      zh: "在 44 个季度滚动折上同步将 t+10 样本外 Spearman IC 从 0.0449 提升至 0.0589"
+    claim: FX-11
+  garch_bic:
+    value: "5184.75"
+    label:
+      en: lowest mean BIC for symmetric USD GARCH(1,1)-t across five volatility specifications
+      zh: 对称美元 GARCH(1,1)-t 在五种波动率模型中的最低均值 BIC
+    condition:
+      en: "176/176 (100.0%) fold convergence across 44 quarterly MLE fits; 99% VaR breach 1.0168% (Kupiec POF p = 0.8001)"
+      zh: "44 折 MLE 176/176（100.0%）全部收敛；99% VaR 突破率 1.0168%（Kupiec 检验 p = 0.8001）"
+    claim: FX-12
+  sharpe_15x:
+    value: "0.964"
+    label:
+      en: out-of-sample net Sharpe ratio at 15x leverage with 8% VaR ceiling
+      zh: 15 倍杠杆与 8% VaR 上限配置下的样本外净夏普比率
+    condition:
+      en: "+667.23% cumulative return, 19.90% CAGR, -28.57% max drawdown, 10/11 positive years (2016–2026, 1.0 bp one-way spread, 0.30% p.a. financing)"
+      zh: "累计收益 +667.23%，年化 19.90%，最大回撤 -28.57%，11 个自然年中 10 年正收益（2016–2026，单边 1.0 bp 点差与年化 0.30% 融资成本）"
+    claim: FX-15
+  sharpe_25x:
+    value: "0.976"
+    label:
+      en: out-of-sample net Sharpe ratio at 25x leverage with 10% VaR ceiling
+      zh: 25 倍杠杆与 10% VaR 上限配置下的样本外净夏普比率
+    condition:
+      en: "+1939.86% cumulative return, 30.81% CAGR, -40.48% max drawdown, 10/11 positive years (2016–2026, 1.0 bp one-way spread, 0.30% p.a. financing)"
+      zh: "累计收益 +1939.86%，年化 30.81%，最大回撤 -40.48%，11 个自然年中 10 年正收益（2016–2026，单边 1.0 bp 点差与年化 0.30% 融资成本）"
+    claim: FX-16
+  mdd_2020:
+    value: "-4.22% / -6.97%"
+    label:
+      en: 2020 shock max drawdown at 15x / 25x with full strategy and gateway
+      zh: 2020 年市场冲击期间在 15 倍 / 25 倍全系统下的最大回撤
+    condition:
+      en: "Compared against -14.88% / -23.75% under the single-horizon t+10 baseline without alignment damping or gateway"
+      zh: "对比无对齐阻尼与无风险网关的单周期 t+10 基线（分别为 -14.88% / -23.75%）"
+    claim: FX-17
+  turnover_1x:
+    value: "3.69"
+    label:
+      en: annual unlevered 1x portfolio turnover
+      zh: 1 倍名义本金下的年化组合换手率
+    condition:
+      en: "Across 2,829 OOS trading days: 68.9% zero-turnover days, 1,057 total rebalances, 130 directional campaigns, 56.9% campaign win rate"
+      zh: "覆盖 2,829 个样本外交易日：68.9% 交易日零换手，共 1,057 次调仓与 130 个波段，波段胜率 56.9%"
+    claim: FX-17
+  causality_diff:
+    value: "0.000e+00"
+    label:
+      en: maximum absolute difference under prefix-truncation causality audits
+      zh: 前缀截断因果审计中的最大绝对输出差异
+    condition:
+      en: "Verified across both Layer 4.1 position construction and Layer 4.2 Safety Gateway (< 1e-12 threshold)"
+      zh: "在 4.1 层目标仓位生成与 4.2 层独立风险网关上均通过 < 1e-12 截断不变性校验"
+    claim: FX-18
+
+figures:
+  - kind: diagram
+    id: architecture
+    section: pipeline
+    file: assets/architecture.svg
+    source: assets/architecture.mmd
+    label: CURRENT
+    alt:
+      en: "Four-layer FX architecture: Layer 1–2 ingests 17:00 ET bars, 1,581 ADS vintages, ALFRED/OECD macro, and 5-country daily yields into 58 USD-aligned factors; Layer 3 runs Dual-Expert 50/50 BiLSTM Seq2Seq, Adaptive Kalman Filtering, and USD GARCH(1,1)-t; Layer 4 executes deterministic 4-step sizing, Safety Gateway throttling, and USD PnL settlement."
+      zh: "四层外汇系统架构图：第 1–2 层将美东 17:00 行情、1,581 个 ADS 实点版本、ALFRED/OECD 宏观与五国日频利率整理为 58 个美元对齐因子；第 3 层运行双专家 50/50 BiLSTM Seq2Seq、自适应卡尔曼滤波与美元 GARCH(1,1)-t；第 4 层执行四步定仓策略、风险网关限流与美元净值结算。"
+    caption:
+      en: Four-layer separation with explicit inter-layer contracts; all ML and MLE fitting terminates upstream of Layer 4.
+      zh: 四层职责与契约边界：所有机器学习与极大似然拟合均在第 4 层上游终止。
+  - kind: image
+    id: stage1-spot-lag
+    section: models
+    file: assets/stage1_spot_lag.png
+    alt:
+      en: "Stage 1 Q4 holdout actual vs. predicted FX spot rates across AUDUSD, EURUSD, USDCAD, and USDJPY at h=5d, illustrating predicted curves lagging realized spot by roughly five days."
+      zh: "第 1 阶段 Q4 保留集上 AUDUSD、EURUSD、USDCAD 与 USDJPY 在 t+5 周期的预测汇率与实际汇率对比，显示回归向零收缩导致的滞后效应。"
+    caption:
+      en: Stage 1 Huber regression shrinkage makes reconstructed spot prices lag realized spot moves across all four pairs.
+      zh: 第 1 阶段 Huber 回归向零收缩导致重建汇率曲线系统性滞后于现货走势。
+  - kind: image
+    id: stage3-wf-collapse
+    section: models
+    file: assets/stage3_wf_t5_collapse.png
+    alt:
+      en: "Bar chart of Stage 3 44-quarter walk-forward annual Spearman IC at t+5 from 2016 to 2026 for tb_cls3, tb_reg, and ridge, showing 7 of 11 years negative."
+      zh: "第 3 阶段 44 季度滚动前推在 t+5 周期上的逐年 Spearman IC 柱状图（2016–2026），11 年中有 7 年为负。"
+    caption:
+      en: Stage 3 44-quarter walk-forward test shows t+5 macro predictability collapses over multi-year regimes despite single-quarter holdout noise.
+      zh: 第 3 阶段 44 季度滚动前推揭示单一季度测试假象：在跨周期长样本下，t+5 宏观信号几乎消失。
+  - kind: image
+    id: stage4-multih-ic
+    section: models
+    file: assets/stage4b_rund_ic.png
+    alt:
+      en: "Side-by-side bar plots of Stage 4 pooled IC with 95% block-bootstrap confidence intervals and pair-demeaned timing IC across t+1, t+5, t+20, and t+60 for mh_seq2seq vs. mh_ridge."
+      zh: "第 4 阶段多周期样本外合并 IC（含 95% 分块自助法置信区间）与去均值择时 IC 对比图（t+1 至 t+60，mh_seq2seq 对比 mh_ridge）。"
+    caption:
+      en: Stage 4 multi-horizon Seq2Seq separates timing edge from static pair bias as horizon lengthens toward t+60.
+      zh: 第 4 阶段多周期 Seq2Seq 在拉长至 t+60 时展现出明显优于线性 Ridge 的纯择时能力。
+  - kind: image
+    id: step7-ret-25x
+    section: validation
+    file: assets/step7_ret_25x_10.png
+    alt:
+      en: "Cumulative net return curves from 2016 to 2026 at 25x leverage and 10% VaR cap comparing Single t+10 AKF, Agile Blend without damping, Strategy Only, and Full System."
+      zh: "2016–2026 年在 25 倍杠杆与 10% VaR 上限下的四组消融累计净收益曲线对比。"
+    caption:
+      en: Step 7 4-way ablation compounding curves (25x leverage, 0.10 VaR ceiling, 2016Q1–2026Q4).
+      zh: 第 7 阶段四组消融实验的样本外复利净收益曲线（25 倍杠杆与 0.10 VaR 上限，2016Q1–2026Q4）。
+  - kind: image
+    id: step7-gw-25x
+    section: validation
+    file: assets/step7_gw_25x.png
+    alt:
+      en: "Three-panel Safety Gateway diagnostic plot showing proposed 99% portfolio VaR vs. 8% limit, throttle multipliers g_var, g_dd, and g_approved, and net USD exposure from 2016 to 2026."
+      zh: "独立风险网关三联诊断图（2016–2026）：组合 99% VaR 与 8% 上限对比、VaR 与回撤限流乘子变化，以及建议净美元敞口。"
+    caption:
+      en: Layer 4.2 Safety Gateway diagnostics throttling leverage during VaR spikes, ADS stress, and 60-day drawdowns.
+      zh: 第 4.2 层独立风险网关在 VaR 脉冲、ADS 压力期与 60 日回撤触发时的逐日动态限流轨迹。

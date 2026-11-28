@@ -1,140 +1,70 @@
-# content/ — site content
+# Layer 1 Context: `content/`
 
-**Status:** full content model (ADR-011, ADR-015). The build reads only this folder and `src/`; see
-[`../ARCHITECTURE.md`](../ARCHITECTURE.md) for how it is rendered and validated.
+Bilingual (English / 简体中文) content model and AI assistant prompts/guard rules. Validated at build time by [`src/lib/content/load.ts`](../src/lib/content/load.ts) against [`src/lib/content/schema.ts`](../src/lib/content/schema.ts).
 
-## Layout
+For full authoring workflows and style rules, see:
+- [`Design&Dev-plan/SystemDesigns/project_authoring_spec.md`](../Design&Dev-plan/SystemDesigns/project_authoring_spec.md)
+- [`Design&Dev-plan/SystemDesigns/bilingual_style_and_glossary.md`](../Design&Dev-plan/SystemDesigns/bilingual_style_and_glossary.md)
+- [`Design&Dev-plan/SystemDesigns/ai_assistant_spec.md`](../Design&Dev-plan/SystemDesigns/ai_assistant_spec.md)
+
+## Directory Layout
 
 ```text
 content/
-├── catalog.yaml                capability filters, home-page slots (flagship / cases / exploring / more), catalog order
-├── profile.yaml                résumé data
-├── site/{en,zh}.yaml           UI strings (identical keys)
-├── pages/background/           en.md, zh.md
-├── pages/plan-and-design/      meta.yaml (roadmaps, records, thumbnails), en.md, zh.md
+├── catalog.yaml                tracks (4), capability filters (focus), home slots, and catalog order
+├── profile.yaml                résumé data (contact, education, experience, highlights, skills)
+├── site/{en,zh}.yaml           UI strings (identical flattened key sets required)
+├── pages/
+│   ├── background/             en.md, zh.md
+│   └── plan-and-design/        meta.yaml (roadmaps, records, thumbnails), en.md, zh.md
 ├── projects/<slug>/            meta.yaml, en.md, zh.md, ASSETS.md, assets/
-└── ai/                         AI assistant prompts and retrieval aliases (ADR-022), see "AI assistant" below
+└── ai/                         AI assistant assembly order, aliases, guard rules, and prompts
 ```
 
-## Writing a project module
+## Registry & Profile Rules
 
-- **`meta.yaml`** holds every language-neutral fact: capabilities (`focus`), status label and note, team, period,
-  stack, links, facts, figures and the roadmap.
-- **`role`** is the one statement of my responsibility on the page (owned / shared). Narratives do
-  not repeat it. **`lead`** names the figure shown under the page header.
-- **Home-page projects** also carry `card`: a short `intro` (my responsibilities and concrete work, with brief project context), one contribution-focused `highlight` or optional `bullets` for distinct responsibilities, an
-  optional short `status`, at most three editor-chosen technologies, the `#anchor` the main link opens, and — for
-  the flagship and the cases — either a page `figure` or a short `steps` flow labeled like a diagram. Write these by
-  hand; never derive them from `stack`. Card text may not contain bare measurements.
-- **Charts** (`kind: chart`) are small bar charts drawn from values in `meta.yaml`. Each panel names its ledger
-  `claim`; each bar prints a project `fact` or a baseline `text`, so no chart shows a number the page does not state.
-- **Anchors.** When a section id is retired, add it to `anchor_aliases` with the section that replaced it. Localized strings are `{ en: …, zh: … }`; quote values that contain commas or colons.
-- **Facts.** Each fact has a `value` (a string, or `{ en, zh }` when the unit is a word), a `label`, a `condition`
-  and the internal ledger `claim` ID it comes from. Only ledger rows marked `Public use: Use` may become facts
-  (AGENTS.md).
-- **Narratives.** `en.md` and `zh.md` contain only `## Title {#id}` sections, with the same ids in the same order.
-  `###` headings may carry `{#id}` too. Reference numbers as `{{fact:key}}`; the build rejects measurements written
-  directly into the text, raw HTML and inline images.
-- **Links** inside narratives are root-relative (`/projects/f1-bayesian/`) and get the `/zh` prefix automatically, or
-  absolute `https://` URLs.
-- **Figures** are declared in `meta.yaml` and attached to a section. Each diagram carries exactly one label.
+- **`catalog.yaml`:** Single source of truth for display ordering (`order`), homepage tracks (`tracks`: `ai-ml`, `cloud`, `sde`, `finance-data`), capability filters (`focus`: `business-modeling`, `backend-cloud`, `planning-delivery`, `ai-research`), and homepage layout slots (`flagship`, `cases`, `exploring`, `more`).
+  - **Add/show a project:** create `content/projects/<slug>/` and add `<slug>` to `order`.
+  - **Hide a project:** remove `<slug>` from `order`; the loader and AI projection skip it while keeping the folder intact.
+- **`profile.yaml`:** Holds contact email, education, experience, résumé highlights (`project` + `fact`), and skill groups (`evidence` must cite published slugs in `order`). Only the owner-confirmed contact email is allowlisted by the output safety gates.
 
-## Asset labels
+## Project Module Rules (`projects/<slug>/`)
 
-Every staged asset carries exactly one label, both in its manifest row and inside the asset itself:
+- **`meta.yaml`:** Language-neutral metadata (`slug` must match folder name), `focus`, `tracks`, `role` (one responsibility statement—do not repeat in narratives), `period`, `team`, `stack`, `links`, `highlights`, `lead`, `card`, `related`, `anchor_aliases` (retired IDs -> replacement section ID), `aliases` (reviewed public names for AI project resolution), `facts`, and `figures`.
+  - **Facts:** Every fact has `value` (string or `{ en, zh }`), `label`, `condition`, and `claim` (internal ledger ID; validated by schema, never rendered). Only ledger rows marked `Public use: Use` may become facts.
+  - **Cards (`card`):** Required on `flagship`, `cases`, and `exploring` projects. Hand-written `intro`, optional `highlight` / `bullets`, up to 3 editor-chosen `tech` tags, optional `anchor`, and either `figure` or `steps` (not both). Card text cannot contain bare measurements.
+  - **Figures:** `diagram` (`.svg` + optional `.mmd` source, labeled `CURRENT`/`PROPOSED`/`HISTORICAL`), `image`, `screens` (localized image items), or `chart` (inline SVG bars bound to `facts` or baseline `text` and a ledger `claim`).
+- **Narratives (`en.md`, `zh.md`):**
+  - Every top-level section must use `## Title {#id}` (no `#` H1 headings and no text before the first `##`). `###`/`####` headings may carry `{#id}`.
+  - Section IDs, order, `###` sub-heading IDs, and `{{fact:key}}` references must match identically between `en.md` and `zh.md`.
+  - Measurements in prose must use `{{fact:key}}` (global pages use `{{fact:slug.key}}`). Raw HTML and inline Markdown images are rejected; attach visuals via `meta.yaml` `figures`.
+  - Internal links are root-relative (`/projects/<slug>/`); the renderer adds `/zh` automatically for Chinese pages.
+- **Assets (`ASSETS.md`, `assets/`):** Every staged diagram/sketch carries `CURRENT`, `PROPOSED`, or `HISTORICAL` both in `ASSETS.md` and inside the asset; describe provenance in general terms without local paths. After editing `.mmd` files, run `npm run diagrams` and commit the SVGs. Delete unused assets.
 
-| Label | Meaning | Where it may appear |
-|---|---|---|
-| `CURRENT` | Matches the implementation as it exists | Architecture sections |
-| `PROPOSED` | Designed but not implemented or not deployed | "Designed / next" sections, clearly marked |
-| `HISTORICAL` | An earlier design artifact (sketch, wireframe) that the current design grew out of | Design-process sections only ("how it was planned"). Never shown as the current architecture |
+## AI Assistant (`content/ai/`)
 
-Screenshots and result plots show shipped UI or published results; they carry no label.
-
-## Rules
-
-- **Public-safe only.** Every tracked file must be safe to publish:
-  - no secrets, account IDs, private IPs or internal hostnames;
-  - no local paths or personal data;
-  - no classmates' names or faces.
-- **Provenance without paths.** Describe where an asset came from in general terms (e.g. "owner's design notes").
-  The exact source locations are recorded only in the internal source registry.
-- **No invented components.** Diagrams must follow the evidence (ADR-008). Render Mermaid sources with
-  `npm run diagrams` and commit the SVGs.
-- **Delete unused assets** when a page stops using them.
-
-## Modules
-
-| Module | Capabilities | Assets |
-|---|---|---|
-| `kk-knock` | Planning & Delivery, Backend & Cloud | Screenshots (lead and home card) and widget art from the public product page; three CURRENT diagrams |
-| `enterprise-workflow` | Business modeling | Two CURRENT diagrams (donation flow, partial class diagram) |
-| `cloud-native` | Backend & Cloud | Two CURRENT diagrams |
-| `personal-writing-lora` | Backend & Cloud, AI & Research, Planning & Delivery | Two wireframes and an ER sketch (HISTORICAL), three CURRENT diagrams |
-| `distributed-llm` | AI & Research, Backend & Cloud | One CURRENT diagram, one chart drawn from facts |
-| `equipment-assignment` | Backend & Cloud, Business modeling | One CURRENT diagram |
-| `f1-bayesian` | AI & Research | Two CURRENT diagrams, two result plots |
-| `smartbuyer` | Backend & Cloud | — |
-| `quant-ai` | AI & Research | One CURRENT diagram |
-
-Home project tabs use the `tracks` array on each project (`ai-ml`, `cloud`, `sde`, `finance-data`); labels and tab order are in `catalog.yaml.tracks`. Project order follows `catalog.yaml.order`.
-
-## AI assistant (`content/ai/`, ADR-022)
-
-The assistant answers only from the site's own pages. `npm run build` derives its knowledge from the modules above
-through a field whitelist, so **writing a page is all it takes to teach the assistant**. Nothing in `content/ai/`
-holds facts.
+The assistant answers only from the validated public projection of `content/`. Nothing in `content/ai/` stores factual claims.
 
 ```text
 content/ai/
-├── prompt-order.yaml           assembly order, token budget, what may be dropped (the only place order lives)
-├── aliases.yaml                reviewed English ↔ Chinese spellings for retrieval ("backend" ↔ "后端")
-├── guard.yaml                  what is refused before any model call (injection, tasks, personal, private)
+├── prompt-order.yaml           block order, total_budget_tokens (8000), drop_order
+├── aliases.yaml                EN ↔ ZH retrieval synonym groups (>= 2 spellings per group)
+├── guard.yaml                  pre-model regex refusals (first match wins, strike flag, owner_names)
 └── prompts/
-    ├── 00-main.md              rules and boundaries
-    ├── 10-character.md         tone; front matter "name" is the assistant's name
-    ├── 20-owner-persona.md     how to present me (positioning, not facts)
-    ├── 30-world-info.md        the wrapper around the retrieved excerpts
-    ├── 40-examples.md          example answers, about a fictional project only
-    ├── 50-post-history.md      final reminders before the question (must keep "[S…]")
-    ├── 60-canned.yaml          fixed replies (personal matters, off-topic, not covered, blocked)
-    ├── 70-starters.yaml        suggested questions, three or four per language
-    └── local/                  private overlay, git-ignored, used only with PROMPT_LOCAL_OVERRIDES=1
+    ├── 00-main.md              core rules and boundaries
+    ├── 10-character.md         tone and assistant name (front matter `name`)
+    ├── 20-owner-persona.md     positioning (never factual claims)
+    ├── 30-world-info.md        wrapper for retrieved excerpts ({{sources}}, {{low_confidence}})
+    ├── 40-examples.md          example dialogues (fictional project only)
+    ├── 50-post-history.md      final reminder before user query (must keep "[S…]")
+    ├── 60-canned.yaml          fixed replies (personal, off_topic, insufficient, blocked, low_confidence, greeting)
+    ├── 70-starters.yaml        suggested starter questions per locale
+    └── local/                  git-ignored overlay, active only with PROMPT_LOCAL_OVERRIDES=1
 ```
 
-- **Prompts say how to answer, never what.** A fact value or anything that looks like a ledger claim ID in a prompt
-  file fails the build with its file and line. Example dialogues use a fictional project.
-- **Format.** Front matter (`id`, `role`, `enabled`, `max_tokens`, `locales`; `name` in `10-character.md`), then one
-  `## en` and one `## zh` section. Each section must fit in `max_tokens`.
-- **Variables.**
-  - Filled in at build time: `{{char_name}}`, `{{owner_name}}`, `{{owner_contact}}`, `{{canned.<key>}}`.
-  - Filled in per request: `{{locale}}`, `{{page_title}}`, and only in `30-world-info.md`, `{{sources}}` and
-    `{{low_confidence}}`.
-  - Any other `{{…}}` fails the build.
-- **Chinese text** has no space between CJK characters and a variable (`与{{owner_name}}确认`). Spaces between CJK
-  and Latin text follow `docs/style/BILINGUAL_STYLE.md`.
-- **Check a change** with `npm run chat:preview -- --q "…" [--locale zh] [--page /zh/projects/kk-knock/]`. It prints
-  the retrieved excerpts and the assembled prompt, and calls no model.
-- **Guard rules** (`guard.yaml`): regular expressions per rule, case-insensitive, first match wins. Each rule names
-  its fixed reply (a key of `60-canned.yaml`) and whether it counts as misuse. Keep patterns narrow, and add a
-  question to both lists in `tests/ai/guard.test.mjs` (must refuse / must pass) whenever you change a rule.
-- **Local overlay.** A file in `prompts/local/` replaces the public file of the same name, whole. It goes to the
-  same third-party models, so it may not contain anything unpublished. A build that uses it is marked dirty.
-
-
-### Project references and technical answers (2026-10-09)
-
-Each project's `meta.yaml` may supply `aliases`: reviewed public names, short names and descriptive references.
-They are projected explicitly for project resolution. Use specific names rather than generic words such as
-“personal” or “cloud”. Ordering still belongs only to `catalog.yaml`.
-
-The assistant may explain project implementation, documented development principles, choices, tradeoffs and
-validation, adapting depth to recruiter and technical questions. Personal-project answers focus on the owner's
-technical responsibilities and outputs without unsolicited coding-tool disclosures. Recorded reasons are facts;
-derived engineering explanations are identified as interpretation. Team ownership and measurement conditions
-remain intact. Local development documents are read-only evidence, not a second runtime knowledge source.
-
-
-## Project presentation (ADR-028)
-
-Each module can belong to several homepage tracks. The registry orders four tracks: AI Agents & Machine Learning, Cloud, SDE, Finance & Data Science. JobApply has a bilingual module at `projects/job-apply-agent/`. Public pages show responsibilities, core mechanisms and design choices; status badges and progress roadmaps are not rendered or projected into assistant knowledge. Section IDs remain stable for existing links.
+- **Prompt format & variables:** Each `.md` file has YAML front matter (`id`, `role`, `enabled`, `max_tokens`, `locales`; plus `name` in `10-character.md`) followed by `## en` and `## zh` sections fitting within `max_tokens`.
+  - Build-time variables: `{{char_name}}`, `{{owner_name}}`, `{{owner_contact}}`, `{{canned.<key>}}`.
+  - Runtime variables: `{{locale}}`, `{{page_title}}`, plus `{{sources}}` and `{{low_confidence}}` (allowed only in `30-world-info.md`). Any other `{{...}}` fails the build.
+  - Prompt files must not contain fact values or claim-like IDs. Check edits with `npm run chat:preview -- --q "..."`.
+- **Guard rules (`guard.yaml`):** Case-insensitive JS regexes evaluated before any model call. Keep patterns narrow so genuine recruiter/technical questions pass; whenever editing a rule, add both a must-refuse and a must-pass case to `tests/ai/guard.test.mjs`.
+- **Local overlay (`prompts/local/`):** Replaces the same-named public prompt file whole when `PROMPT_LOCAL_OVERRIDES=1` (marks the build manifest `dirty`). Must remain safe for third-party model APIs.

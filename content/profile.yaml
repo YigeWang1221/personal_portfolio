@@ -68,7 +68,7 @@ skills:
   - group: { en: Languages, zh: 编程语言 }
     items:
       - { name: Java, evidence: [ cloud-native, equipment-assignment, enterprise-workflow, job-apply-agent ] }
-      - { name: Python, evidence: [ kk-knock, personal-writing-lora, distributed-llm, f1-bayesian, quant-ai ] }
+      - { name: Python, evidence: [ kk-knock, personal-writing-lora, distributed-llm, f1-bayesian, quant-ai, fx-quant-trading ] }
       - { name: Kotlin, evidence: [ kk-knock ] }
       - { name: TypeScript, evidence: [ personal-writing-lora, kk-knock, equipment-assignment, job-apply-agent ] }
       - { name: JavaScript, evidence: [ smartbuyer ] }
@@ -122,8 +122,9 @@ skills:
       - { name: PyMC / NUTS / ArviZ, evidence: [ f1-bayesian ] }
       - { name: { en: Hierarchical Bayesian modeling, zh: 分层贝叶斯建模 }, evidence: [ f1-bayesian ] }
       - { name: { en: Monte Carlo simulation, zh: 蒙特卡罗模拟 }, evidence: [ f1-bayesian ] }
-      - { name: { en: Walk-forward validation / backtesting, zh: 滚动验证与回测 }, evidence: [ quant-ai ] }
-      - { name: pandas / NumPy, evidence: [ f1-bayesian, quant-ai, distributed-llm ] }
+      - { name: { en: Walk-forward validation / backtesting, zh: 滚动验证与回测 }, evidence: [ quant-ai, fx-quant-trading ] }
+      - { name: { en: "State-space & volatility modeling (Kalman, GARCH)", zh: 状态空间与波动率建模（Kalman、GARCH） }, evidence: [ fx-quant-trading ] }
+      - { name: pandas / NumPy, evidence: [ f1-bayesian, quant-ai, fx-quant-trading, distributed-llm ] }
   - group: { en: Engineering practice, zh: 工程实践 }
     items:
       - { name: { en: Architecture Decision Records (ADR), zh: 架构决策记录（ADR） }, evidence: [ kk-knock, personal-writing-lora ] }

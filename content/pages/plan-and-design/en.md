@@ -29,3 +29,7 @@ I use a versioned Packer image as the release unit for the Spring Boot applicati
 ## Holding token count constant in scaling experiments {#hpc-token-budget}
 
 We held the training token budget constant across GPU configurations, reducing iterations as GPU count increased. I analyzed throughput alongside validation perplexity to examine the relationship between execution speed, effective batch size and optimizer updates. The baseline and four-GPU FSDP logs recorded {{fact:distributed-llm.ppl_1gpu}} and {{fact:distributed-llm.ppl_4gpu}} respectively.
+
+## Point-in-time macro isolation and independent risk gating {#fx-pit-and-gateway}
+
+In the FX quantitative trading pipeline, ex-post smoothed macro series disagreed with decision-date regimes on {{fact:fx-quant-trading.ads_disagree}} of overlapping trading days, so I anchored daily inputs at 17:00 ET using historical real-time macro vintages and separated downstream risk control into an independent Safety Gateway. Both position construction and gateway throttling pass prefix-truncation causality checks with a maximum difference of {{fact:fx-quant-trading.causality_diff}}.

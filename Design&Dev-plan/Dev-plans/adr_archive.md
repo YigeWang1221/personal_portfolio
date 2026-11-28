@@ -1,10 +1,47 @@
-# Decisions
+# Architecture Decision Records (ADR) Archive
 
-Architecture decision records for the portfolio repository.
-- Append new records at the end with the next number.
-- To change a decision, add a new record that supersedes the old one. Don't edit accepted records.
+Lossless archive of `ADR-001` through `ADR-028` from `DECISIONS.md`.
+- Append new decisions at the end with the next sequential number.
+- Accepted records are immutable; subsequent changes are recorded by new ADRs that amend or supersede earlier ones.
 
 ---
+
+## ADR Index Table
+
+| ID | Title | Status | Date |
+|---|---|---|---|
+| ADR-001 | Public repository with git-ignored internal documents | Active | 2026-09-24 |
+| ADR-002 | External projects are read-only evidence | Active | 2026-09-24 |
+| ADR-003 | Evidence model and discrepancy handling | Amended *(by ADR-012)* | 2026-09-24 |
+| ADR-004 | Sensitive data and the public-link gate | Amended *(by ADR-019)* | 2026-09-24 |
+| ADR-005 | Bilingual content model | Active | 2026-09-24 |
+| ADR-006 | Three tracks and modular project modules | Amended *(by ADR-016)* | 2026-09-24 |
+| ADR-007 | Content complements the resume and shows planning and design ability | Amended *(by ADR-018)* | 2026-09-24 |
+| ADR-008 | Diagrams derived from the implementation | Active | 2026-09-24 |
+| ADR-009 | Discovery gate before site implementation | Amended *(by ADR-011; gate cleared)* | 2026-09-24 |
+| ADR-010 | Site stack and hosting | Superseded *(by ADR-014, ADR-015)* | 2026-09-24 |
+| ADR-011 | Content skeleton and asset staging before the discovery gate | Active | 2026-09-24 |
+| ADR-012 | Team course projects: attribution by owner attestation | Active | 2026-09-24 |
+| ADR-013 | Incomplete project copies: resume-described features by owner attestation | Active | 2026-09-24 |
+| ADR-014 | Technology route: Astro on Cloudflare Pages, English by default | Amended *(by ADR-015)* | 2026-09-24 |
+| ADR-015 | Build-phase implementation choices; hosting on Cloudflare Workers static assets | Amended *(by ADR-016, ADR-022)* | 2026-09-24 |
+| ADR-016 | Redesign: a résumé companion organized by capability, with case studies first | Amended *(by ADR-017, ADR-022)* | 2026-09-25 |
+| ADR-017 | Home page as a résumé companion that leads into the work; case studies by their own story | Amended *(by ADR-018, ADR-026, ADR-027, ADR-028)* | 2026-09-26 |
+| ADR-018 | An expanded personal résumé led by contributions | Amended *(by ADR-024)* | 2026-09-26 |
+| ADR-019 | Owner-approved job contact email | Amended *(by ADR-023)* | 2026-09-26 |
+| ADR-020 | Project presentation without educational-origin labels | Active | 2026-09-26 |
+| ADR-021 | Home project tracks | Amended *(by ADR-028)* | 2026-09-26 |
+| ADR-022 | Portfolio AI assistant (floating chat) | Amended *(by ADR-024, ADR-025)* | 2026-10-08 |
+| ADR-023 | Contact email correction | Active | 2026-10-08 |
+| ADR-024 | Personal projects presented through ownership and engineering work | Amended *(by ADR-025)* | 2026-10-08 |
+| ADR-025 | Project-aware retrieval and technical interview explanations | Active | 2026-10-09 |
+| ADR-026 | One cloud project per visual row | Active | 2026-10-09 |
+| ADR-027 | Explicit Home item and GitHub links in project titles | Active | 2026-10-13 |
+| ADR-028 | Cross-listed project tracks and project-focused writing | Active | 2026-10-24 |
+
+---
+
+## Full Records
 
 ## ADR-001 — Public repository with git-ignored internal documents
 
@@ -353,7 +390,6 @@ Architecture decision records for the portfolio repository.
   - Owner-reported facts added in this revision are recorded as owner-attested in the internal ledgers and published
     without numbers.
 
-
 ## ADR-018 — An expanded personal résumé led by contributions
 
 - **Status:** Accepted · **Date:** 2026-09-26
@@ -367,7 +403,6 @@ Architecture decision records for the portfolio repository.
   - Summaries, catalog cards and the résumé reuse project metadata to keep responsibility statements consistent.
 - **Consequences:** Changes to emphasis do not authorize stronger facts, new metrics, or publication of private or graded source materials.
 
-
 ## ADR-019 — Owner-approved job contact email
 
 - **Status:** Accepted · **Date:** 2026-09-26
@@ -375,7 +410,6 @@ Architecture decision records for the portfolio repository.
 - **Decision:** Publish the job contact email exactly as explicitly confirmed by the owner, together with a bilingual attachment-total size limit. The authoritative contact data lives in `content/profile.yaml` and a shared component renders it on Home, Background and Résumé.
 - **Safety gate:** Permit only that exact address in the output scan. All other email addresses remain blocked. External project links remain HTTPS-only; the contact component generates its own mailto link.
 - **Boundary:** This is a contact instruction, not an upload form or enforcement of mailbox attachment limits. No message is sent by this change.
-
 
 ## ADR-020 — Project presentation without educational-origin labels
 
@@ -458,7 +492,6 @@ Owner-requested homepage tabs group projects into SDE, Cloud, and Finance & Data
 - **Assistant:** Its knowledge follows the same public content. Prompts preserve personal/team ownership and concrete responsibilities without requiring coding-tool disclosures. Missing authorship details are not inferred.
 - **LoRA:** Describe the completed AWS deployment and GPU training/serving validation, followed by resource teardown; ongoing development does not mean it was never deployed. Local Terraform records support validation checks; the completed AWS runs remain owner-confirmed rather than independently reverified runtime evidence.
 
-
 ## ADR-025 — Project-aware retrieval and technical interview explanations
 
 - **Status:** Accepted · **Date:** 2026-10-09 · **Amends:** ADR-022 (retrieval and answer depth), ADR-024 (presentation)
@@ -474,7 +507,6 @@ Owner-requested homepage tabs group projects into SDE, Cloud, and Finance & Data
 - **Limits:** Default output budget is 1400 tokens, configurable. General code/writing tasks, private information,
   prompt injection and commitments on the owner's behalf remain outside scope. Real-model quality must be assessed
   separately from offline/mock verification.
-
 
 ## ADR-026 — One cloud project per visual row
 
@@ -508,7 +540,6 @@ Owner-requested homepage tabs group projects into SDE, Cloud, and Finance & Data
   product page); its code repositories are private.
 - **Boundaries:** Only repositories in a project's `links` with `kind: code` appear. Private repositories are never
   linked.
-
 
 ## ADR-028 — Cross-listed project tracks and project-focused writing
 

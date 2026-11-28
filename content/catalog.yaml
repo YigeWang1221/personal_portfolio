@@ -47,6 +47,7 @@ home:
 order:
   - job-apply-agent
   - kk-knock
+  - fx-quant-trading
   - personal-writing-lora
   - distributed-llm
   - quant-ai

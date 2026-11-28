@@ -9,6 +9,7 @@ import FactList from '../../../components/FactList.astro';
 import FigureView from '../../../components/FigureView.astro';
 import ProjectLinks from '../../../components/ProjectLinks.astro';
 import TitleGitHub from '../../../components/TitleGitHub.astro';
+import ModelEvolutionExplorer from '../../../components/ModelEvolutionExplorer.astro';
 import { LOCALES, localeParam, localePath, type Locale } from '../../../lib/i18n';
 import { getContent, t, type Project } from '../../../lib/content/load';
 import { formatPeriod } from '../../../lib/format';
@@ -105,6 +106,7 @@ const focusTitles = project.focusIds.map((id) => focus.find((f) => f.id === id)!
               {aliasesFor(s.id).map((alias) => <span id={alias} class="anchor-alias"></span>)}
               <h2 id={`${s.id}-title`}>{s.title}</h2>
               <div class="prose" set:html={s.html} />
+              {m.slug === 'fx-quant-trading' && s.id === 'models' && <ModelEvolutionExplorer locale={locale} />}
               {figuresFor(s.id).map((f) => <FigureView figure={f} locale={locale} />)}
             </section>
           </>

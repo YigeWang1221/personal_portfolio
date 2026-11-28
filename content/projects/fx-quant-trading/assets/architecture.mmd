@@ -1,0 +1,20 @@
+%% CURRENT — 4-layer causal FX quantitative trading and risk gateway pipeline (Nov 2026).
+flowchart LR
+  subgraph L12["Layer 1–2 · Point-in-Time Data & 58 Factors"]
+    direction TB
+    D["17:00 ET NY Close Bars<br/>1,581 ADS Vintages · ALFRED / OECD<br/>5-Country Daily Yields"] --> F["Three-View Causal Catalog<br/>14d Seq · 32d Pool · 12d Rel Macro<br/>USD-Polarity Aligned"]
+  end
+  subgraph L3["Layer 3 · Alpha, AKF & USD GARCH"]
+    direction TB
+    A["Stage 4 Dual-Expert 50/50<br/>7-Horizon BiLSTM Seq2Seq<br/>44-Fold split_realtime"] --> K["Stage 5 Causal 1D AKF<br/>Entropy R_t · NIS Dynamic Q_t<br/>Posterior kalman_snr"]
+    G["Stage 6 USD GARCH(1,1)-t<br/>5-Param Student-t MLE<br/>60d EWMA Portfolio VaR"]
+  end
+  subgraph L4["Layer 4 · Strategy & Safety Gateway"]
+    direction TB
+    S["4.1 Strategy (Zero ML)<br/>t+3/t+10 Blend · 15d Damping<br/>USD Vol Parity · 0.03 Band"] --> GW["4.2 Safety Gateway<br/>0.99 USD VaR Cap · ADS Clamp<br/>60d DD Governor · α=0.33"] --> P["4.3 USD Settlement<br/>Spot + Carry − Financing − 1 bp"]
+  end
+  F --> A
+  F --> G
+  K --> S
+  G --> S
+  G --> GW
