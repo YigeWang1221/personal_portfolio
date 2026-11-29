@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobApply Backend Layers</title>
+<style>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared styles of the JobApply architecture suite: copied verbatim into every page, never edited per page. */
+
+/* ---------- 1. Colors and sizes ---------- */
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --risk: #9B3B2E;
+  --risk-wash: #F7E9E6;
+  --shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 4px 12px rgba(23, 37, 31, .05);
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+    --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+    --forest: #5FB08E; --forest-wash: #1E3329;
+    --slate: #8CB0CF; --slate-wash: #1F2C38;
+    --ochre: #D2AE67; --ochre-wash: #352C1A;
+    --risk: #E08B7C; --risk-wash: #3A2320;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+  --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+  --forest: #5FB08E; --forest-wash: #1E3329;
+  --slate: #8CB0CF; --slate-wash: #1F2C38;
+  --ochre: #D2AE67; --ochre-wash: #352C1A;
+  --risk: #E08B7C; --risk-wash: #3A2320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+/* Tone classes: set --fc (foreground) and --fw (wash) for nodes, badges and cards */
+.tone-forest { --fc: var(--forest); --fw: var(--forest-wash); }
+.tone-slate  { --fc: var(--slate);  --fw: var(--slate-wash); }
+.tone-ochre  { --fc: var(--ochre);  --fw: var(--ochre-wash); }
+.tone-ink    { --fc: var(--ink);    --fw: var(--soft); }
+.tone-muted  { --fc: var(--muted);  --fw: var(--soft); }
+.tone-risk   { --fc: var(--risk);   --fw: var(--risk-wash); }
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.65 var(--font);
+}
+a { color: var(--slate); }
+code, .path { font-family: var(--mono); font-size: .86em; }
+code { background: var(--soft); border: 1px solid var(--border-light); border-radius: 4px; padding: 0 .3em; }
+.path { color: var(--forest); word-break: break-all; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px 64px; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+
+/* ---------- 3. Top: suite navigation + page header ---------- */
+.suite-nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface); border-bottom: 1px solid var(--border-light);
+}
+.suite-nav .inner {
+  max-width: 1320px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; gap: 4px; overflow-x: auto;
+}
+.suite-nav .brand { font-weight: 700; margin-right: 12px; white-space: nowrap; }
+.suite-nav a {
+  padding: 12px 10px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; font-size: .92rem;
+}
+.suite-nav a:hover { color: var(--ink); }
+.suite-nav a[aria-current="page"] { color: var(--forest); border-bottom-color: var(--forest); font-weight: 600; }
+.suite-nav .spacer { flex: 1; }
+.btn {
+  font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--soft); }
+.btn:focus-visible, .tabs a:focus-visible, .suite-nav a:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+header.page-head { padding: 28px 0 8px; }
+header.page-head h1 { font-size: 1.6rem; }
+header.page-head .sub { color: var(--muted); max-width: 860px; margin-top: 8px; }
+
+/* ---------- 4. In-page tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 18px 0 20px; overflow-x: auto; }
+.tabs a {
+  padding: 8px 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--border); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ---------- 5. Diagram left, details right ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+.diagram-box {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px;
+}
+.diagram-box .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: .85rem; }
+.diagram-box svg { display: block; width: 100%; height: auto; }
+.detail {
+  position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px; font-size: .92rem;
+}
+.detail .kick { display: flex; align-items: center; gap: 8px; color: var(--fc, var(--muted)); font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
+.detail .kick i { width: 10px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.detail h2 { margin: 6px 0 6px; font-size: 1.15rem; }
+.detail .paths { margin: 0 0 10px; padding: 0; list-style: none; }
+.detail .paths li { margin: 2px 0; }
+.detail .one { background: var(--fw, var(--soft)); border-left: 3px solid var(--fc, var(--border)); padding: 8px 10px; border-radius: 4px; }
+.detail h3 { font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+.detail ul { margin: 0; padding-left: 18px; }
+.detail li { margin: 3px 0; }
+.io { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; }
+.io b { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.io > div { min-width: 0; }
+/* Long code paths and identifiers may break anywhere in panels and tables so they never overflow */
+.detail code, .detail .path, .data-table code, .data-table .path { overflow-wrap: anywhere; }
+.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--muted); font-size: .82rem; }
+
+/* ---------- 6. SVG diagram elements (all colors via variables, dark mode follows) ---------- */
+.dg-node { cursor: pointer; outline: none; transition: opacity .15s; }
+.dg-node .card { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+.dg-node .stripe { fill: var(--fc, var(--muted)); }
+.dg-node .title { fill: var(--ink); font: 600 16px var(--font); }
+.dg-node .subtitle { fill: var(--muted); font: 12.5px var(--font); }
+.dg-node .chip rect { fill: var(--fw, var(--soft)); stroke: none; }
+.dg-node .chip text { fill: var(--fc, var(--muted)); font: 11.5px var(--mono); }
+.dg-node:hover .card, .dg-node:focus-visible .card { stroke: var(--fc); stroke-width: 2; }
+.dg-node.sel .card { stroke: var(--fc); stroke-width: 2.4; }
+.dg-edge path { fill: none; stroke: var(--border); stroke-width: 1.6; transition: opacity .15s; }
+.dg-edge.dashed path { stroke-dasharray: 5 4; }
+.dg-edge .elabel rect { fill: var(--bg); stroke: var(--border-light); }
+.dg-edge .elabel text { fill: var(--muted); font: 12px var(--font); }
+.dg-edge.hl path { stroke: var(--forest); stroke-width: 2.2; }
+.dg-edge.hl .elabel text { fill: var(--ink); }
+.dg-group rect { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.dg-group text { fill: var(--muted); font: 600 11px var(--font); letter-spacing: .05em; }
+.arrow-head { fill: var(--border); }
+.arrow-head.hl { fill: var(--forest); }
+.dim { opacity: .22; }
+
+/* ---------- 7. Legend ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .82rem; color: var(--muted); margin: 0 0 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.legend i.line { height: 0; border-top: 2px solid var(--border); background: none; width: 22px; }
+.legend i.line.dashed { border-top-style: dashed; }
+
+/* ---------- 8. Cards, tables, badges ---------- */
+.section-card {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px 20px; margin: 0 0 16px;
+}
+.section-card > h3:first-child, .section-card > h2:first-child { margin-top: 0; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+a.section-card { display: block; color: inherit; text-decoration: none; border-top: 3px solid var(--fc, var(--border)); }
+a.section-card:hover { border-color: var(--fc, var(--border)); }
+a.section-card h3 { margin: 0 0 6px; color: var(--fc, var(--ink)); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-table th, .data-table td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border-light); }
+.data-table th { background: var(--soft); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr.highlight-row td { background: var(--forest-wash); }
+.data-table tr.fail-row td { background: var(--risk-wash); }
+
+.badge { display: inline-block; font-size: .75rem; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 10px; color: var(--fc); background: var(--fw); white-space: nowrap; }
+.badge.done { --fc: var(--forest); --fw: var(--forest-wash); }
+.badge.open { --fc: var(--slate); --fw: var(--slate-wash); }
+.badge.deferred { --fc: var(--muted); --fw: var(--soft); }
+.badge.risk { --fc: var(--risk); --fw: var(--risk-wash); }
+
+/* Roadmap card: tried / what broke / how it was solved */
+.roadmap-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.roadmap-card > div { padding: 12px 16px; border-right: 1px solid var(--border-light); }
+.roadmap-card > div:last-child { border-right: none; }
+.roadmap-card .tried b { color: var(--slate); }
+.roadmap-card .broke b { color: var(--risk); }
+.roadmap-card .solved b { color: var(--forest); }
+.roadmap-card .head { grid-column: 1 / -1; padding: 10px 16px; border-bottom: 1px solid var(--border-light); border-right: none; font-weight: 600; background: var(--soft); }
+
+/* Fault card: symptom / root cause / fix */
+.fault-card { border-left: 4px solid var(--fc, var(--risk)); }
+.fault-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.fault-card dt { color: var(--muted); font-weight: 600; }
+.fault-card dd { margin: 0; }
+
+/* ---------- 9. Narrow screens ---------- */
+@media (max-width: 960px) {
+  .split { grid-template-columns: 1fr; }
+  .detail { position: static; max-height: none; }
+  .roadmap-card { grid-template-columns: 1fr; }
+  .roadmap-card > div { border-right: none; border-bottom: 1px solid var(--border-light); }
+}
+@media (max-width: 600px) {
+  .wrap, .suite-nav .inner { padding-left: 16px; padding-right: 16px; }
+  header.page-head h1 { font-size: 1.35rem; }
+  .io, .fault-card dl { grid-template-columns: 1fr; }
+}
+/* ==== SUITE SHARED END ==== */
+
+/* Portfolio integration: top bar and page pager */
+.pf-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  margin: 16px 0 0; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.pf-topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 12.5px; line-height: 1.35; }
+.pf-btn:hover { border-color: var(--forest); background: var(--forest-wash); color: var(--ink); }
+.pf-btn-primary { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+.pf-btn-primary:hover { background: var(--forest); color: var(--surface); filter: brightness(.9); }
+.pf-badge { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 9px;
+  background: var(--soft); border: 1px solid var(--border-light); border-radius: 6px; }
+.pf-pager { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pf-pager-card { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.pf-pager-card:hover { border-color: var(--forest); background: var(--forest-wash); }
+.pf-pager-card.next { text-align: right; }
+.pf-pager-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--forest); }
+.pf-pager-title { font-size: 13.5px; font-weight: 600; }
+@media (max-width: 760px) { .pf-pager { grid-template-columns: 1fr; } .pf-pager-card.next { text-align: left; } }
+</style>
+</head>
+<body>
+<nav class="suite-nav" data-page="backend_layers"></nav>
+
+<main class="wrap">
+<nav class="pf-topbar" aria-label="Architecture suite navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/job-apply-agent/">← JobApply Agent Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Page 2 / 5</span><a class="pf-btn" href="/job-apply-agent-details/agent_runtime/">Next →</a><a class="pf-btn" href="/zh/job-apply-agent-details/backend_layers/" hreflang="zh-CN" title="切换到中文版">中文</a></div></nav>
+  <header class="page-head">
+    <h1>Backend Layers</h1>
+    <p class="sub">All backend code lives under <span class="path">backend/src/main/java/jobapply/</span>, layered by package: api receives requests, workflow orchestrates runs, agents assembles per Mode, harness runs the single Agent loop, tools and memory are the capabilities the loop can call, persistence reads and writes <code>storage/</code>, domain holds business models with no file I/O, and config handles Spring wiring. The edges in the diagram and the matrix below are counted from <code>import jobapply.*</code> in the current code.</p>
+  </header>
+
+  <nav class="tabs">
+    <a data-tab="diagram">Interactive diagram</a>
+    <a data-tab="classes">Class list</a>
+    <a data-tab="deps">Dependency check</a>
+  </nav>
+
+  <!-- Interactive diagram -->
+  <section class="tab-panel" id="tab-diagram">
+    <div class="legend">
+      <span class="tone-ink"><i></i>Entry &amp; orchestration</span>
+      <span class="tone-forest"><i></i>Agent Runtime</span>
+      <span class="tone-slate"><i></i>Capabilities (tools &amp; memory)</span>
+      <span class="tone-ochre"><i></i>Storage &amp; models</span>
+      <span class="tone-muted"><i></i>Wiring / empty package</span>
+      <span><i class="line"></i>Main call direction</span>
+      <span><i class="line dashed"></i>Wiring / direct read that skips layers</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Only the main call paths are drawn; full package dependencies are under "Dependency check". Hover to trace upstream/downstream, click for details</span>
+          <button class="btn" type="button" data-reset="map">Reset</button>
+        </div>
+        <svg id="map" aria-label="Main call directions between backend packages"></svg>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+    <p class="muted">Almost every package imports <code>domain</code> (the diagram draws only persistence → domain). Run all test commands from <span class="path">backend/</span>, after setting <code>JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home</code>.</p>
+  </section>
+
+  <!-- Class list -->
+  <section class="tab-panel" id="tab-classes">
+    <p class="muted">All source files by package (excluding <code>package-info.java</code>); related files are grouped into one row. File names are relative to the package directory.</p>
+
+    <div class="section-card">
+      <h3>api (27 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/api/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>LocalRequestGuard</td><td>Requests with an Origin header are allowed only from the local frontend; write requests must be JSON (except a few upload endpoints)</td><td><code>LocalRequestGuard.java</code></td></tr>
+          <tr><td>ApiErrors</td><td>Turns global exceptions into <code>{"error": ...}</code> with the matching status code</td><td><code>ApiErrors.java</code></td></tr>
+          <tr class="highlight-row"><td>Views</td><td>Read-only views: <code>JobView</code>, <code>RoundView</code>, the collapsed chat message stream (no separate DTO layer)</td><td><code>Views.java</code></td></tr>
+          <tr><td>ProjectController, SessionController</td><td>Project and global Job lists, new Session; Session chat, send message (202), attachments, regenerate, stop</td><td><code>ProjectController.java</code> <code>SessionController.java</code></td></tr>
+          <tr><td>ApplicationController, FollowupController, JobController</td><td>Apply segment, follow-up segment, Job details and manual marks</td><td><code>ApplicationController.java</code> <code>FollowupController.java</code> <code>JobController.java</code></td></tr>
+          <tr class="highlight-row"><td>EventController</td><td><code>GET /api/events</code> SSE, filtered by session / job, Last-Event-ID replay, 25-second heartbeat</td><td><code>EventController.java</code></td></tr>
+          <tr><td>SubRunController, StatusCheckController</td><td>Sub-run queries; portal status checks, approve / reject status suggestions</td><td><code>SubRunController.java</code> <code>StatusCheckController.java</code></td></tr>
+          <tr><td>BrowserController, BrowserTabsController</td><td>Browser connection status and reconnect, tab list and hand-off</td><td><code>BrowserController.java</code> <code>BrowserTabsController.java</code></td></tr>
+          <tr><td>AssetController, SourceController, ImportRunController, ProfileController, LeadGroupController</td><td>Original files, sources, materials import, facts and profile summary, lead pool grouping</td><td><code>AssetController.java</code> <code>SourceController.java</code> <code>ImportRunController.java</code> <code>ProfileController.java</code> <code>LeadGroupController.java</code></td></tr>
+          <tr><td>Settings controllers</td><td>Models, Class C sensitive values, concurrency, status check interval, tool call limits, usage, skills, data directory, local embedding model</td><td><code>ModelSettingsController.java</code> <code>PersonalSettingsController.java</code> <code>WorkerSettingsController.java</code> <code>CheckSettingsController.java</code> <code>ToolCallSettingsController.java</code> <code>UsageController.java</code> <code>SkillController.java</code> <code>AppStorageController.java</code> <code>RagController.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>workflow (8 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/workflow/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>JobThreadService</td><td>Job threads: dispatches apply / followup by the phase in <code>job.md</code>; worker and per-site quotas, queueing, user interjections, wrap-up</td><td><code>JobThreadService.java</code></td></tr>
+          <tr class="highlight-row"><td>SessionRunner</td><td>Session chats: create, send message, interject, regenerate, stop, delete; receives application reports</td><td><code>SessionRunner.java</code></td></tr>
+          <tr><td>StatusCheckBatch</td><td>Single and batch portal status checks; schedules <code>portal-check</code> sub-runs and pushes <code>statusChecks</code> events</td><td><code>StatusCheckBatch.java</code></td></tr>
+          <tr><td>RunTable</td><td>In-process run state: one record per run, per-site rate-limited <code>dispatch</code>, per-instance <code>finish</code> (package-private)</td><td><code>RunTable.java</code></td></tr>
+          <tr class="highlight-row"><td>RuntimeEvents</td><td>In-memory ring event log (2000 entries) with SSE subscription and replay; streaming <code>delta</code> events are not buffered</td><td><code>RuntimeEvents.java</code></td></tr>
+          <tr><td>ToolCallLimits</td><td>Reads and writes tool call limits in <code>settings/tool-calls.yaml</code></td><td><code>ToolCallLimits.java</code></td></tr>
+          <tr><td>ApplicationStatus, ApplicationException</td><td>Public status of an application thread; request rejection exceptions (NotFound / Conflict / BadRequest)</td><td><code>ApplicationStatus.java</code> <code>ApplicationException.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>agents (5 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/agents/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>AgentLauncher</td><td>The only entry point for starting an Agent run: gets the current main model, re-seeds preset skills once, allows one browser reconnect</td><td><code>AgentLauncher.java</code></td></tr>
+          <tr class="highlight-row"><td>BaseAgent</td><td>Assembles <code>ToolBox</code> and <code>PluginChain</code> per Mode and drives <code>AgentLoopEngine</code>; appends <code>EndingPlugin</code> and <code>UsagePlugin</code> to the end of the chain</td><td><code>BaseAgent.java</code></td></tr>
+          <tr><td>Mode, Modes</td><td>Mode spec record; read and parsed on each use from <code>storage/modes/</code> (preferred) or the built-in <code>modes/*.md</code></td><td><code>Mode.java</code> <code>Modes.java</code></td></tr>
+          <tr><td>SubagentExecutor</td><td>One-way sub-run tree (<code>MAX_DEPTH = 2</code>) with isolated context and tabs; results stored in <code>subruns/</code></td><td><code>SubagentExecutor.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>harness (38 files, 4 subpackages)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/harness/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>AgentLoopEngine</td><td>The single Model → Tool → Model loop</td><td><code>runtime/AgentLoopEngine.java</code></td></tr>
+          <tr><td>Loop, LoopEnd, LoopEvent, LoopObserver, RunControl</td><td>Loop state, how a loop ends, events, external observer, stop and interjection control</td><td><code>runtime/Loop.java</code> <code>runtime/LoopEnd.java</code> <code>runtime/LoopEvent.java</code> <code>runtime/LoopObserver.java</code> <code>runtime/RunControl.java</code></td></tr>
+          <tr><td>ModelCaller</td><td>Calls the model (streaming first, deltas merged every 50ms), retries transient errors with backoff</td><td><code>runtime/ModelCaller.java</code></td></tr>
+          <tr class="highlight-row"><td>ToolRegistry, ToolBox</td><td>Builds the toolbox from the Mode's toolsets and <code>allowTools</code>; executes tools and turns exceptions into results for the model</td><td><code>runtime/ToolRegistry.java</code> <code>runtime/ToolBox.java</code></td></tr>
+          <tr><td>Plugin, PluginChain, ContextView</td><td>Plugin hook interface, plugin chain, the per-turn context view sent to the model</td><td><code>plugins/Plugin.java</code> <code>plugins/PluginChain.java</code> <code>plugins/ContextView.java</code></td></tr>
+          <tr><td>Individual plugins</td><td>Application state tracking, opening the job page, page elision, loop reminders, old-result elision, research and follow-up context, context compaction, wrap-up, usage</td><td><code>plugins/ApplicationStatePlugin.java</code> <code>plugins/JobPagePlugin.java</code> <code>plugins/PageElisionPlugin.java</code> <code>plugins/LoopDetector.java</code> <code>plugins/LoopReminderPlugin.java</code> <code>plugins/OldResultsPlugin.java</code> <code>plugins/ResearchContextPlugin.java</code> <code>plugins/FollowupContextPlugin.java</code> <code>plugins/CompactionPlugin.java</code> <code>plugins/EndingPlugin.java</code> <code>plugins/UsagePlugin.java</code></td></tr>
+          <tr class="highlight-row"><td>SubmitGuard, SubmitWords, BrowserToolPolicy</td><td>Hard submit blocking; browser action rules (the model may not call <code>browser_tabs</code>, may not submit with Enter / Space, navigation stays on the same site)</td><td><code>policies/SubmitGuard.java</code> <code>policies/SubmitWords.java</code> <code>policies/BrowserToolPolicy.java</code></td></tr>
+          <tr><td>FieldClassGuard, FieldIntent, SnapshotRedactor</td><td>Class C field blocking, field intent, masking real values in snapshots back to <code>{KEY}</code></td><td><code>policies/FieldClassGuard.java</code> <code>policies/FieldIntent.java</code> <code>policies/SnapshotRedactor.java</code></td></tr>
+          <tr><td>WebUrlPolicy, GuardDecision, ToolNotAllowedException</td><td>URL checks (non-http(s), internal network, cloud metadata); guard verdicts; tool-rejected exception</td><td><code>policies/WebUrlPolicy.java</code> <code>policies/GuardDecision.java</code> <code>policies/ToolNotAllowedException.java</code></td></tr>
+          <tr><td>Conversation, FillContext, PopupView, StateView</td><td>Converts the conversation into model messages, materials available for form filling, popup view, application state rendering</td><td><code>context/Conversation.java</code> <code>context/FillContext.java</code> <code>context/PopupView.java</code> <code>context/StateView.java</code></td></tr>
+          <tr><td>SkillCatalog, SkillLibrary</td><td>Skill directory scanning and on-demand loading; skill import, enable/disable, soft delete</td><td><code>context/SkillCatalog.java</code> <code>context/SkillLibrary.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>tools (38 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/tools/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr><td>Tool, ToolInput, ToolOutcome, Ending</td><td>Tool interface, argument parsing, uniform result, end-of-run signal</td><td><code>Tool.java</code> <code>ToolInput.java</code> <code>ToolOutcome.java</code> <code>Ending.java</code></td></tr>
+          <tr class="highlight-row"><td>RunContext, AgentServices</td><td>Per-run context (shared state, <code>tabOwner</code>); global service container</td><td><code>RunContext.java</code> <code>AgentServices.java</code></td></tr>
+          <tr><td>Workbench, FillEvent, SessionNote, Subagents</td><td>Application workspace runtime state; form-fill events; notes written to the Session; sub-Mode delegation contract</td><td><code>Workbench.java</code> <code>FillEvent.java</code> <code>SessionNote.java</code> <code>Subagents.java</code></td></tr>
+          <tr class="highlight-row"><td>BrowserSession, OwnerBrowser, PlaywrightMcpClient</td><td>The single connection to the user's Chrome, with sessions isolated per user of the browser; MCP subprocess and tool calls</td><td><code>BrowserSession.java</code> <code>OwnerBrowser.java</code> <code>PlaywrightMcpClient.java</code></td></tr>
+          <tr><td>BrowserLaunch, BrowserState, BrowserException</td><td>MCP launch arguments, connection state, exceptions</td><td><code>BrowserLaunch.java</code> <code>BrowserState.java</code> <code>BrowserException.java</code></td></tr>
+          <tr class="highlight-row"><td>BrowserTools, BrowserFillTools, BrowserReadTools</td><td>Browser tool definitions; apply-segment write actions (through the submit guard, <code>{KEY}</code> replaced at the moment of sending); read-only browsing</td><td><code>BrowserTools.java</code> <code>BrowserFillTools.java</code> <code>BrowserReadTools.java</code></td></tr>
+          <tr><td>PageScripts, PageSnapshot, SnapshotIndex</td><td>Loading fixed page scripts, snapshot model, <code>ref</code> index</td><td><code>PageScripts.java</code> <code>PageSnapshot.java</code> <code>SnapshotIndex.java</code></td></tr>
+          <tr><td>Toolsets</td><td>Control and materials, research, follow-up, workspace, lesson search, delegation, retrospective, skill scripts</td><td><code>ControlTools.java</code> <code>ResearchTools.java</code> <code>FollowupTools.java</code> <code>WorkbenchTools.java</code> <code>ExperienceTools.java</code> <code>DelegateTools.java</code> <code>ReflectTools.java</code> <code>SkillScriptTools.java</code> <code>SkillScriptRunner.java</code></td></tr>
+          <tr><td>WebSearch, WebFetch, GitHubPublicReader</td><td>Search (DuckDuckGo / SearXNG / Brave), direct web page reading by the backend, read-only public GitHub access</td><td><code>WebSearch.java</code> <code>WebFetch.java</code> <code>GitHubPublicReader.java</code></td></tr>
+          <tr><td>LocalDirectoryScanner, DirectoryBrowser, SecretFileRules, ResumeMatch</td><td>Local source scanning, path browsing, skipping secret files by name, reading the selected resume</td><td><code>LocalDirectoryScanner.java</code> <code>DirectoryBrowser.java</code> <code>SecretFileRules.java</code> <code>ResumeMatch.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>memory (19 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/memory/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>ProfileResolver, ResolvedFact, ProfileResolutionException</td><td>Resolves effective materials in the order Session → Project → parent Project → base</td><td><code>ProfileResolver.java</code> <code>ResolvedFact.java</code> <code>ProfileResolutionException.java</code></td></tr>
+          <tr class="highlight-row"><td>MemoryWriter</td><td>Executes the <code>remember</code> tool: fact / site / company / lesson / skill</td><td><code>MemoryWriter.java</code></td></tr>
+          <tr><td>FactWriter, TranslationDrafter, ProfileSummaryBuilder</td><td>Writes confirmed import candidates and page edits; drafts translations; builds the profile summary</td><td><code>FactWriter.java</code> <code>TranslationDrafter.java</code> <code>ProfileSummaryBuilder.java</code></td></tr>
+          <tr class="highlight-row"><td>ImportRunner, ImportEstimator, SourceInventory</td><td>Materials import pipeline with per-item decisions; size estimation; source inventory</td><td><code>ImportRunner.java</code> <code>ImportEstimator.java</code> <code>SourceInventory.java</code></td></tr>
+          <tr><td>CandidateExtractor, CandidateMerger, StructuredCall, AssetAnalyzer</td><td>Candidate extraction, deduplication and merging, model calls with a JSON Schema, attachment recognition</td><td><code>CandidateExtractor.java</code> <code>CandidateMerger.java</code> <code>StructuredCall.java</code> <code>AssetAnalyzer.java</code></td></tr>
+          <tr><td>LeadGroups</td><td>Groups the lead pool by company and city</td><td><code>LeadGroups.java</code></td></tr>
+          <tr class="highlight-row"><td>ExperienceIndex, ExperienceSources, ExperienceModel, E5Embedding</td><td>Cross-workspace lesson search (vectors with keyword fallback), sources of search snippets, local model lifecycle, 384-dimension ONNX embeddings</td><td><code>ExperienceIndex.java</code> <code>ExperienceSources.java</code> <code>ExperienceModel.java</code> <code>E5Embedding.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>persistence (61 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/persistence/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>StorageLayout</td><td>Single source of every path under <code>storage/</code>; IDs are validated before paths are built</td><td><code>StorageLayout.java</code></td></tr>
+          <tr><td>StorageInitializer, PlaybookSeeder, StorageMigration</td><td>Creates the skeleton directories; syncs preset skills; one-time migration of old formats at startup (backup first)</td><td><code>StorageInitializer.java</code> <code>PlaybookSeeder.java</code> <code>StorageMigration.java</code></td></tr>
+          <tr class="highlight-row"><td>AtomicFiles, StorageLock, StorageWrites</td><td>Atomic replace via temp file; process-wide write lock <code>WRITES</code>; write notifications</td><td><code>AtomicFiles.java</code> <code>StorageLock.java</code> <code>StorageWrites.java</code></td></tr>
+          <tr><td>FrontmatterFile, MarkdownTable, BilingualSections, CsvWriter, IdSequence</td><td>File format helpers: frontmatter, Markdown tables, bilingual sections, CSV, sequence numbers</td><td><code>FrontmatterFile.java</code> <code>MarkdownTable.java</code> <code>BilingualSections.java</code> <code>CsvWriter.java</code> <code>IdSequence.java</code></td></tr>
+          <tr><td>ProjectRepository, JobRepository, SessionRepository</td><td><code>project.md</code>, <code>job.md</code>, <code>session.md</code> and <code>transcript.jsonl</code></td><td><code>ProjectRepository.java</code> <code>JobRepository.java</code> <code>SessionRepository.java</code></td></tr>
+          <tr class="highlight-row"><td>JobLedger</td><td>The only entry point for Job writes: validate → state machine → <code>job.md</code> → <code>events.jsonl</code> → register derived files</td><td><code>JobLedger.java</code></td></tr>
+          <tr><td>LedgerCore, CheckCycles, PortalLedger, ResumeLedger, RoundLedger</td><td>Classes split out of JobLedger (package-private): shared validation and write lock; check cycles; portal checks and suggestions; resume selection; hiring rounds and retrospectives</td><td><code>LedgerCore.java</code> <code>CheckCycles.java</code> <code>PortalLedger.java</code> <code>ResumeLedger.java</code> <code>RoundLedger.java</code></td></tr>
+          <tr class="highlight-row"><td>DerivedFiles</td><td>Generates <code>session.md</code> tags, <code>tracker/*</code>, <code>jobs-index.md</code>, CSV and retrospective summaries asynchronously in the background with debounce (about 300ms) (package-private)</td><td><code>DerivedFiles.java</code></td></tr>
+          <tr><td>EventLog, TrackerWriter, LedgerFile</td><td>Event jsonl, tracker and index rendering, claim ledger</td><td><code>EventLog.java</code> <code>TrackerWriter.java</code> <code>LedgerFile.java</code></td></tr>
+          <tr class="highlight-row"><td>JobThreadStore, SubRunStore, ImportRunStore</td><td>Storage for both Job thread segments (<code>runs/&lt;job-id&gt;.json</code> and <code>followup/</code>), sub-runs, import tasks</td><td><code>JobThreadStore.java</code> <code>SubRunStore.java</code> <code>ImportRunStore.java</code></td></tr>
+          <tr><td>JobAnswers, JobMaterials, FillReportWriter, RunLog</td><td>Answers for this application, selected documents, fill report, process log</td><td><code>JobAnswers.java</code> <code>JobMaterials.java</code> <code>FillReportWriter.java</code> <code>RunLog.java</code></td></tr>
+          <tr><td>SessionCompactions, SessionPages</td><td>Context compaction checkpoints <code>compactions.jsonl</code> (append-only); cache of web page snapshots for a session</td><td><code>SessionCompactions.java</code> <code>SessionPages.java</code></td></tr>
+          <tr><td>AttachmentStore, UploadArea, Trash</td><td>Attachments, staging for original files (SHA-256 re-check), soft delete</td><td><code>AttachmentStore.java</code> <code>UploadArea.java</code> <code>Trash.java</code></td></tr>
+          <tr><td>Materials files under base</td><td>Facts, conflicts, evidence cards, project cards, profile summary, glossary</td><td><code>FactsFile.java</code> <code>ConflictsFile.java</code> <code>EvidenceCardFile.java</code> <code>ProjectCardFile.java</code> <code>ProfileSummaryFile.java</code> <code>GlossaryFile.java</code></td></tr>
+          <tr><td>Registries and notes</td><td>Registries of original files, sources and sites; site, company and lesson notes; hiring-round retrospectives and summaries</td><td><code>AssetRegistry.java</code> <code>SourceRegistry.java</code> <code>SiteRegistry.java</code> <code>SiteNotes.java</code> <code>MemoryNotes.java</code> <code>RoundReviews.java</code> <code>ReviewWriter.java</code></td></tr>
+          <tr><td>EnvFile, PersonalEnv, ChatGptTokenStore</td><td>Mode-600 files for keys and Class C real values, ChatGPT tokens (the agent does not read the contents of these files)</td><td><code>EnvFile.java</code> <code>PersonalEnv.java</code> <code>ChatGptTokenStore.java</code></td></tr>
+          <tr><td>UsageLog, UsageStats</td><td>Usage ledger <code>usage/YYYY-MM.jsonl</code> and aggregation (no pricing)</td><td><code>UsageLog.java</code> <code>UsageStats.java</code></td></tr>
+          <tr><td>Settings files</td><td>Models, concurrency, status check interval, tool call limits</td><td><code>ModelSettingsFile.java</code> <code>WorkerSettingsFile.java</code> <code>CheckSettingsFile.java</code> <code>ToolCallsFile.java</code></td></tr>
+          <tr><td>Exceptions</td><td>Duplicate job, malformed storage</td><td><code>DuplicateLeadException.java</code> <code>StorageFormatException.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>domain (42 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/domain/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>ApplicationStateMachine, Transition, Actor, IllegalTransitionException</td><td>The single state machine entry point <code>next(current, transition, actor)</code> and transition commands</td><td><code>ApplicationStateMachine.java</code> <code>Transition.java</code> <code>Actor.java</code> <code>IllegalTransitionException.java</code></td></tr>
+          <tr><td>Status enums</td><td>Composite Job status, buckets, lead pool status, phase, preparation sub-states, outcome</td><td><code>JobStatus.java</code> <code>JobBucket.java</code> <code>LeadStatus.java</code> <code>Phase.java</code> <code>PrepState.java</code> <code>Outcome.java</code></td></tr>
+          <tr class="highlight-row"><td>Job, JobPosting, JobEvent, JobExtra</td><td>Main Job record, job posting details, event history, entry point to the core-key value objects</td><td><code>Job.java</code> <code>JobPosting.java</code> <code>JobEvent.java</code> <code>JobExtra.java</code></td></tr>
+          <tr><td>Core-key value objects</td><td>Fields in <code>job.md</code>: check schedule, closure record, portal check, research notes, resume choice, hiring rounds</td><td><code>CheckSchedule.java</code> <code>Closure.java</code> <code>PortalState.java</code> <code>LeadNotes.java</code> <code>ResumeChoice.java</code> <code>Rounds.java</code> <code>HiringRound.java</code></td></tr>
+          <tr><td>Run records</td><td>One application run, form-fill state, sub-runs, active materials import runs, Session records</td><td><code>AgentRun.java</code> <code>ApplicationState.java</code> <code>SubRun.java</code> <code>LiveRuns.java</code> <code>SessionRecord.java</code></td></tr>
+          <tr><td>Materials and evidence</td><td>Facts with A/B/C classes, <code>{KEY}</code> placeholders and preset keys, evidence, claims</td><td><code>Fact.java</code> <code>FactClass.java</code> <code>Placeholder.java</code> <code>PersonalKey.java</code> <code>Evidence.java</code> <code>EvidenceTier.java</code> <code>Claim.java</code></td></tr>
+          <tr><td>Project and import</td><td>Project inheritance config, project cards, sources, scan summaries, import tasks and candidates</td><td><code>ProjectSpec.java</code> <code>ProjectCard.java</code> <code>Source.java</code> <code>SourceScan.java</code> <code>ImportRun.java</code> <code>ImportCandidate.java</code></td></tr>
+          <tr><td>Ids, Language, Timestamps</td><td>Path-safe ID validation, Chinese/English formatting, uniform timestamps</td><td><code>Ids.java</code> <code>Language.java</code> <code>Timestamps.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>config (30 files)</h3>
+      <p class="muted"><span class="path">backend/src/main/java/jobapply/config/</span></p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Class</th><th>Responsibility</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>Four @Configuration classes</td><td>Wire beans by area: runtime, settings pages, materials import, lesson search; <code>ApplicationConfiguration</code> runs the storage migration here</td><td><code>ApplicationConfiguration.java</code> <code>SettingsConfiguration.java</code> <code>ImportConfiguration.java</code> <code>RagConfiguration.java</code></td></tr>
+          <tr><td>Configuration properties</td><td>Bind <code>jobapply.*</code> configuration; determine the data directory</td><td><code>StorageProperties.java</code> <code>StorageLocation.java</code> <code>ApiProperties.java</code> <code>BrowserMcpProperties.java</code> <code>HarnessProperties.java</code> <code>ImportProperties.java</code> <code>SearchProperties.java</code> <code>WebProperties.java</code></td></tr>
+          <tr class="highlight-row"><td>Models</td><td>Multi-provider model factory, per-purpose caching and hot swap, vendor presets, model catalog</td><td><code>ModelFactory.java</code> <code>ModelRegistry.java</code> <code>ModelPresets.java</code> <code>ModelCatalogClient.java</code></td></tr>
+          <tr><td>Settings services</td><td>Model and sensitive-value settings, connection test, settings exceptions</td><td><code>ModelSettingsService.java</code> <code>PersonalSettingsService.java</code> <code>ConnectionTester.java</code> <code>SettingsException.java</code></td></tr>
+          <tr><td>ChatGPT plan</td><td>Login authorization, tokens, Responses API model implementation, non-retryable errors</td><td><code>ChatGptAuth.java</code> <code>ChatGptAccessTokens.java</code> <code>ChatGptIdToken.java</code> <code>ChatGptResponsesChatModel.java</code> <code>ChatGptResponsesOptions.java</code> <code>NonTransientAiException.java</code></td></tr>
+          <tr><td>HTTP interceptors and desktop</td><td>Gemini thought signatures, OpenCode session header; opening the browser, exiting when the shell closes</td><td><code>GeminiThoughtSignatures.java</code> <code>OpenCodeSession.java</code> <code>OpenBrowser.java</code> <code>ShellWatch.java</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="section-card">
+      <h3>observability (empty package) and entry point</h3>
+      <p>observability contains only <span class="path">backend/src/main/java/jobapply/observability/package-info.java</span>, whose comment says "No types at this step". The event stream actually lives in <code>workflow.RuntimeEvents</code>, and usage in <code>harness.plugins.UsagePlugin</code> and <code>persistence.UsageLog</code>. The application entry point is <span class="path">backend/src/main/java/jobapply/JobApplyApplication.java</span>.</p>
+    </div>
+  </section>
+
+  <!-- Dependency check -->
+  <section class="tab-panel" id="tab-deps">
+    <div class="section-card">
+      <h3>How to read this</h3>
+      <p>Each cell is "the number of files in the row's package that import the column's package" (only <code>import jobapply.*</code> is counted; same-package references need no import and are not counted). The expected direction follows the layering in the suite plan: api → workflow → agents → harness → tools / memory → persistence → domain; config is the Spring wiring root and may import any package. Cells marked <span class="badge risk">n</span> are reverse or same-level mutual imports.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>From \ To</th><th>api</th><th>workflow</th><th>agents</th><th>harness</th><th>tools</th><th>memory</th><th>persistence</th><th>domain</th><th>config</th></tr></thead>
+        <tbody>
+          <tr><td><b>api</b></td><td>-</td><td>15</td><td>0</td><td>2</td><td>6</td><td>6</td><td>15</td><td>11</td><td>5</td></tr>
+          <tr><td><b>workflow</b></td><td>0</td><td>-</td><td>2</td><td>4</td><td>4</td><td>1</td><td>5</td><td>6</td><td><span class="badge risk">2</span></td></tr>
+          <tr><td><b>agents</b></td><td>0</td><td>0</td><td>-</td><td>5</td><td>3</td><td>0</td><td>4</td><td>3</td><td><span class="badge risk">1</span></td></tr>
+          <tr class="fail-row"><td><b>harness</b></td><td>0</td><td>0</td><td>0</td><td>-</td><td>20</td><td>3</td><td>11</td><td>21</td><td><span class="badge risk">3</span></td></tr>
+          <tr class="fail-row"><td><b>tools</b></td><td>0</td><td>0</td><td>0</td><td><span class="badge risk">15</span></td><td>-</td><td><span class="badge risk">8</span></td><td>10</td><td>16</td><td><span class="badge risk">1</span></td></tr>
+          <tr class="fail-row"><td><b>memory</b></td><td>0</td><td>0</td><td>0</td><td><span class="badge risk">6</span></td><td><span class="badge risk">3</span></td><td>-</td><td>10</td><td>12</td><td><span class="badge risk">1</span></td></tr>
+          <tr class="fail-row"><td><b>persistence</b></td><td>0</td><td>0</td><td>0</td><td><span class="badge risk">1</span></td><td><span class="badge risk">1</span></td><td><span class="badge risk">1</span></td><td>-</td><td>35</td><td>0</td></tr>
+          <tr class="highlight-row"><td><b>domain</b></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>-</td><td>0</td></tr>
+          <tr><td><b>config</b></td><td>0</td><td>2</td><td>0</td><td>0</td><td>4</td><td>4</td><td>9</td><td>2</td><td>-</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">No package imports <code>api</code>; <code>workflow</code> is imported only by api and config, and <code>agents</code> only by workflow, so the top three layers are cleanly one-way. <code>domain</code> imports no jobapply package, consistent with its "pure models, no file I/O" convention. observability is an empty package and is not in the table.</p>
+
+    <h2>Reverse and circular dependencies</h2>
+    <div class="legend">
+      <span class="tone-forest"><i></i>Runtime</span>
+      <span class="tone-slate"><i></i>Capabilities</span>
+      <span class="tone-ochre"><i></i>Storage</span>
+      <span class="tone-muted"><i></i>Wiring</span>
+      <span><i class="line"></i>Mutual import (cycle)</span>
+      <span><i class="line dashed"></i>Reverse import</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Only dependencies against the expected direction are drawn; when there is a cycle, the whole group is highlighted</span>
+          <button class="btn" type="button" data-reset="rev">Reset</button>
+        </div>
+        <svg id="rev" aria-label="Reverse and circular dependencies between backend packages"></svg>
+      </div>
+      <aside class="detail" id="rev-detail" aria-live="polite"></aside>
+    </div>
+
+    <h2>Risk list</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Dependency</th><th>Who imports whom</th><th>Impact</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr class="fail-row"><td>harness ⇄ tools (cycle)</td><td><code>harness/runtime/ToolRegistry</code> imports each toolset factory directly (<code>BrowserFillTools</code>, <code>ResearchTools</code>, etc.); in return <code>tools/RunContext</code> and <code>SkillScriptTools</code> import <code>harness.runtime</code> (<code>RunControl</code>, <code>Loop</code>), and <code>BrowserFillTools</code> and others import <code>harness.policies</code></td><td>The two packages cannot be compiled or tested separately; changing a toolset also means changing the registry in harness</td><td><span class="badge risk">Risk</span></td></tr>
+          <tr class="fail-row"><td>tools ⇄ memory (cycle)</td><td><code>ControlTools</code>, <code>ResearchTools</code>, <code>FollowupTools</code> and <code>ReflectTools</code> import <code>MemoryWriter</code>, and <code>Workbench</code> imports <code>ProfileResolver</code>; in return <code>ImportRunner</code>, <code>ImportEstimator</code> and <code>SourceInventory</code> import <code>tools.GitHubPublicReader</code> / <code>LocalDirectoryScanner</code></td><td>Source scanning is in tools and materials import is in memory, so each depends on the other</td><td><span class="badge risk">Risk</span></td></tr>
+          <tr class="fail-row"><td>memory ⇄ harness (cycle)</td><td>6 memory classes import <code>harness.policies.FieldClassGuard</code>, and <code>MemoryWriter</code> also imports <code>harness.context.SkillCatalog</code> and <code>ToolNotAllowedException</code>; in return <code>FillContext</code>, <code>ResearchContextPlugin</code> and <code>ApplicationStatePlugin</code> import <code>memory</code></td><td>The Class C guard lives in harness, but the memory write layer needs it too</td><td><span class="badge risk">Risk</span></td></tr>
+          <tr class="fail-row"><td>persistence → harness / tools / memory (reverse)</td><td><code>JobAnswers</code> → <code>harness.policies.FieldClassGuard</code>; <code>AttachmentStore</code> → <code>tools.SecretFileRules</code>; <code>FillReportWriter</code> → <code>memory.ResolvedFact</code></td><td>The bottom storage layer depends on upper layers, one file each; easy to move (for example, push the guard rules down into domain)</td><td><span class="badge risk">Risk</span></td></tr>
+          <tr><td>workflow / agents / harness / tools / memory → config</td><td><code>HarnessProperties</code> (LoopDetector, LoopReminderPlugin, AgentServices, JobThreadService, ToolCallLimits), <code>ModelFactory</code> (AgentLoopEngine, StructuredCall), <code>BaseAgent</code> → <code>ChatGptResponsesChatModel</code> / <code>OpenCodeSession</code> / <code>ModelPresets</code></td><td>config is both the wiring root and a source of imported configuration records, forming cycles with workflow, tools and memory; common in Spring projects</td><td><span class="badge open">Watch</span></td></tr>
+          <tr><td>api bypasses workflow to use lower layers</td><td>15 controllers use persistence directly (reading views, writing settings); <code>EventController</code> → <code>harness.runtime.ModelCaller</code>; <code>SkillController</code> → <code>harness.context.SkillLibrary</code>; 6 use memory, 6 use tools</td><td>Reading files directly on the read path is intentional (the files are the source of truth); there is no convention on whether all write paths should go through workflow</td><td><span class="badge open">Watch</span></td></tr>
+          <tr><td>harness.runtime → harness.plugins</td><td><code>AgentLoopEngine</code> imports <code>plugins.ContextView</code> and <code>plugins.PluginChain</code></td><td>Subpackages inside harness; runtime depends on the plugin chain interface, which is normal</td><td><span class="badge done">Normal</span></td></tr>
+          <tr><td>tools → agents (inverted via interface)</td><td><code>tools/Subagents</code> is an interface, and <code>agents/SubagentExecutor.bind</code> returns its implementation; tools does not import agents</td><td>The interface avoids a reverse tools → agents dependency</td><td><span class="badge done">Normal</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Doc/code divergences</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>What the docs say</th><th>Current code</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr class="fail-row"><td>workflow contains <code>SessionService</code>, <code>SubagentExecutor</code> and a worker pool</td><td>The Session entry point is called <code>workflow/SessionRunner</code>; <code>SubagentExecutor</code> is in <code>agents/</code>; worker quotas are in <code>JobThreadService</code> and <code>RunTable</code></td><td><span class="path">docs/system-design/architecture.md</span></td></tr>
+          <tr class="fail-row"><td>harness/runtime has an <code>EventBus</code></td><td>There is no EventBus; loop events go through <code>harness.runtime.LoopObserver</code> to <code>workflow/RuntimeEvents</code> (its <code>observer(...)</code> creates the observer)</td><td><span class="path">docs/system-design/architecture.md</span></td></tr>
+          <tr class="fail-row"><td>plugins host WebSearch, BrowserRead, BrowserFill, Tracking, Memory and <code>SegmentBoundaryPlugin</code></td><td>These are not plugins: browser and search are toolsets in <code>tools/</code>, and there is no <code>SegmentBoundaryPlugin</code> (the segment is decided by the phase in <code>job.md</code>); see the class list for the actual plugins</td><td><span class="path">docs/system-design/architecture.md</span></td></tr>
+          <tr><td>The workflow public interface lists <code>JobThreadService.portalCheck</code></td><td><code>portalCheck</code> is a package-private method used only by <code>StatusCheckBatch</code></td><td><span class="path">backend/src/main/java/jobapply/workflow/CONTEXT.md</span></td></tr>
+          <tr><td>WebSearch is described as "SearXNG/Brave"</td><td>There is also DuckDuckGo, which needs no key and comes first</td><td><span class="path">backend/src/main/java/jobapply/tools/CONTEXT.md</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<nav class="pf-pager" aria-label="Page pagination"><a class="pf-pager-card prev" href="/job-apply-agent-details/overview/"><span class="pf-pager-kicker">← Previous (1/5)</span><span class="pf-pager-title">Overview</span></a><a class="pf-pager-card next" href="/job-apply-agent-details/agent_runtime/"><span class="pf-pager-kicker">Next (3/5) →</span><span class="pf-pager-title">Agent Runtime</span></a></nav>
+</main>
+
+<script>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared behavior of the JobApply architecture suite: copied verbatim into every page. Pages only declare data in
+ * the PAGE DATA block below; this block handles navigation, tabs, drawing and interaction, with no framework or external resource. */
+(function () {
+  "use strict";
+
+  /* ---------- 1. Page list: the suite navigation is generated from here ---------- */
+  var PAGES = [
+    { file: "overview",          name: "Overview",       desc: "Processes, external dependencies and how they communicate" },
+    { file: "backend_layers", name: "Backend Layers",   desc: "Main classes and file paths in each layer, from api to domain" },
+    { file: "agent_runtime",  name: "Agent Runtime", desc: "AgentLoopEngine loop, plugins, Modes, tools, Skills and the submit guard" },
+    { file: "flows",          name: "End-to-End Flows", desc: "From finding jobs to status checks: which classes each step passes through" },
+    { file: "state_and_data", name: "State & Data", desc: "Application state machine, storage layout, Job.extra" }
+  ];
+
+  var BASE = "/job-apply-agent-details/";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var diagrams = [];
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Estimate text width without measuring the DOM: CJK characters count as 1 em, others as 0.6 em
+  function textWidth(s, size) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 0x2E80 ? size : size * 0.6;
+    return w;
+  }
+
+  /* ---------- 2. Theme: system / light / dark, remembered in this browser ---------- */
+  var THEMES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
+  function readTheme() { try { return localStorage.getItem("jobapply-suite-theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("jobapply-suite-theme", t); } catch (e) { /* if storage is unavailable, apply for this visit only */ }
+    var b = document.getElementById("theme-toggle");
+    if (b) b.textContent = THEME_LABEL[t];
+  }
+  applyTheme(readTheme());
+
+  /* ---------- 3. Suite navigation: nav.suite-nav[data-page] ---------- */
+  function renderNav() {
+    var nav = document.querySelector("nav.suite-nav");
+    if (!nav) return;
+    var current = nav.getAttribute("data-page");
+    var inner = document.createElement("div");
+    inner.className = "inner";
+    var brand = document.createElement("span");
+    brand.className = "brand";
+    brand.textContent = "JobApply Architecture";
+    inner.appendChild(brand);
+    PAGES.forEach(function (p) {
+      var link = document.createElement("a");
+      link.href = BASE + p.file + "/";
+      link.title = p.desc;
+      link.textContent = p.name;
+      if (p.file === current) link.setAttribute("aria-current", "page");
+      inner.appendChild(link);
+    });
+    var spacer = document.createElement("span");
+    spacer.className = "spacer";
+    inner.appendChild(spacer);
+    var toggle = document.createElement("button");
+    toggle.className = "btn";
+    toggle.id = "theme-toggle";
+    toggle.type = "button";
+    inner.appendChild(toggle);
+    nav.textContent = "";
+    nav.appendChild(inner);
+    var btn = document.getElementById("theme-toggle");
+    btn.addEventListener("click", function () {
+      var t = THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
+      applyTheme(t);
+    });
+    applyTheme(readTheme());
+  }
+
+  /* ---------- 4. In-page tabs: a[data-tab=x] in nav.tabs maps to section#tab-x; deep links #x or #x/nodeId ---------- */
+  function tabLinks() { return Array.prototype.slice.call(document.querySelectorAll("nav.tabs a[data-tab]")); }
+  function setTab(name) {
+    var links = tabLinks();
+    if (!links.length) return;
+    if (!document.getElementById("tab-" + name)) name = links[0].getAttribute("data-tab");
+    links.forEach(function (a) {
+      var on = a.getAttribute("data-tab") === name;
+      a.setAttribute("aria-selected", on ? "true" : "false");
+      var panel = document.getElementById("tab-" + a.getAttribute("data-tab"));
+      if (panel) panel.classList.toggle("active", on);
+    });
+  }
+  function currentTab() {
+    var a = document.querySelector('nav.tabs a[aria-selected="true"]');
+    return a ? a.getAttribute("data-tab") : "";
+  }
+  function initTabs() {
+    var links = tabLinks();
+    links.forEach(function (a) {
+      a.setAttribute("role", "tab");
+      a.setAttribute("href", "#" + a.getAttribute("data-tab"));
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        setTab(a.getAttribute("data-tab"));
+        history.replaceState(null, "", "#" + a.getAttribute("data-tab"));
+      });
+    });
+    setTab(location.hash.slice(1).split("/")[0]);
+  }
+  function hashNode() { return decodeURIComponent(location.hash.slice(1).split("/")[1] || ""); }
+
+  /* ---------- 5. Interactive diagram ---------- */
+  var SIDES = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+
+  function anchor(n, side, shift) {
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    shift = shift || 0;
+    if (side === "left") return [n.x, cy + shift];
+    if (side === "right") return [n.x + n.w, cy + shift];
+    if (side === "top") return [cx + shift, n.y];
+    return [cx + shift, n.y + n.h];
+  }
+
+  // Path and label position of one edge. Without fromSide/toSide, sides are picked from the nodes' relative position
+  function edgeGeometry(e, a, b) {
+    if (e.d) return { d: e.d, lx: e.lx, ly: e.ly };
+    var dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    var horiz = Math.abs(dx) >= Math.abs(dy);
+    var fs = e.fromSide || (horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "bottom" : "top"));
+    var ts = e.toSide || (horiz ? (dx > 0 ? "left" : "right") : (dy > 0 ? "top" : "bottom"));
+    var off = e.offset || 0;
+    var p1 = anchor(a, fs, e.fromShift !== undefined ? e.fromShift : off);
+    var p2 = anchor(b, ts, e.toShift !== undefined ? e.toShift : off);
+    var k = Math.max(20, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.4);
+    var c1 = [p1[0] + SIDES[fs][0] * k, p1[1] + SIDES[fs][1] * k];
+    var c2 = [p2[0] + SIDES[ts][0] * k, p2[1] + SIDES[ts][1] * k];
+    var r = function (v) { return Math.round(v * 10) / 10; };
+    return {
+      d: "M" + r(p1[0]) + "," + r(p1[1]) + " C" + r(c1[0]) + "," + r(c1[1]) + " " + r(c2[0]) + "," + r(c2[1]) + " " + r(p2[0]) + "," + r(p2[1]),
+      lx: e.lx !== undefined ? e.lx : 0.125 * p1[0] + 0.375 * c1[0] + 0.375 * c2[0] + 0.125 * p2[0],
+      ly: e.ly !== undefined ? e.ly : 0.125 * p1[1] + 0.375 * c1[1] + 0.375 * c2[1] + 0.125 * p2[1]
+    };
+  }
+
+  function drawNode(svg, n) {
+    var g = el("g", {
+      "class": "dg-node tone-" + (n.tone || "muted"), "data-id": n.id, transform: "translate(" + n.x + "," + n.y + ")",
+      tabindex: 0, role: "button", "aria-label": n.title
+    }, svg);
+    el("rect", { "class": "card", width: n.w, height: n.h, rx: 8 }, g);
+    el("path", { "class": "stripe", d: "M0 6 Q0 0 6 0 H" + (n.w - 6) + " Q" + n.w + " 0 " + n.w + " 6 Z" }, g);
+    el("text", { "class": "title", x: 14, y: 32 }, g).textContent = n.title;
+    var y = 32;
+    if (n.sub) { y = 52; el("text", { "class": "subtitle", x: 14, y: y }, g).textContent = n.sub; }
+    var cx = 14, cy = y + 10;
+    (n.chips || []).forEach(function (c) {
+      var w = textWidth(c, 11.5) + 12;
+      if (cx + w > n.w - 10 && cx > 14) { cx = 14; cy += 22; }
+      var chip = el("g", { "class": "chip", transform: "translate(" + cx + "," + cy + ")" }, g);
+      el("rect", { width: w, height: 18, rx: 4 }, chip);
+      el("text", { x: 6, y: 13 }, chip).textContent = c;
+      cx += w + 6;
+    });
+    return g;
+  }
+
+  function drawEdge(svg, e, a, b, ids) {
+    var geo = edgeGeometry(e, a, b);
+    var g = el("g", { "class": "dg-edge" + (e.dashed ? " dashed" : "") }, svg);
+    var p = el("path", { d: geo.d, "marker-end": "url(#" + ids.ar + ")" }, g);
+    if (e.both) p.setAttribute("marker-start", "url(#" + ids.ar + ")");
+    if (e.label) {
+      var w = textWidth(e.label, 12) + 14;
+      var lab = el("g", { "class": "elabel", transform: "translate(" + (geo.lx - w / 2) + "," + (geo.ly - 10) + ")" }, g);
+      el("rect", { width: w, height: 20, rx: 10 }, lab);
+      el("text", { x: 7, y: 14 }, lab).textContent = e.label;
+    }
+    return { g: g, path: p };
+  }
+
+  function Diagram(cfg) {
+    var self = this;
+    this.cfg = cfg;
+    this.svg = document.getElementById(cfg.svg);
+    this.panel = document.getElementById(cfg.panel);
+    this.info = cfg.info || {};
+    this.nodes = {};
+    this.tour = cfg.tour || cfg.nodes.map(function (n) { return n.id; });
+    this.selected = null;
+    var svg = this.svg;
+    svg.setAttribute("viewBox", "0 0 " + cfg.width + " " + cfg.height);
+    svg.setAttribute("role", "img");
+    svg.innerHTML = "";
+    var ids = { ar: cfg.svg + "-ar", arh: cfg.svg + "-arh" };
+    this.ids = ids;
+    var defs = el("defs", {}, svg);
+    [[ids.ar, "arrow-head"], [ids.arh, "arrow-head hl"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", "class": m[1] }, mk);
+    });
+    (cfg.groups || []).forEach(function (gr) {
+      var g = el("g", { "class": "dg-group" }, svg);
+      el("rect", { x: gr.x, y: gr.y, width: gr.w, height: gr.h, rx: 10 }, g);
+      el("text", { x: gr.x + 12, y: gr.y + 18 }, g).textContent = gr.label;
+    });
+    cfg.nodes.forEach(function (n) {
+      n.w = n.w || 190; n.h = n.h || 100;
+      self.nodes[n.id] = n;
+    });
+    this.edges = (cfg.edges || []).map(function (e) {
+      var a = self.nodes[e.from], b = self.nodes[e.to];
+      if (!a || !b) throw new Error("Edge references a missing node: " + e.from + " -> " + e.to);
+      var r = drawEdge(svg, e, a, b, ids);
+      return { from: e.from, to: e.to, g: r.g, path: r.path };
+    });
+    cfg.nodes.forEach(function (n) { n.g = drawNode(svg, n); });
+
+    svg.addEventListener("mouseover", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    svg.addEventListener("mouseleave", function () { self.highlight(self.selected); });
+    svg.addEventListener("click", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.select(t.getAttribute("data-id"), true);
+    });
+    svg.addEventListener("keydown", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); self.select(t.getAttribute("data-id"), true); }
+    });
+    svg.addEventListener("focusin", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    document.querySelectorAll('[data-reset="' + cfg.svg + '"]').forEach(function (b) {
+      b.addEventListener("click", function () { self.select(cfg.start || self.tour[0], true); });
+    });
+  }
+
+  // Upstream: follow edges backwards; downstream: follow them forwards. The chain is highlighted, the rest dimmed
+  Diagram.prototype.chain = function (id) {
+    var nodes = {}, edges = [];
+    nodes[id] = true;
+    [["from", "to"], ["to", "from"]].forEach(function (dir) {
+      var seen = {}, queue = [id];
+      seen[id] = true;
+      while (queue.length) {
+        var cur = queue.shift();
+        this.edges.forEach(function (e) {
+          if (e[dir[0]] !== cur) return;
+          if (edges.indexOf(e) < 0) edges.push(e);
+          var nxt = e[dir[1]];
+          nodes[nxt] = true;
+          if (!seen[nxt]) { seen[nxt] = true; queue.push(nxt); }
+        });
+      }
+    }, this);
+    return { nodes: nodes, edges: edges };
+  };
+
+  Diagram.prototype.highlight = function (id) {
+    var self = this;
+    var c = id && this.nodes[id] ? this.chain(id) : null;
+    Object.keys(this.nodes).forEach(function (k) {
+      self.nodes[k].g.classList.toggle("dim", !!c && !c.nodes[k]);
+    });
+    this.edges.forEach(function (e) {
+      var on = !!c && c.edges.indexOf(e) >= 0;
+      e.g.classList.toggle("hl", on);
+      e.g.classList.toggle("dim", !!c && !on);
+      e.path.setAttribute("marker-end", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+      if (e.path.hasAttribute("marker-start")) e.path.setAttribute("marker-start", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+    });
+  };
+
+  Diagram.prototype.select = function (id, updateHash) {
+    var self = this;
+    if (!this.nodes[id] && !this.info[id]) return;
+    this.selected = id;
+    Object.keys(this.nodes).forEach(function (k) { self.nodes[k].g.classList.toggle("sel", k === id); });
+    this.highlight(id);
+    this.renderPanel(id);
+    if (updateHash && currentTab()) history.replaceState(null, "", "#" + currentTab() + "/" + encodeURIComponent(id));
+  };
+
+  Diagram.prototype.step = function (delta) {
+    var i = this.tour.indexOf(this.selected);
+    var n = this.tour.length;
+    this.select(this.tour[i < 0 ? 0 : (i + delta + n) % n], true);
+  };
+
+  function titleOf(d, id) {
+    var i = d.info[id], n = d.nodes[id];
+    return (i && i.title) || (n && n.title) || id;
+  }
+
+  // Detail panel. Every INFO field is optional; values are HTML fragments written by the page author
+  Diagram.prototype.renderPanel = function (id) {
+    if (!this.panel) return;
+    var self = this;
+    var d = this.info[id] || {}, n = this.nodes[id] || {};
+    var tone = d.tone || n.tone || "muted";
+    var paths = d.paths || [];
+    var h = '<div class="kick"><i></i>' + (d.kicker || "") + "</div><h2>" + titleOf(this, id) + "</h2>";
+    if (paths.length) h += '<ul class="paths">' + paths.map(function (p) { return '<li><span class="path">' + p + "</span></li>"; }).join("") + "</ul>";
+    if (d.one) h += '<p class="one">' + d.one + "</p>";
+    if (d.io && d.io.length) h += '<h3>Input / Output</h3><div class="io">' + d.io.map(function (r) { return "<b>" + r[0] + "</b><div>" + r[1] + "</div>"; }).join("") + "</div>";
+    if (d.points && d.points.length) h += "<h3>Key points</h3><ul>" + d.points.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    if (d.verify && d.verify.length) h += "<h3>Verify / Locate</h3><ul>" + d.verify.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    var i = this.tour.indexOf(id), len = this.tour.length;
+    if (len > 1) {
+      var prev = this.tour[i < 0 ? len - 1 : (i - 1 + len) % len], next = this.tour[i < 0 ? 0 : (i + 1) % len];
+      h += '<div class="step-nav"><button class="btn" type="button" data-step="-1" title="' + titleOf(this, prev) + '">← Previous</button>' +
+        "<span>" + (i < 0 ? "-" : i + 1) + " / " + len + "  ←/→ keys to switch</span>" +
+        '<button class="btn" type="button" data-step="1" title="' + titleOf(this, next) + '">Next →</button></div>';
+    }
+    this.panel.className = "detail tone-" + tone;
+    this.panel.innerHTML = h;
+    this.panel.querySelectorAll("[data-step]").forEach(function (b) {
+      b.addEventListener("click", function () { self.step(+b.getAttribute("data-step")); });
+    });
+  };
+
+  function visible(node) { return !!(node && node.getClientRects().length); }
+
+  document.addEventListener("keydown", function (ev) {
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || ev.altKey || ev.metaKey || ev.ctrlKey) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    for (var i = 0; i < diagrams.length; i++) {
+      if (visible(diagrams[i].svg)) {
+        ev.preventDefault();
+        diagrams[i].step(ev.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
+    }
+  });
+
+  /* ---------- 6. Public interface ---------- */
+  function diagram(cfg) {
+    var d = new Diagram(cfg);
+    diagrams.push(d);
+    var target = hashNode();
+    d.select(target && (d.nodes[target] || d.info[target]) ? target : (cfg.start || d.tour[0]), false);
+    return d;
+  }
+
+  // When the hash changes on the same page (address bar, or an in-page link to #tab/nodeId), switch tab and select the node.
+  // Clicks on nodes and tabs use replaceState and do not trigger this. Nodes are looked up in the visible diagram first
+  window.addEventListener("hashchange", function () {
+    setTab(location.hash.slice(1).split("/")[0]);
+    var target = hashNode();
+    if (!target) return;
+    var has = function (d) { return !!(d.nodes[target] || d.info[target]); };
+    var hit = diagrams.filter(function (d) { return has(d) && visible(d.svg); });
+    if (!hit.length) hit = diagrams.filter(has).slice(0, 1);
+    hit.forEach(function (d) { d.select(target, false); });
+  });
+
+  renderNav();
+  initTabs();
+
+  window.Suite = { PAGES: PAGES, BASE: BASE, diagram: diagram, setTab: setTab };
+})();
+/* ==== SUITE SHARED END ==== */
+
+/* ==== PAGE DATA BEGIN ==== */
+/* Page data: main call graph and reverse-dependency graph. Every edge is counted from the imports in the current code. Format: see README.md */
+var J = "backend/src/main/java/jobapply/";
+var TEST = "<code>cd backend && JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home mvn -B clean test</code>";
+
+var NODES = [
+  { id: "config",   x: 40,  y: 20,  w: 220, title: "config", sub: "Spring wiring root, 30 files", tone: "muted", chips: ["@Configuration", "Model factory"] },
+  { id: "obs",      x: 960, y: 20,  w: 200, title: "observability", sub: "Empty, package-info only", tone: "muted" },
+  { id: "api",      x: 480, y: 20,  w: 240, h: 112, title: "api", sub: "REST + SSE, 27 files", tone: "ink", chips: ["Controller", "Views", "LocalRequestGuard"] },
+  { id: "workflow", x: 480, y: 170, w: 240, h: 112, title: "workflow", sub: "Orchestrates runs, 8 files", tone: "ink", chips: ["JobThreadService", "SessionRunner", "RuntimeEvents"] },
+  { id: "agents",   x: 480, y: 320, w: 240, h: 112, title: "agents", sub: "Assembled per Mode, 5 files", tone: "forest", chips: ["AgentLauncher", "BaseAgent", "Modes"] },
+  { id: "harness",  x: 480, y: 470, w: 240, h: 110, title: "harness", sub: "The single Agent loop, 38 files", tone: "forest", chips: ["runtime", "plugins", "policies", "context"] },
+  { id: "tools",    x: 280, y: 640, w: 220, title: "tools", sub: "Tools & browser, 38 files", tone: "slate", chips: ["BrowserSession", "Toolsets"] },
+  { id: "memory",   x: 730, y: 640, w: 220, h: 112, title: "memory", sub: "Materials & lessons, 19 files", tone: "slate", chips: ["ProfileResolver", "ExperienceIndex"] },
+  { id: "persist",  x: 480, y: 800, w: 240, title: "persistence", sub: "Reads/writes storage/, 61 files", tone: "ochre", chips: ["StorageLayout", "JobLedger"] },
+  { id: "domain",   x: 860, y: 800, w: 240, title: "domain", sub: "Models & state machine, 42 files", tone: "ochre", chips: ["Job", "ApplicationStateMachine"] }
+];
+
+var EDGES = [
+  { from: "config",   to: "workflow", label: "Wires service beans", dashed: true },
+  { from: "api",      to: "workflow", label: "Calls services (long: 202)" },
+  { from: "workflow", to: "agents",   label: "AgentLauncher starts runs" },
+  { from: "agents",   to: "harness",  label: "Builds ToolBox + PluginChain" },
+  { from: "harness",  to: "tools",    label: "ToolBox runs tools", fromSide: "bottom", toSide: "top", fromShift: -40 },
+  { from: "harness",  to: "memory",   label: "Resolves materials", fromSide: "bottom", toSide: "top", fromShift: 40 },
+  { from: "tools",    to: "persist",  label: "Writes ledger, files", fromSide: "bottom", toSide: "top", toShift: -40 },
+  { from: "memory",   to: "persist",  label: "R/W material files", fromSide: "bottom", toSide: "top", toShift: 40 },
+  { from: "persist",  to: "domain",   label: "Stores domain objects" },
+  { from: "api",      to: "persist",  label: "Reads file views directly", dashed: true,
+    d: "M480,70 C40,70 40,850 480,850", lx: 150, ly: 470 }
+];
+
+var INFO = {
+  config: {
+    kicker: "Wiring root", paths: [J + "config/ApplicationConfiguration.java", J + "config/SettingsConfiguration.java", J + "config/ImportConfiguration.java", J + "config/RagConfiguration.java", J + "config/ModelRegistry.java", J + "config/ModelFactory.java"],
+    one: "Spring wiring root: four <code>@Configuration</code> classes build the service objects for every layer. It also holds configuration property records, the multi-provider model factory, ChatGPT plan login, and small desktop helpers.",
+    io: [["Imports", "workflow (2), tools (4), memory (4), persistence (9), domain (2) files"], ["Imported by", "<code>HarnessProperties</code>, <code>ModelFactory</code> and others are imported back by workflow, agents, harness, tools and memory"]],
+    points: ["Startup has no side effects: it does not connect to Chrome, create a default data directory, pre-build models, or download the embedding model.", "<code>ApplicationConfiguration.storageLayout</code> picks the data location, then runs <code>StorageMigration</code> once.", "Model Base URL and Key are always passed explicitly; the SDK is not allowed to read process environment variables.", "<code>ModelRegistry.reload()</code>: hot-swaps models after settings are saved, no restart needed."],
+    verify: ["Module map: <span class=\"path\">" + J + "config/CONTEXT.md</span>", "Tests: " + TEST + " (tests in <span class=\"path\">backend/src/test/java/jobapply/config/</span>)"]
+  },
+  obs: {
+    kicker: "Empty package", title: "observability", paths: [J + "observability/package-info.java"],
+    one: "The package description says \"Events, tracing and auditing. No types at this step.\" It currently contains no classes.",
+    points: ["The UI event stream lives in <code>workflow/RuntimeEvents</code>.", "Usage stats live in <code>harness/plugins/UsagePlugin</code> and <code>persistence/UsageLog</code>.", "The process log lives in <code>persistence/RunLog</code> (<code>run-log.jsonl</code>)."]
+  },
+  api: {
+    kicker: "Entry layer", paths: [J + "api/LocalRequestGuard.java", J + "api/ApiErrors.java", J + "api/Views.java", J + "api/EventController.java", J + "api/SessionController.java", J + "api/ApplicationController.java"],
+    one: "Local REST and SSE endpoints. There is no separate DTO layer: controllers call services directly, and read-only views are assembled by <code>Views</code>.",
+    io: [["Input", "HTTP requests from the frontend (JSON; multipart for uploads)"], ["Output", "JSON, <code>{\"error\": ...}</code>, the SSE stream at <code>GET /api/events</code>"], ["Imports", "workflow 15, persistence 15, domain 11, memory 6, tools 6, config 5, harness 2 files"]],
+    points: ["<code>LocalRequestGuard</code>: requests with an Origin header are allowed only from the local frontend (otherwise 403); write requests must be JSON (otherwise 415), except a few upload endpoints.", "Long tasks (send message, start application, follow-up, materials import) return 202 immediately; progress comes via SSE or polling.", "Start requests return 409 while a run is active or the browser is in use.", "Model keys are returned only as <code>keySet</code> plus the last four characters; Class C sensitive values are returned only as \"set / not set\"."],
+    verify: ["Module map: <span class=\"path\">" + J + "api/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/api/</span>)"]
+  },
+  workflow: {
+    kicker: "Orchestration layer", paths: [J + "workflow/JobThreadService.java", J + "workflow/SessionRunner.java", J + "workflow/StatusCheckBatch.java", J + "workflow/RunTable.java", J + "workflow/RuntimeEvents.java", J + "workflow/ToolCallLimits.java"],
+    one: "Manages three kinds of run: Session chats (<code>SessionRunner</code>), the apply and follow-up segments of a Job thread (<code>JobThreadService</code>), and batch portal status checks (<code>StatusCheckBatch</code>). It also pushes changes to the frontend (<code>RuntimeEvents</code>).",
+    io: [["Public methods", "<code>SessionRunner</code>: create / send / regenerate / stop / delete; <code>JobThreadService</code>: start / reply / stop / discard / status / followupStatus; <code>StatusCheckBatch</code>: check / checkMany / stopChecks / show / approve / reject"], ["Imports", "persistence 5, domain 6, harness 4, tools 4, agents 2, config 2, memory 1 files"]],
+    points: ["<code>JobThreadService</code> and <code>SessionRunner</code> each call <code>new AgentLauncher(...)</code> and no longer assemble <code>BaseAgent</code> themselves.", "Choosing apply or followup depends only on the phase in <code>job.md</code>; running / queued is taken only from the in-memory <code>RunTable</code>.", "The apply segment runs at most <code>MAX_WORKERS = 6</code> in parallel, with a separate per-site limit; follow-up segments do not use the quota.", "Lock order: <code>StatusCheckBatch</code> or <code>SessionRunner</code> first, then <code>JobThreadService</code>.", "<code>RuntimeEvents</code> keeps a 2000-entry ring buffer and replays by Last-Event-ID after a disconnect; streaming <code>delta</code> events are not buffered or replayed."],
+    verify: ["Module map: <span class=\"path\">" + J + "workflow/CONTEXT.md</span>", "Tests: <code>mvn -B clean verify</code> (<span class=\"path\">backend/src/test/java/jobapply/workflow/</span>, including JobThreadPoolTest and RuntimeEventsTest)"]
+  },
+  agents: {
+    kicker: "Assembly layer", paths: [J + "agents/AgentLauncher.java", J + "agents/BaseAgent.java", J + "agents/Mode.java", J + "agents/Modes.java", J + "agents/SubagentExecutor.java"],
+    one: "Every run is the same loop with a different Mode: <code>Modes</code> reads Mode files, <code>BaseAgent</code> assembles tools and plugins per Mode, and <code>AgentLauncher</code> is the only entry point for starting a run.",
+    io: [["Public methods", "<code>AgentLauncher</code>: apply / followup / session / subagent / mode / requireModel; <code>Modes.get(layout, name)</code>"], ["Imports", "harness 5, persistence 4, tools 3, domain 3, config 1 files"]],
+    points: ["Modes are not cached: <code>storage/modes/&lt;name&gt;.md</code> takes precedence, otherwise the built-in <code>modes/*.md</code> is used.", "Built-in Modes: session, apply, followup, web-research, reflect, portal-check, resume-match, interview-prep.", "<code>BaseAgent</code> always appends <code>EndingPlugin</code> and <code>UsagePlugin</code> to the end of the plugin chain; they are not listed in the Mode.", "Sub-run depth limit is <code>SubagentExecutor.MAX_DEPTH = 2</code>; at most 3000 characters of the result go back to the parent run; the conversation is stored in <code>subruns/</code>."],
+    verify: ["Module map: <span class=\"path\">" + J + "agents/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/agents/</span>)"]
+  },
+  harness: {
+    kicker: "Agent Runtime", paths: [J + "harness/runtime/AgentLoopEngine.java", J + "harness/runtime/ToolRegistry.java", J + "harness/runtime/ModelCaller.java", J + "harness/plugins/PluginChain.java", J + "harness/policies/SubmitGuard.java", J + "harness/policies/BrowserToolPolicy.java", J + "harness/context/Conversation.java"],
+    one: "The single Model → Tool → Model loop, in four subpackages: runtime (loop, model calls, toolbox), plugins (hooks and plugins), policies (hard guards), context (the context and skills sent to the model).",
+    io: [["Entry points", "<code>AgentLoopEngine.run()</code>, <code>ToolRegistry.toolsFor(toolsets, allow, ctx)</code>, <code>ModelCaller.stream(...)</code>, <code>Plugin</code> hooks"], ["Imports", "tools 20, domain 21, persistence 11, memory 3, config 3 files"]],
+    points: ["Subpackage sizes: runtime 9, plugins 14, policies 9, context 6 classes.", "Streaming is for the UI only: deltas are pushed through <code>LoopObserver.delta</code>; only the complete response is persisted and its tools executed.", "Hard boundaries live only in code: <code>SubmitGuard</code> blocks submit-word buttons, <code>BrowserToolPolicy</code> blocks Enter / Space submits and <code>browser_tabs</code>, <code>WebUrlPolicy</code> blocks internal-network addresses.", "Class C fields are handed off to the user via <code>FieldClassGuard</code>; snapshots are masked back to <code>{KEY}</code> by <code>SnapshotRedactor</code>.", "<code>runtime</code> depends on <code>plugins</code> (<code>AgentLoopEngine</code> imports <code>PluginChain</code> and <code>ContextView</code>)."],
+    verify: ["Module map: <span class=\"path\">" + J + "harness/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/harness/</span>)", "Details of the loop, plugins and guards are on the \"Agent Runtime\" page."]
+  },
+  tools: {
+    kicker: "Capability layer", paths: [J + "tools/Tool.java", J + "tools/RunContext.java", J + "tools/AgentServices.java", J + "tools/BrowserSession.java", J + "tools/BrowserFillTools.java", J + "tools/PlaywrightMcpClient.java", J + "tools/WebSearch.java"],
+    one: "Tools the model can call: browser (the user's Chrome via Playwright MCP), research, form-fill control, follow-up, retrospective, delegation, skill scripts; plus local directory and web page reading.",
+    io: [["Entry points", "<code>Tool.of(...)</code>; toolset factories such as <code>BrowserFillTools.create</code>, <code>ControlTools.create</code>, <code>ResearchTools.create</code>; <code>BrowserSession.open / act / snapshot / handOver</code>"], ["Imports", "persistence 10, domain 16, harness 15, memory 8, config 1 files"]],
+    points: ["<code>BrowserFillTools</code> passes every click through <code>SubmitGuard.click</code>; real values are swapped in for <code>{KEY}</code> from <code>PersonalEnv</code> only at the moment they are sent to the browser.", "<code>BrowserSession</code> keeps one connection for the whole app and isolates tabs by <code>tabOwner</code> (Job id, Session id, <code>followup:&lt;job&gt;</code>, <code>sub:&lt;subRunId&gt;</code>).", "<code>SecretFileRules</code> skips <code>.env*</code> and key files by filename without opening them.", "<code>Subagents</code> is an interface implemented in agents, so tools does not import agents."],
+    verify: ["Module map: <span class=\"path\">" + J + "tools/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/tools/</span>)"]
+  },
+  memory: {
+    kicker: "Capability layer", paths: [J + "memory/ProfileResolver.java", J + "memory/MemoryWriter.java", J + "memory/ImportRunner.java", J + "memory/ExperienceIndex.java", J + "memory/E5Embedding.java"],
+    one: "Profile materials and lessons: resolves effective materials along the inheritance chain, executes <code>remember</code>, runs the materials import pipeline, and searches lessons across workspaces (local ONNX vectors, falling back to keywords on failure).",
+    io: [["Entry points", "<code>ProfileResolver.resolve(projectId, sessionAnswers, language)</code>, <code>MemoryWriter.remember(...)</code>, <code>ImportRunner.start / decide</code>, <code>ExperienceIndex.search / searchTool</code>"], ["Imports", "persistence 10, domain 12, harness 6, tools 3, config 1 files"]],
+    points: ["Precedence: this Session's answers → this Project → parent Project → base; <code>unset</code> hides the same key in lower levels.", "<code>MemoryWriter</code> and <code>FactWriter</code> never write Class C plaintext (enforced by <code>FieldClassGuard</code>).", "Lesson search indexes only hiring-round retrospectives, fill-report field tables, question banks and company summaries, not conversations or materials.", "<code>E5Embedding</code>: 384 dimensions; indexed text gets a <code>passage: </code> prefix, queries get <code>query: </code>."],
+    verify: ["Module map: <span class=\"path\">" + J + "memory/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/memory/</span>)"]
+  },
+  persist: {
+    kicker: "Storage layer", title: "persistence", paths: [J + "persistence/StorageLayout.java", J + "persistence/JobLedger.java", J + "persistence/LedgerCore.java", J + "persistence/DerivedFiles.java", J + "persistence/JobThreadStore.java", J + "persistence/StorageMigration.java", J + "persistence/SessionCompactions.java", J + "persistence/UsageLog.java", J + "persistence/StorageLock.java", J + "persistence/AtomicFiles.java"],
+    one: "Reads and writes every file under <code>storage/</code> (Markdown + frontmatter, JSONL, JSON, CSV). There is no database.",
+    io: [["Entry points", "<code>JobLedger</code>: addLead / transition / advancePrep / annotate / chooseResume / awaitDerivedFiles; <code>StorageMigration.run()</code>; <code>SessionCompactions.append / read / latest</code>; <code>UsageLog.append / read</code>"], ["Imports", "domain 35 files; plus 1 each for harness, tools and memory (upward, see \"Dependency check\")"]],
+    points: ["<code>StorageLayout</code> is the single source of every path; IDs are validated with <code>Ids.require*</code> before paths are built.", "All Job writes go through <code>JobLedger</code>; the split-out <code>LedgerCore</code>, <code>CheckCycles</code>, <code>PortalLedger</code>, <code>ResumeLedger</code> and <code>RoundLedger</code> are package-private.", "Derived files are generated asynchronously by the package-private <code>DerivedFiles</code>, outside the lock with about 300ms debounce; it takes <code>StorageLock.WRITES</code> only while writing files.", "All writes go through <code>AtomicFiles.write</code>: write a temp file, then atomically replace.", "<code>JobThreadStore</code> stores both segments of a Job thread: the apply segment in <code>runs/&lt;job-id&gt;.json</code>, the follow-up segment in <code>jobs/&lt;id&gt;/followup/</code>."],
+    verify: ["Module map: <span class=\"path\">" + J + "persistence/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/persistence/</span>, 29 test files)", "Directory and state details are on the \"State & Data\" page."]
+  },
+  domain: {
+    kicker: "Domain layer", paths: [J + "domain/ApplicationStateMachine.java", J + "domain/Job.java", J + "domain/JobStatus.java", J + "domain/AgentRun.java", J + "domain/Placeholder.java", J + "domain/Ids.java"],
+    one: "Business models, ID validation and the state machine. No file I/O, no network, and no imports of any jobapply package: this is the true bottom layer.",
+    io: [["Entry points", "<code>ApplicationStateMachine.next(JobStatus, Transition, Actor)</code>, <code>Placeholder.keyOf / of</code>, <code>Ids.require*</code>"], ["Imported by", "almost every package: persistence 35, harness 21, tools 16, memory 12, api 11 files, and others"]],
+    points: ["<code>Phase.CLOSED</code> is terminal; only the user can undo their own \"application failed / not applying\" mark.", "Entering <code>APPLIED</code> requires complete <code>Evidence</code>.", "Class C fields store only the <code>{KEY}</code> placeholder; real values never enter domain objects.", "Core <code>job.md</code> keys are read and written through value objects such as <code>CheckSchedule</code>, <code>Closure</code> and <code>PortalState</code>."],
+    verify: ["Module map: <span class=\"path\">" + J + "domain/CONTEXT.md</span>", "Tests: " + TEST + " (<span class=\"path\">backend/src/test/java/jobapply/domain/</span>)"]
+  }
+};
+
+var TOUR = ["api", "workflow", "agents", "harness", "tools", "memory", "persist", "domain", "config", "obs"];
+
+Suite.diagram({ svg: "map", panel: "detail", width: 1200, height: 910, nodes: NODES, edges: EDGES, info: INFO, tour: TOUR, start: "harness" });
+
+/* Reverse and circular dependencies: only imports that go against the expected direction */
+var RNODES = [
+  { id: "r-config",  x: 20,  y: 30,  w: 200, title: "config", sub: "Wiring root", tone: "muted" },
+  { id: "r-harness", x: 400, y: 30,  w: 220, title: "harness", sub: "policies / runtime / context", tone: "forest" },
+  { id: "r-tools",   x: 100, y: 250, w: 220, title: "tools", sub: "Toolsets & browser", tone: "slate" },
+  { id: "r-memory",  x: 700, y: 250, w: 220, title: "memory", sub: "Materials & import", tone: "slate" },
+  { id: "r-persist", x: 400, y: 440, w: 220, title: "persistence", sub: "3 files import upward", tone: "ochre" }
+];
+
+var REDGES = [
+  { from: "r-harness", to: "r-tools",  label: "Mutual imports", both: true },
+  { from: "r-harness", to: "r-memory", label: "Mutual imports", both: true },
+  { from: "r-tools",   to: "r-memory", label: "Mutual imports", both: true },
+  { from: "r-persist", to: "r-harness", label: "FieldClassGuard", dashed: true, fromSide: "top", toSide: "bottom", lx: 510, ly: 395 },
+  { from: "r-persist", to: "r-tools",  label: "SecretFileRules", dashed: true, fromSide: "left", toSide: "bottom" },
+  { from: "r-persist", to: "r-memory", label: "ResolvedFact", dashed: true, fromSide: "right", toSide: "bottom" },
+  { from: "r-tools",   to: "r-config", label: "HarnessProperties", dashed: true, fromSide: "top", toSide: "bottom" },
+  { from: "r-harness", to: "r-config", label: "ModelFactory etc.", dashed: true }
+];
+
+var RINFO = {
+  "r-harness": {
+    kicker: "Circular dependency", title: "harness ⇄ tools / memory",
+    paths: [J + "harness/runtime/ToolRegistry.java", J + "harness/runtime/ToolBox.java", J + "harness/context/FillContext.java", J + "harness/plugins/ResearchContextPlugin.java", J + "harness/plugins/ApplicationStatePlugin.java"],
+    one: "harness imports tools (20 files) and memory (3 files), and tools and memory import harness back.",
+    points: ["<code>ToolRegistry</code> imports each toolset factory directly: <code>BrowserFillTools</code>, <code>ControlTools</code>, <code>ResearchTools</code>, <code>FollowupTools</code>, <code>WorkbenchTools</code>, <code>ExperienceTools</code>, <code>DelegateTools</code>, <code>ReflectTools</code>, <code>SkillScriptTools</code>.", "The classes that import memory are <code>FillContext</code>, <code>ApplicationStatePlugin</code> (<code>ResolvedFact</code>) and <code>ResearchContextPlugin</code> (<code>ProfileResolver</code>)."]
+  },
+  "r-tools": {
+    kicker: "Circular dependency", title: "tools → harness / memory",
+    paths: [J + "tools/RunContext.java", J + "tools/SkillScriptTools.java", J + "tools/BrowserFillTools.java", J + "tools/Workbench.java", J + "tools/ControlTools.java"],
+    one: "In tools, 15 files import harness and 8 files import memory.",
+    points: ["Imports of <code>harness.runtime</code>: <code>RunContext</code>, <code>SkillScriptTools</code> (<code>RunControl</code>, <code>Loop</code>).", "Imports of <code>harness.policies</code>: <code>BrowserToolPolicy</code> (8 places), <code>SnapshotRedactor</code>, <code>SubmitGuard</code>, <code>FieldIntent</code> and others.", "Imports of <code>harness.context</code>: <code>SkillCatalog</code>, <code>Conversation</code>, <code>FillContext</code>.", "Imports of memory: <code>MemoryWriter</code> (ControlTools, ResearchTools, FollowupTools, ReflectTools), <code>ExperienceIndex</code> (AgentServices, ExperienceTools), <code>ProfileResolver</code> (Workbench), <code>AssetAnalyzer</code> (ResumeMatch).", "Also <code>AgentServices</code> → <code>config.HarnessProperties</code>."]
+  },
+  "r-memory": {
+    kicker: "Circular dependency", title: "memory → harness / tools",
+    paths: [J + "memory/MemoryWriter.java", J + "memory/ImportRunner.java", J + "memory/ImportEstimator.java", J + "memory/SourceInventory.java"],
+    one: "In memory, 6 files import harness and 3 files import tools.",
+    points: ["<code>harness.policies.FieldClassGuard</code>: MemoryWriter, AssetAnalyzer, CandidateMerger, ProfileSummaryBuilder, SourceInventory, TranslationDrafter.", "<code>MemoryWriter</code> also imports <code>harness.context.SkillCatalog</code> and <code>ToolNotAllowedException</code>.", "<code>tools.GitHubPublicReader</code> / <code>LocalDirectoryScanner</code>: ImportRunner, ImportEstimator, SourceInventory.", "<code>StructuredCall</code> → <code>config.ModelFactory</code>."]
+  },
+  "r-persist": {
+    kicker: "Reverse dependency", title: "persistence → upper layers",
+    paths: [J + "persistence/JobAnswers.java", J + "persistence/AttachmentStore.java", J + "persistence/FillReportWriter.java"],
+    one: "In the bottom storage package, 3 files import upper layers, one class each.",
+    points: ["<code>JobAnswers</code> → <code>harness.policies.FieldClassGuard</code>", "<code>AttachmentStore</code> → <code>tools.SecretFileRules</code>", "<code>FillReportWriter</code> → <code>memory.ResolvedFact</code>", "Few in number, this is the easiest group to remove: move the imported rule or value type down into domain or persistence (whether to change it is the user's decision)."]
+  },
+  "r-config": {
+    kicker: "Wiring cycle", title: "config ⇄ other layers",
+    paths: [J + "config/ApplicationConfiguration.java", J + "config/HarnessProperties.java", J + "config/ModelFactory.java"],
+    one: "config wires the service objects of workflow, tools and memory; those packages in turn import config's property records and model factory.",
+    points: ["<code>HarnessProperties</code>: LoopDetector, LoopReminderPlugin, AgentServices, JobThreadService, ToolCallLimits.", "<code>ModelFactory</code>: AgentLoopEngine, StructuredCall.", "<code>BaseAgent</code> → <code>ChatGptResponsesChatModel</code>, <code>OpenCodeSession</code>, <code>ModelPresets</code>.", "Common in Spring projects and low impact; listed to show that config is not at the bottom layer."]
+  }
+};
+
+Suite.diagram({ svg: "rev", panel: "rev-detail", width: 940, height: 560, nodes: RNODES, edges: REDGES, info: RINFO,
+                tour: ["r-harness", "r-tools", "r-memory", "r-persist", "r-config"], start: "r-persist" });
+/* ==== PAGE DATA END ==== */
+</script>
+</body>
+</html>

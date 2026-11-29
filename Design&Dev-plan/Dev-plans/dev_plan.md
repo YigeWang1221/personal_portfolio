@@ -47,6 +47,10 @@ Ordering and homepage placement are controlled solely by `content/catalog.yaml`.
 - **Plan Record:** [P-002-FxQuantTradingModule.md](./P-002-FxQuantTradingModule.md)
 - **Target Scope:** Add `fx-quant-trading` (`tracks: [ finance-data, ai-ml ]`, `team: { size: 1 }`) with a 6-section bilingual narrative, native `ModelEvolutionExplorer` layer-structure component, Mermaid/PNG visuals, and cross-page integration (`catalog.yaml`, `plan-and-design/`, `profile.yaml`, `content/ai/aliases.yaml`).
 
+### Completed: `P-004-JobApplyArchitectureSuite`
+- **Plan Record:** [P-004-JobApplyArchitectureSuite.md](./P-004-JobApplyArchitectureSuite.md)
+- **Outcome:** Five-page interactive JobApply architecture suite (EN/ZH) served at `/job-apply-agent-details/<page>/`, linked from the `job-apply-agent` case study.
+
 ### Ongoing Operational Backlog
 - **Search Indexing Activation:** Set `SITE_URL` and `SITE_INDEXING=true` in production build variables once final EN/ZH copy review is signed off (`ADR-015`).
 - **Accessibility Check:** Complete manual VoiceOver screen-reader walkthrough for the floating AI chat drawer (`docs/AI_Chat` backlog).

@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobApply Agent Runtime</title>
+<style>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared styles of the JobApply architecture suite: copied verbatim into every page, never edited per page. */
+
+/* ---------- 1. Colors and sizes ---------- */
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --risk: #9B3B2E;
+  --risk-wash: #F7E9E6;
+  --shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 4px 12px rgba(23, 37, 31, .05);
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+    --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+    --forest: #5FB08E; --forest-wash: #1E3329;
+    --slate: #8CB0CF; --slate-wash: #1F2C38;
+    --ochre: #D2AE67; --ochre-wash: #352C1A;
+    --risk: #E08B7C; --risk-wash: #3A2320;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+  --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+  --forest: #5FB08E; --forest-wash: #1E3329;
+  --slate: #8CB0CF; --slate-wash: #1F2C38;
+  --ochre: #D2AE67; --ochre-wash: #352C1A;
+  --risk: #E08B7C; --risk-wash: #3A2320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+/* Tone classes: set --fc (foreground) and --fw (wash) for nodes, badges and cards */
+.tone-forest { --fc: var(--forest); --fw: var(--forest-wash); }
+.tone-slate  { --fc: var(--slate);  --fw: var(--slate-wash); }
+.tone-ochre  { --fc: var(--ochre);  --fw: var(--ochre-wash); }
+.tone-ink    { --fc: var(--ink);    --fw: var(--soft); }
+.tone-muted  { --fc: var(--muted);  --fw: var(--soft); }
+.tone-risk   { --fc: var(--risk);   --fw: var(--risk-wash); }
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.65 var(--font);
+}
+a { color: var(--slate); }
+code, .path { font-family: var(--mono); font-size: .86em; }
+code { background: var(--soft); border: 1px solid var(--border-light); border-radius: 4px; padding: 0 .3em; }
+.path { color: var(--forest); word-break: break-all; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px 64px; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+
+/* ---------- 3. Top: suite navigation + page header ---------- */
+.suite-nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface); border-bottom: 1px solid var(--border-light);
+}
+.suite-nav .inner {
+  max-width: 1320px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; gap: 4px; overflow-x: auto;
+}
+.suite-nav .brand { font-weight: 700; margin-right: 12px; white-space: nowrap; }
+.suite-nav a {
+  padding: 12px 10px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; font-size: .92rem;
+}
+.suite-nav a:hover { color: var(--ink); }
+.suite-nav a[aria-current="page"] { color: var(--forest); border-bottom-color: var(--forest); font-weight: 600; }
+.suite-nav .spacer { flex: 1; }
+.btn {
+  font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--soft); }
+.btn:focus-visible, .tabs a:focus-visible, .suite-nav a:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+header.page-head { padding: 28px 0 8px; }
+header.page-head h1 { font-size: 1.6rem; }
+header.page-head .sub { color: var(--muted); max-width: 860px; margin-top: 8px; }
+
+/* ---------- 4. In-page tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 18px 0 20px; overflow-x: auto; }
+.tabs a {
+  padding: 8px 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--border); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ---------- 5. Diagram left, details right ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+.diagram-box {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px;
+}
+.diagram-box .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: .85rem; }
+.diagram-box svg { display: block; width: 100%; height: auto; }
+.detail {
+  position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px; font-size: .92rem;
+}
+.detail .kick { display: flex; align-items: center; gap: 8px; color: var(--fc, var(--muted)); font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
+.detail .kick i { width: 10px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.detail h2 { margin: 6px 0 6px; font-size: 1.15rem; }
+.detail .paths { margin: 0 0 10px; padding: 0; list-style: none; }
+.detail .paths li { margin: 2px 0; }
+.detail .one { background: var(--fw, var(--soft)); border-left: 3px solid var(--fc, var(--border)); padding: 8px 10px; border-radius: 4px; }
+.detail h3 { font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+.detail ul { margin: 0; padding-left: 18px; }
+.detail li { margin: 3px 0; }
+.io { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; }
+.io b { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.io > div { min-width: 0; }
+/* Long code paths and identifiers may break anywhere in panels and tables so they never overflow */
+.detail code, .detail .path, .data-table code, .data-table .path { overflow-wrap: anywhere; }
+.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--muted); font-size: .82rem; }
+
+/* ---------- 6. SVG diagram elements (all colors via variables, dark mode follows) ---------- */
+.dg-node { cursor: pointer; outline: none; transition: opacity .15s; }
+.dg-node .card { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+.dg-node .stripe { fill: var(--fc, var(--muted)); }
+.dg-node .title { fill: var(--ink); font: 600 16px var(--font); }
+.dg-node .subtitle { fill: var(--muted); font: 12.5px var(--font); }
+.dg-node .chip rect { fill: var(--fw, var(--soft)); stroke: none; }
+.dg-node .chip text { fill: var(--fc, var(--muted)); font: 11.5px var(--mono); }
+.dg-node:hover .card, .dg-node:focus-visible .card { stroke: var(--fc); stroke-width: 2; }
+.dg-node.sel .card { stroke: var(--fc); stroke-width: 2.4; }
+.dg-edge path { fill: none; stroke: var(--border); stroke-width: 1.6; transition: opacity .15s; }
+.dg-edge.dashed path { stroke-dasharray: 5 4; }
+.dg-edge .elabel rect { fill: var(--bg); stroke: var(--border-light); }
+.dg-edge .elabel text { fill: var(--muted); font: 12px var(--font); }
+.dg-edge.hl path { stroke: var(--forest); stroke-width: 2.2; }
+.dg-edge.hl .elabel text { fill: var(--ink); }
+.dg-group rect { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.dg-group text { fill: var(--muted); font: 600 11px var(--font); letter-spacing: .05em; }
+.arrow-head { fill: var(--border); }
+.arrow-head.hl { fill: var(--forest); }
+.dim { opacity: .22; }
+
+/* ---------- 7. Legend ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .82rem; color: var(--muted); margin: 0 0 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.legend i.line { height: 0; border-top: 2px solid var(--border); background: none; width: 22px; }
+.legend i.line.dashed { border-top-style: dashed; }
+
+/* ---------- 8. Cards, tables, badges ---------- */
+.section-card {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px 20px; margin: 0 0 16px;
+}
+.section-card > h3:first-child, .section-card > h2:first-child { margin-top: 0; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+a.section-card { display: block; color: inherit; text-decoration: none; border-top: 3px solid var(--fc, var(--border)); }
+a.section-card:hover { border-color: var(--fc, var(--border)); }
+a.section-card h3 { margin: 0 0 6px; color: var(--fc, var(--ink)); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-table th, .data-table td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border-light); }
+.data-table th { background: var(--soft); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr.highlight-row td { background: var(--forest-wash); }
+.data-table tr.fail-row td { background: var(--risk-wash); }
+
+.badge { display: inline-block; font-size: .75rem; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 10px; color: var(--fc); background: var(--fw); white-space: nowrap; }
+.badge.done { --fc: var(--forest); --fw: var(--forest-wash); }
+.badge.open { --fc: var(--slate); --fw: var(--slate-wash); }
+.badge.deferred { --fc: var(--muted); --fw: var(--soft); }
+.badge.risk { --fc: var(--risk); --fw: var(--risk-wash); }
+
+/* Roadmap card: tried / what broke / how it was solved */
+.roadmap-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.roadmap-card > div { padding: 12px 16px; border-right: 1px solid var(--border-light); }
+.roadmap-card > div:last-child { border-right: none; }
+.roadmap-card .tried b { color: var(--slate); }
+.roadmap-card .broke b { color: var(--risk); }
+.roadmap-card .solved b { color: var(--forest); }
+.roadmap-card .head { grid-column: 1 / -1; padding: 10px 16px; border-bottom: 1px solid var(--border-light); border-right: none; font-weight: 600; background: var(--soft); }
+
+/* Fault card: symptom / root cause / fix */
+.fault-card { border-left: 4px solid var(--fc, var(--risk)); }
+.fault-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.fault-card dt { color: var(--muted); font-weight: 600; }
+.fault-card dd { margin: 0; }
+
+/* ---------- 9. Narrow screens ---------- */
+@media (max-width: 960px) {
+  .split { grid-template-columns: 1fr; }
+  .detail { position: static; max-height: none; }
+  .roadmap-card { grid-template-columns: 1fr; }
+  .roadmap-card > div { border-right: none; border-bottom: 1px solid var(--border-light); }
+}
+@media (max-width: 600px) {
+  .wrap, .suite-nav .inner { padding-left: 16px; padding-right: 16px; }
+  header.page-head h1 { font-size: 1.35rem; }
+  .io, .fault-card dl { grid-template-columns: 1fr; }
+}
+/* ==== SUITE SHARED END ==== */
+
+/* Portfolio integration: top bar and page pager */
+.pf-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  margin: 16px 0 0; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.pf-topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 12.5px; line-height: 1.35; }
+.pf-btn:hover { border-color: var(--forest); background: var(--forest-wash); color: var(--ink); }
+.pf-btn-primary { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+.pf-btn-primary:hover { background: var(--forest); color: var(--surface); filter: brightness(.9); }
+.pf-badge { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 9px;
+  background: var(--soft); border: 1px solid var(--border-light); border-radius: 6px; }
+.pf-pager { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pf-pager-card { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.pf-pager-card:hover { border-color: var(--forest); background: var(--forest-wash); }
+.pf-pager-card.next { text-align: right; }
+.pf-pager-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--forest); }
+.pf-pager-title { font-size: 13.5px; font-weight: 600; }
+@media (max-width: 760px) { .pf-pager { grid-template-columns: 1fr; } .pf-pager-card.next { text-align: left; } }
+</style>
+</head>
+<body>
+<nav class="suite-nav" data-page="agent_runtime"></nav>
+
+<main class="wrap">
+<nav class="pf-topbar" aria-label="Architecture suite navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/job-apply-agent/">← JobApply Agent Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Page 3 / 5</span><a class="pf-btn" href="/job-apply-agent-details/flows/">Next →</a><a class="pf-btn" href="/zh/job-apply-agent-details/agent_runtime/" hreflang="zh-CN" title="切换到中文版">中文</a></div></nav>
+  <header class="page-head">
+    <h1>Agent Runtime</h1>
+    <p class="sub">Session chat, the apply stage, the follow-up stage and every sub-task all run the same loop, <code>AgentLoopEngine</code>. They differ only in their Mode: system prompt, tool sets and plugin set. Process decisions are left to the model; the code only enforces the lines the user has set: it never clicks the final submit for the user, and C-level plaintext never reaches the model. This page walks through "one loop round → plugin hooks → Modes and tool sets → safety chain → Skills", showing which file each part lives in and where to look when something goes wrong.</p>
+  </header>
+
+  <nav class="tabs">
+    <a data-tab="loop">Loop</a>
+    <a data-tab="plugins">Plugins &amp; Hooks</a>
+    <a data-tab="modes">Modes &amp; Tool Sets</a>
+    <a data-tab="safety">Safety Chain</a>
+    <a data-tab="skills">Skills</a>
+  </nav>
+
+  <!-- Loop -->
+  <section class="tab-panel" id="tab-loop">
+    <div class="legend">
+      <span class="tone-forest"><i></i>Loop step</span>
+      <span class="tone-ochre"><i></i>Plugin hook</span>
+      <span class="tone-slate"><i></i>Model</span>
+      <span class="tone-ink"><i></i>How it ends (LoopEnd)</span>
+      <span class="tone-muted"><i></i>Pushed to the UI</span>
+      <span><i class="line"></i>Main flow</span>
+      <span><i class="line dashed"></i>Branch / push</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>One loop round: hover to trace upstream/downstream, click for classes, methods and how to debug</span>
+          <button class="btn" type="button" data-reset="loop-map">Reset</button>
+        </div>
+        <svg id="loop-map" aria-label="Steps of one AgentLoopEngine loop round"></svg>
+      </div>
+      <aside class="detail" id="loop-detail" aria-live="polite"></aside>
+    </div>
+    <div class="card-grid">
+      <div class="section-card tone-forest">
+        <h3>Who runs the loop</h3>
+        <p>Every caller gets a <code>BaseAgent</code> through <span class="path">backend/src/main/java/jobapply/agents/AgentLauncher.java</span>. <code>BaseAgent.run</code> then sets up the tools and plugins for the Mode, builds an <code>AgentLoopEngine</code> and runs it to the end.</p>
+      </div>
+      <div class="section-card tone-ochre">
+        <h3>Stopping and interjecting</h3>
+        <p>The <code>stop</code> flag in <code>RunControl</code> is checked before every model call and before every tool. Messages the user sends mid-run go into an inbox and are added to the conversation only before the next model call; a tool that is already running is not interrupted.</p>
+      </div>
+      <div class="section-card tone-slate">
+        <h3>Model errors</h3>
+        <p><code>ModelCaller</code> retries only transient errors, starting at 5 seconds and doubling, with at most 30 seconds per wait and no more than 2 minutes in total. If retries fail it throws, and the caller records the run as failed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Plugins and hooks -->
+  <section class="tab-panel" id="tab-plugins">
+    <div class="section-card">
+      <h3>How plugins are wired in</h3>
+      <p>The plugin interface is <span class="path">backend/src/main/java/jobapply/harness/plugins/Plugin.java</span>. All 8 hooks have default implementations, so a plugin overrides only the ones it needs. <code>BaseAgent.plugins</code> builds the plugins in the order of the Mode's <code>plugins:</code> list, then automatically appends <code>EndingPlugin</code> and <code>UsagePlugin</code> to form the <code>PluginChain</code>. PluginChain calls each hook on the plugins in order: <code>prompt</code> / <code>tools</code> / <code>toolAfter</code> pass the value along from plugin to plugin; for <code>toolBefore</code>, the first plugin that returns a result wins (later ones are not called); for <code>overflow</code>, the loop retries if any one plugin agrees.</p>
+      <p class="muted">The package has 14 classes: 10 plugin implementations, plus <code>Plugin</code>, <code>PluginChain</code>, <code>ContextView</code> (what gets sent before each model call) and <code>LoopDetector</code> (loop detection, used by LoopReminderPlugin).</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Plugin</th><th>Name in Mode</th><th>Used in Modes</th><th>prompt</th><th>tools</th><th>context</th><th>overflow</th><th>response</th><th>toolBefore</th><th>toolAfter</th><th>on (events it listens to)</th></tr></thead>
+        <tbody>
+          <tr><td><code>ResearchContextPlugin</code></td><td><code>research-context</code></td><td>session, web-research</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td><code>FollowupContextPlugin</code></td><td><code>followup-context</code></td><td>followup, portal-check, interview-prep</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr class="highlight-row"><td><code>ApplicationStatePlugin</code></td><td><code>application-state</code></td><td>apply</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>Heard, RoundDone, LimitReached, Finished</td></tr>
+          <tr><td><code>JobPagePlugin</code></td><td><code>job-page</code></td><td>apply</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Started</td></tr>
+          <tr><td><code>PageElisionPlugin</code></td><td><code>page-elision</code></td><td>session, apply, followup, web-research, portal-check</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>PageShown</td></tr>
+          <tr><td><code>LoopReminderPlugin</code></td><td><code>loop-reminder</code></td><td>apply, web-research</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>PageShown</td></tr>
+          <tr><td><code>OldResultsPlugin</code></td><td><code>old-results</code></td><td>session, web-research</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Started</td></tr>
+          <tr><td><code>CompactionPlugin</code></td><td><code>compaction</code> (must be last)</td><td>session, apply</td><td>—</td><td>—</td><td>Yes</td><td>Yes</td><td>Yes</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr class="highlight-row"><td><code>EndingPlugin</code></td><td>Appended automatically</td><td>All</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>LimitReached, Finished</td></tr>
+          <tr class="highlight-row"><td><code>UsagePlugin</code></td><td>Appended automatically (end of chain)</td><td>All</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">"Yes" = the plugin overrides this hook (checked against the <code>@Override</code> annotations in the code). No plugin currently implements <code>prompt</code>, <code>tools</code> or <code>toolBefore</code>; PluginChain still calls them in the loop (prompt / tools when the loop is built, toolBefore before each tool runs), reserved for later use. The submit guard and <code>{KEY}</code> substitution are not plugins; they live in the browser-fill tools. See "Safety Chain".</p>
+
+    <div class="card-grid">
+      <div class="section-card tone-ochre">
+        <h3>Who assembles the context</h3>
+        <p>Before each model call a new <code>ContextView</code> is built, and each plugin's <code>context</code> modifies it in turn: <code>research-context</code> / <code>followup-context</code> / <code>application-state</code> add context regenerated at every step (materials, preferences, skill catalog); <code>page-elision</code> keeps only the latest page; <code>old-results</code> truncates web pages read earlier; <code>compaction</code> runs last, cutting the earlier part and replacing it with a summary anchor. The stored conversation is not changed, only the copy sent to the model.</p>
+      </div>
+      <div class="section-card tone-forest">
+        <h3>Three ending styles</h3>
+        <p><code>EndingPlugin.Style</code>: <code>STATE</code> when the Mode includes <code>application-state</code> (the application state is written by ApplicationStatePlugin); <code>HAND_BACK</code> for sub-runs (nothing is added; the result goes back to the parent run); <code>REPLY</code> otherwise (the model's text becomes the reply to the user; on stop it replies that the run has stopped; on hitting the limit it adds "reply to continue" after the summary).</p>
+      </div>
+      <div class="section-card tone-slate">
+        <h3>When compaction happens</h3>
+        <p><code>CompactionPlugin</code> compacts when the estimated tokens for this call reach 80% of the window. It keeps about 20% of the window of original text, counting back from the end, and has the model summarize everything before that. When the provider reports that the context is too long, <code>overflow</code> agrees to force a compaction on the next call, and the loop rebuilds the messages and calls again. Breakpoints are recorded in <code>compactions.jsonl</code>. It is used only for Session and the application workspace; adding it to the follow-up stage throws an error.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modes and tool sets -->
+  <section class="tab-panel" id="tab-modes">
+    <div class="section-card">
+      <h3>What a Mode is</h3>
+      <p>A Mode is one Markdown file: the frontmatter declares the setup (tool sets, plugins, which sub-Modes it can delegate to, loop parameters, text templates), and the body is the system prompt. The 8 built-in Modes are in <span class="path">backend/src/main/resources/modes/</span>. <code>Modes.get</code> reads them fresh at the start of every run, first looking for <code>storage/modes/&lt;name&gt;.md</code> (user override) and falling back to the built-in one. When a user's older file lacks <code>needs-job</code> or a <code>templates</code> entry, that part is taken from the built-in Mode of the same name. Errors (unknown tool set, plugin or allow-tools entry) throw immediately; there is no silent fallback.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Mode</th><th>Purpose</th><th>tools (tool sets)</th><th>allow-tools</th><th>plugins</th><th>subagents</th><th>needs-job</th><th>tool-call-limit</th><th>skills scope</th><th>templates</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td><code>session</code></td><td>Session chat: find jobs, research, candidate pool, start applications</td><td>research, delegate, skill-scripts</td><td>All</td><td>research-context, old-results, page-elision, compaction</td><td>web-research, resume-match</td><td>No</td><td>per-message</td><td>research group only</td><td>compaction</td></tr>
+          <tr class="highlight-row"><td><code>apply</code></td><td>Apply stage: rank resumes, fill forms in the user's Chrome, stop before the final submit</td><td>browser-fill, apply-control, workbench-fill, delegate, skill-scripts</td><td>All</td><td>application-state, job-page, page-elision, loop-reminder, compaction</td><td>resume-match, reflect</td><td>No</td><td>per-run</td><td>Unrestricted</td><td>opening-chosen, opening-skipped, opening-resume-first, compaction</td></tr>
+          <tr class="highlight-row"><td><code>followup</code></td><td>Follow-up stage: online tests, interviews, retrospectives, status tracking</td><td>followup, workbench-followup, delegate, skill-scripts</td><td>All</td><td>followup-context, page-elision</td><td>portal-check, interview-prep</td><td>No</td><td>per-message</td><td>Excludes the components and research groups and apply-form</td><td>—</td></tr>
+          <tr><td><code>web-research</code></td><td>Sub-task: search, read detail pages, verify on the official site, call add_lead on the spot when a job should go into the pool</td><td>research</td><td>web_search, web_fetch, list_jobs, add_lead, update_lead, read_skill and 8 read-only browser tools</td><td>research-context, old-results, page-elision, loop-reminder</td><td>—</td><td>No</td><td>per-message</td><td>research group only</td><td>—</td></tr>
+          <tr><td><code>resume-match</code></td><td>Sub-task: read the JD and all resumes, return a ranking and suggested edits</td><td>followup, experience</td><td>read_jd, list_resumes, read_resume, search_experience, read_skill</td><td>(none)</td><td>—</td><td>Yes</td><td>per-message</td><td>Unrestricted</td><td>—</td></tr>
+          <tr><td><code>reflect</code></td><td>Sub-task: read the redacted application record; when there was friction, update site / company / lessons / skills</td><td>reflect</td><td>All</td><td>(none)</td><td>—</td><td>Yes</td><td>per-message</td><td>Unrestricted</td><td>—</td></tr>
+          <tr><td><code>portal-check</code></td><td>Sub-task: read-only status check on the official portal, record a suggestion with record_portal_check</td><td>portal-check, followup</td><td>record_portal_check, read_jd, read_skill and 6 read-only browser tools</td><td>followup-context, page-elision</td><td>—</td><td>Yes</td><td>per-message</td><td>Same as followup</td><td>task</td></tr>
+          <tr><td><code>interview-prep</code></td><td>Sub-task: compile likely questions and a prep outline, save them to the retrospective</td><td>followup, experience</td><td>read_jd, read_resume, search_experience, save_review, remember, read_skill</td><td>followup-context</td><td>—</td><td>Yes</td><td>per-message</td><td>Same as followup</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Every Mode also has <code>drop-reply-when-stopped</code> (true only for apply: if the user has already asked to stop, the reply that just came back is discarded and the run stops) and <code>limit-note</code> (the system note given to the model when the limit is reached). The plugins column does not include EndingPlugin and UsagePlugin, which are always appended automatically.</p>
+
+    <div class="legend">
+      <span class="tone-forest"><i></i>Level 0: Session</span>
+      <span class="tone-ochre"><i></i>Level 1: Job thread</span>
+      <span class="tone-slate"><i></i>Sub-task Mode</span>
+      <span class="tone-muted"><i></i>Started by the system</span>
+      <span><i class="line"></i>delegate (parent Mode's subagents:)</span>
+      <span><i class="line dashed"></i>Start application / started by the system</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Which Mode can delegate to which (one-way, at most level 2)</span>
+          <button class="btn" type="button" data-reset="mode-map">Reset</button>
+        </div>
+        <svg id="mode-map" aria-label="Mode and subagent delegation diagram"></svg>
+      </div>
+      <aside class="detail" id="mode-detail" aria-live="polite"></aside>
+    </div>
+
+    <h2>Tool sets</h2>
+    <p>Tool sets are registered in one place, <span class="path">backend/src/main/java/jobapply/harness/runtime/ToolRegistry.java</span>; there are 11. A Mode's <code>tools:</code> lists tool set names, and when <code>allow-tools:</code> is not empty only those tool names are kept. A tool's definition and execution live together (<span class="path">backend/src/main/java/jobapply/tools/Tool.java</span>), and each tool receives the run's <code>RunContext</code> when it is built.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Tool set</th><th>Factory</th><th>Tools exposed to the model</th><th>Used in Modes</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td><code>browser-fill</code></td><td><span class="path">backend/src/main/java/jobapply/tools/BrowserFillTools.java</span></td><td>browser_snapshot, find, navigate, click, type, fill_form, select_option, set_date, file_upload, press_key, wait_for, browser_tabs; the submit guard, <code>{KEY}</code> substitution and snapshot value masking all live here</td><td>apply</td></tr>
+          <tr><td><code>apply-control</code></td><td><span class="path">backend/src/main/java/jobapply/tools/ControlTools.java</span></td><td>ask_user, update_state, read_skill, list_resumes, read_resume, choose_resume, read_jd, remember, finish (plus update_plan, not listed to the model, which only accepts calls from old conversations)</td><td>apply</td></tr>
+          <tr><td><code>workbench-fill</code></td><td><span class="path">backend/src/main/java/jobapply/tools/WorkbenchTools.java</span> (<code>fill</code>)</td><td>mark_submitted, search_experience, record_outcome</td><td>apply</td></tr>
+          <tr><td><code>research</code></td><td><span class="path">backend/src/main/java/jobapply/tools/ResearchTools.java</span></td><td>web_search, web_fetch, list_jobs, add_lead, update_lead, start_application, list_resumes, read_resume, choose_resume, ask_user, read_skill, remember, plus the read-only browser (<code>BrowserReadTools</code>)</td><td>session, web-research</td></tr>
+          <tr><td><code>followup</code></td><td><span class="path">backend/src/main/java/jobapply/tools/FollowupTools.java</span> (<code>create</code>)</td><td>record_status, record_round, save_review, read_resume, read_jd, list_resumes, ask_user, read_skill, remember, plus the read-only browser</td><td>followup, portal-check, resume-match, interview-prep</td></tr>
+          <tr><td><code>portal-check</code></td><td><span class="path">backend/src/main/java/jobapply/tools/FollowupTools.java</span> (<code>portalCheck</code>)</td><td>record_portal_check</td><td>portal-check</td></tr>
+          <tr><td><code>workbench-followup</code></td><td><span class="path">backend/src/main/java/jobapply/tools/WorkbenchTools.java</span> (<code>followup</code>)</td><td>search_experience, record_outcome</td><td>followup</td></tr>
+          <tr><td><code>experience</code></td><td><span class="path">backend/src/main/java/jobapply/tools/ExperienceTools.java</span></td><td>search_experience</td><td>resume-match, interview-prep</td></tr>
+          <tr><td><code>reflect</code></td><td><span class="path">backend/src/main/java/jobapply/tools/ReflectTools.java</span></td><td>read_apply_record, remember, read_skill</td><td>reflect</td></tr>
+          <tr><td><code>delegate</code></td><td><span class="path">backend/src/main/java/jobapply/tools/DelegateTools.java</span></td><td>delegate</td><td>session, apply, followup</td></tr>
+          <tr><td><code>skill-scripts</code></td><td><span class="path">backend/src/main/java/jobapply/tools/SkillScriptTools.java</span></td><td>run_skill_script</td><td>session, apply, followup</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Which tools can end a run is determined by the <code>Ending</code> they return (<span class="path">backend/src/main/java/jobapply/tools/Ending.java</span>): <code>AskUser</code> (ask_user), <code>Finish</code> (finish, stops before submit), <code>Disconnected</code> (browser disconnected), <code>Waiting</code> (the system stops and waits for the user, for example when the page cannot be read at the start).</p>
+  </section>
+
+  <!-- Safety chain -->
+  <section class="tab-panel" id="tab-safety">
+    <div class="legend">
+      <span class="tone-slate"><i></i>Model</span>
+      <span class="tone-forest"><i></i>Step inside a tool</span>
+      <span class="tone-risk"><i></i>Guard (can reject)</span>
+      <span class="tone-ochre"><i></i>User and the user's Chrome</span>
+      <span class="tone-muted"><i></i>Local file</span>
+      <span><i class="line"></i>Continue after passing</span>
+      <span><i class="line dashed"></i>Reject / hand off to the user / fetch value</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Every check one browser write action passes through in the apply stage</span>
+          <button class="btn" type="button" data-reset="safe-map">Reset</button>
+        </div>
+        <svg id="safe-map" aria-label="Submit guard and KEY placeholder chain diagram"></svg>
+      </div>
+      <aside class="detail" id="safe-detail" aria-live="polite"></aside>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Hard line (dev-limit.md)</th><th>Where it is enforced</th><th>What the model sees when blocked</th></tr></thead>
+        <tbody>
+          <tr><td>Never click submit-type buttons</td><td><code>SubmitGuard.click</code> (word list <code>SubmitWords.isHard</code> / <code>isConfirm</code>); the read-only browser uses <code>SubmitGuard.readOnly</code></td><td>"Rejected: this button may complete the submission; the user must click it", and the workspace records a rejected submit-type button</td></tr>
+          <tr><td>No Enter in text fields, no <code>submit: true</code>, no Space to submit</td><td><code>BrowserToolPolicy.check</code></td><td>"Rejected: …" (<code>ToolNotAllowedException</code>); the call is not sent to MCP</td></tr>
+          <tr><td>No arbitrary JS, coordinate clicks or similar tools</td><td><code>BrowserToolPolicy</code> allowlist; <code>browser_run_code_unsafe</code> is sent only by the system, with fixed scripts</td><td>Same as above</td></tr>
+          <tr><td>C-level fields are filled by the user in person</td><td><code>FieldClassGuard.check</code></td><td>The whole call is not sent, the report records "filled by user", and the model hands off to the user with ask_user</td></tr>
+          <tr><td>C-level plaintext never reaches the model</td><td><code>BrowserFillTools.withRealValues</code> substitutes values only at the moment of sending; <code>SnapshotRedactor.withoutValues</code> / <code>redact</code> mask them again</td><td>Only <code>{KEY}</code> and <code>[已省略]</code> ("omitted")</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Skills -->
+  <section class="tab-panel" id="tab-skills">
+    <div class="legend">
+      <span class="tone-muted"><i></i>File</span>
+      <span class="tone-forest"><i></i>Backend class</span>
+      <span class="tone-ochre"><i></i>Plugin / settings page</span>
+      <span class="tone-slate"><i></i>Model and its tools</span>
+      <span><i class="line"></i>Read / call</span>
+      <span><i class="line dashed"></i>Write / copy</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Skills from the repository to the model: the index is always present, bodies are read on demand</span>
+          <button class="btn" type="button" data-reset="skill-map">Reset</button>
+        </div>
+        <svg id="skill-map" aria-label="Skill loading chain diagram"></svg>
+      </div>
+      <aside class="detail" id="skill-detail" aria-live="polite"></aside>
+    </div>
+    <h2>The 16 bundled skills</h2>
+    <p>They live in <span class="path">backend/src/main/resources/playbook/skills/</span> and are written by page features (which controls or flows you see), not by company or job board. The top-level directory is the "group" used by a Mode's <code>skills:</code>. None of the bundled skills has a <code>scripts/</code> directory; <code>run_skill_script</code> is only useful for user-imported skills that include scripts.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Group</th><th>Skill</th><th>When to use</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td>apply-form</td><td><code>apply-form</code></td><td>General guidance for online application forms; recommended reading on every page in the apply stage, ending with a "page feature → skill" index</td></tr>
+          <tr><td>apply-preferences</td><td><code>apply-preferences</code></td><td>Before filling experience sections, and when the user says they have submitted or are done: the filling preferences the user has set</td></tr>
+          <tr><td>memory-update</td><td><code>memory-update</code></td><td>When to use remember to write local memory, and which kind</td></tr>
+          <tr><td rowspan="11">components</td><td><code>apply-quota</code></td><td>Application quota or preference-order rules are shown</td></tr>
+          <tr><td><code>cascader-city</code></td><td>Cascading controls (province/city/district, discipline/major), grouped city pop-ups</td></tr>
+          <tr><td><code>cover-letter</code></td><td>Cover letter, self-introduction and additional-notes text boxes</td></tr>
+          <tr><td><code>date-picker</code></td><td>Date / year-month controls: native input, calendar grid, three-column scroll wheel</td></tr>
+          <tr><td><code>file-upload</code></td><td>File uploads: upload directly when a suitable file exists, ask only when one is missing</td></tr>
+          <tr><td><code>login-handoff</code></td><td>Login pages, CAPTCHAs, security checks: hand off to the user, do a read-only check afterwards, then continue</td></tr>
+          <tr><td><code>multi-step-save</code></td><td>Multi-step wizards, section-by-section saving</td></tr>
+          <tr><td><code>page-loading</code></td><td>The page is still loading or the snapshot is nearly empty</td></tr>
+          <tr><td><code>readonly-select</code></td><td>All kinds of dropdowns: native, read-only input, custom overlay, remote search</td></tr>
+          <tr><td><code>repeatable-entries</code></td><td>Repeatable entries and collapsible sections (add another experience)</td></tr>
+          <tr><td><code>resume-parse</code></td><td>The page auto-parses an uploaded resume and overwrites values already filled</td></tr>
+          <tr><td rowspan="2">research</td><td><code>broad-search</code></td><td>Casting a wide net for jobs: split directions, combine queries, public hiring APIs</td></tr>
+          <tr><td><code>verify-official</code></td><td>Aggregator sites and reposted links: verify on the official careers site</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<nav class="pf-pager" aria-label="Page pagination"><a class="pf-pager-card prev" href="/job-apply-agent-details/backend_layers/"><span class="pf-pager-kicker">← Previous (2/5)</span><span class="pf-pager-title">Backend Layers</span></a><a class="pf-pager-card next" href="/job-apply-agent-details/flows/"><span class="pf-pager-kicker">Next (4/5) →</span><span class="pf-pager-title">End-to-End Flows</span></a></nav>
+</main>
+
+<script>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared behavior of the JobApply architecture suite: copied verbatim into every page. Pages only declare data in
+ * the PAGE DATA block below; this block handles navigation, tabs, drawing and interaction, with no framework or external resource. */
+(function () {
+  "use strict";
+
+  /* ---------- 1. Page list: the suite navigation is generated from here ---------- */
+  var PAGES = [
+    { file: "overview",          name: "Overview",       desc: "Processes, external dependencies and how they communicate" },
+    { file: "backend_layers", name: "Backend Layers",   desc: "Main classes and file paths in each layer, from api to domain" },
+    { file: "agent_runtime",  name: "Agent Runtime", desc: "AgentLoopEngine loop, plugins, Modes, tools, Skills and the submit guard" },
+    { file: "flows",          name: "End-to-End Flows", desc: "From finding jobs to status checks: which classes each step passes through" },
+    { file: "state_and_data", name: "State & Data", desc: "Application state machine, storage layout, Job.extra" }
+  ];
+
+  var BASE = "/job-apply-agent-details/";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var diagrams = [];
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Estimate text width without measuring the DOM: CJK characters count as 1 em, others as 0.6 em
+  function textWidth(s, size) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 0x2E80 ? size : size * 0.6;
+    return w;
+  }
+
+  /* ---------- 2. Theme: system / light / dark, remembered in this browser ---------- */
+  var THEMES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
+  function readTheme() { try { return localStorage.getItem("jobapply-suite-theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("jobapply-suite-theme", t); } catch (e) { /* if storage is unavailable, apply for this visit only */ }
+    var b = document.getElementById("theme-toggle");
+    if (b) b.textContent = THEME_LABEL[t];
+  }
+  applyTheme(readTheme());
+
+  /* ---------- 3. Suite navigation: nav.suite-nav[data-page] ---------- */
+  function renderNav() {
+    var nav = document.querySelector("nav.suite-nav");
+    if (!nav) return;
+    var current = nav.getAttribute("data-page");
+    var inner = document.createElement("div");
+    inner.className = "inner";
+    var brand = document.createElement("span");
+    brand.className = "brand";
+    brand.textContent = "JobApply Architecture";
+    inner.appendChild(brand);
+    PAGES.forEach(function (p) {
+      var link = document.createElement("a");
+      link.href = BASE + p.file + "/";
+      link.title = p.desc;
+      link.textContent = p.name;
+      if (p.file === current) link.setAttribute("aria-current", "page");
+      inner.appendChild(link);
+    });
+    var spacer = document.createElement("span");
+    spacer.className = "spacer";
+    inner.appendChild(spacer);
+    var toggle = document.createElement("button");
+    toggle.className = "btn";
+    toggle.id = "theme-toggle";
+    toggle.type = "button";
+    inner.appendChild(toggle);
+    nav.textContent = "";
+    nav.appendChild(inner);
+    var btn = document.getElementById("theme-toggle");
+    btn.addEventListener("click", function () {
+      var t = THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
+      applyTheme(t);
+    });
+    applyTheme(readTheme());
+  }
+
+  /* ---------- 4. In-page tabs: a[data-tab=x] in nav.tabs maps to section#tab-x; deep links #x or #x/nodeId ---------- */
+  function tabLinks() { return Array.prototype.slice.call(document.querySelectorAll("nav.tabs a[data-tab]")); }
+  function setTab(name) {
+    var links = tabLinks();
+    if (!links.length) return;
+    if (!document.getElementById("tab-" + name)) name = links[0].getAttribute("data-tab");
+    links.forEach(function (a) {
+      var on = a.getAttribute("data-tab") === name;
+      a.setAttribute("aria-selected", on ? "true" : "false");
+      var panel = document.getElementById("tab-" + a.getAttribute("data-tab"));
+      if (panel) panel.classList.toggle("active", on);
+    });
+  }
+  function currentTab() {
+    var a = document.querySelector('nav.tabs a[aria-selected="true"]');
+    return a ? a.getAttribute("data-tab") : "";
+  }
+  function initTabs() {
+    var links = tabLinks();
+    links.forEach(function (a) {
+      a.setAttribute("role", "tab");
+      a.setAttribute("href", "#" + a.getAttribute("data-tab"));
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        setTab(a.getAttribute("data-tab"));
+        history.replaceState(null, "", "#" + a.getAttribute("data-tab"));
+      });
+    });
+    setTab(location.hash.slice(1).split("/")[0]);
+  }
+  function hashNode() { return decodeURIComponent(location.hash.slice(1).split("/")[1] || ""); }
+
+  /* ---------- 5. Interactive diagram ---------- */
+  var SIDES = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+
+  function anchor(n, side, shift) {
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    shift = shift || 0;
+    if (side === "left") return [n.x, cy + shift];
+    if (side === "right") return [n.x + n.w, cy + shift];
+    if (side === "top") return [cx + shift, n.y];
+    return [cx + shift, n.y + n.h];
+  }
+
+  // Path and label position of one edge. Without fromSide/toSide, sides are picked from the nodes' relative position
+  function edgeGeometry(e, a, b) {
+    if (e.d) return { d: e.d, lx: e.lx, ly: e.ly };
+    var dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    var horiz = Math.abs(dx) >= Math.abs(dy);
+    var fs = e.fromSide || (horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "bottom" : "top"));
+    var ts = e.toSide || (horiz ? (dx > 0 ? "left" : "right") : (dy > 0 ? "top" : "bottom"));
+    var off = e.offset || 0;
+    var p1 = anchor(a, fs, e.fromShift !== undefined ? e.fromShift : off);
+    var p2 = anchor(b, ts, e.toShift !== undefined ? e.toShift : off);
+    var k = Math.max(20, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.4);
+    var c1 = [p1[0] + SIDES[fs][0] * k, p1[1] + SIDES[fs][1] * k];
+    var c2 = [p2[0] + SIDES[ts][0] * k, p2[1] + SIDES[ts][1] * k];
+    var r = function (v) { return Math.round(v * 10) / 10; };
+    return {
+      d: "M" + r(p1[0]) + "," + r(p1[1]) + " C" + r(c1[0]) + "," + r(c1[1]) + " " + r(c2[0]) + "," + r(c2[1]) + " " + r(p2[0]) + "," + r(p2[1]),
+      lx: e.lx !== undefined ? e.lx : 0.125 * p1[0] + 0.375 * c1[0] + 0.375 * c2[0] + 0.125 * p2[0],
+      ly: e.ly !== undefined ? e.ly : 0.125 * p1[1] + 0.375 * c1[1] + 0.375 * c2[1] + 0.125 * p2[1]
+    };
+  }
+
+  function drawNode(svg, n) {
+    var g = el("g", {
+      "class": "dg-node tone-" + (n.tone || "muted"), "data-id": n.id, transform: "translate(" + n.x + "," + n.y + ")",
+      tabindex: 0, role: "button", "aria-label": n.title
+    }, svg);
+    el("rect", { "class": "card", width: n.w, height: n.h, rx: 8 }, g);
+    el("path", { "class": "stripe", d: "M0 6 Q0 0 6 0 H" + (n.w - 6) + " Q" + n.w + " 0 " + n.w + " 6 Z" }, g);
+    el("text", { "class": "title", x: 14, y: 32 }, g).textContent = n.title;
+    var y = 32;
+    if (n.sub) { y = 52; el("text", { "class": "subtitle", x: 14, y: y }, g).textContent = n.sub; }
+    var cx = 14, cy = y + 10;
+    (n.chips || []).forEach(function (c) {
+      var w = textWidth(c, 11.5) + 12;
+      if (cx + w > n.w - 10 && cx > 14) { cx = 14; cy += 22; }
+      var chip = el("g", { "class": "chip", transform: "translate(" + cx + "," + cy + ")" }, g);
+      el("rect", { width: w, height: 18, rx: 4 }, chip);
+      el("text", { x: 6, y: 13 }, chip).textContent = c;
+      cx += w + 6;
+    });
+    return g;
+  }
+
+  function drawEdge(svg, e, a, b, ids) {
+    var geo = edgeGeometry(e, a, b);
+    var g = el("g", { "class": "dg-edge" + (e.dashed ? " dashed" : "") }, svg);
+    var p = el("path", { d: geo.d, "marker-end": "url(#" + ids.ar + ")" }, g);
+    if (e.both) p.setAttribute("marker-start", "url(#" + ids.ar + ")");
+    if (e.label) {
+      var w = textWidth(e.label, 12) + 14;
+      var lab = el("g", { "class": "elabel", transform: "translate(" + (geo.lx - w / 2) + "," + (geo.ly - 10) + ")" }, g);
+      el("rect", { width: w, height: 20, rx: 10 }, lab);
+      el("text", { x: 7, y: 14 }, lab).textContent = e.label;
+    }
+    return { g: g, path: p };
+  }
+
+  function Diagram(cfg) {
+    var self = this;
+    this.cfg = cfg;
+    this.svg = document.getElementById(cfg.svg);
+    this.panel = document.getElementById(cfg.panel);
+    this.info = cfg.info || {};
+    this.nodes = {};
+    this.tour = cfg.tour || cfg.nodes.map(function (n) { return n.id; });
+    this.selected = null;
+    var svg = this.svg;
+    svg.setAttribute("viewBox", "0 0 " + cfg.width + " " + cfg.height);
+    svg.setAttribute("role", "img");
+    svg.innerHTML = "";
+    var ids = { ar: cfg.svg + "-ar", arh: cfg.svg + "-arh" };
+    this.ids = ids;
+    var defs = el("defs", {}, svg);
+    [[ids.ar, "arrow-head"], [ids.arh, "arrow-head hl"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", "class": m[1] }, mk);
+    });
+    (cfg.groups || []).forEach(function (gr) {
+      var g = el("g", { "class": "dg-group" }, svg);
+      el("rect", { x: gr.x, y: gr.y, width: gr.w, height: gr.h, rx: 10 }, g);
+      el("text", { x: gr.x + 12, y: gr.y + 18 }, g).textContent = gr.label;
+    });
+    cfg.nodes.forEach(function (n) {
+      n.w = n.w || 190; n.h = n.h || 100;
+      self.nodes[n.id] = n;
+    });
+    this.edges = (cfg.edges || []).map(function (e) {
+      var a = self.nodes[e.from], b = self.nodes[e.to];
+      if (!a || !b) throw new Error("Edge references a missing node: " + e.from + " -> " + e.to);
+      var r = drawEdge(svg, e, a, b, ids);
+      return { from: e.from, to: e.to, g: r.g, path: r.path };
+    });
+    cfg.nodes.forEach(function (n) { n.g = drawNode(svg, n); });
+
+    svg.addEventListener("mouseover", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    svg.addEventListener("mouseleave", function () { self.highlight(self.selected); });
+    svg.addEventListener("click", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.select(t.getAttribute("data-id"), true);
+    });
+    svg.addEventListener("keydown", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); self.select(t.getAttribute("data-id"), true); }
+    });
+    svg.addEventListener("focusin", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    document.querySelectorAll('[data-reset="' + cfg.svg + '"]').forEach(function (b) {
+      b.addEventListener("click", function () { self.select(cfg.start || self.tour[0], true); });
+    });
+  }
+
+  // Upstream: follow edges backwards; downstream: follow them forwards. The chain is highlighted, the rest dimmed
+  Diagram.prototype.chain = function (id) {
+    var nodes = {}, edges = [];
+    nodes[id] = true;
+    [["from", "to"], ["to", "from"]].forEach(function (dir) {
+      var seen = {}, queue = [id];
+      seen[id] = true;
+      while (queue.length) {
+        var cur = queue.shift();
+        this.edges.forEach(function (e) {
+          if (e[dir[0]] !== cur) return;
+          if (edges.indexOf(e) < 0) edges.push(e);
+          var nxt = e[dir[1]];
+          nodes[nxt] = true;
+          if (!seen[nxt]) { seen[nxt] = true; queue.push(nxt); }
+        });
+      }
+    }, this);
+    return { nodes: nodes, edges: edges };
+  };
+
+  Diagram.prototype.highlight = function (id) {
+    var self = this;
+    var c = id && this.nodes[id] ? this.chain(id) : null;
+    Object.keys(this.nodes).forEach(function (k) {
+      self.nodes[k].g.classList.toggle("dim", !!c && !c.nodes[k]);
+    });
+    this.edges.forEach(function (e) {
+      var on = !!c && c.edges.indexOf(e) >= 0;
+      e.g.classList.toggle("hl", on);
+      e.g.classList.toggle("dim", !!c && !on);
+      e.path.setAttribute("marker-end", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+      if (e.path.hasAttribute("marker-start")) e.path.setAttribute("marker-start", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+    });
+  };
+
+  Diagram.prototype.select = function (id, updateHash) {
+    var self = this;
+    if (!this.nodes[id] && !this.info[id]) return;
+    this.selected = id;
+    Object.keys(this.nodes).forEach(function (k) { self.nodes[k].g.classList.toggle("sel", k === id); });
+    this.highlight(id);
+    this.renderPanel(id);
+    if (updateHash && currentTab()) history.replaceState(null, "", "#" + currentTab() + "/" + encodeURIComponent(id));
+  };
+
+  Diagram.prototype.step = function (delta) {
+    var i = this.tour.indexOf(this.selected);
+    var n = this.tour.length;
+    this.select(this.tour[i < 0 ? 0 : (i + delta + n) % n], true);
+  };
+
+  function titleOf(d, id) {
+    var i = d.info[id], n = d.nodes[id];
+    return (i && i.title) || (n && n.title) || id;
+  }
+
+  // Detail panel. Every INFO field is optional; values are HTML fragments written by the page author
+  Diagram.prototype.renderPanel = function (id) {
+    if (!this.panel) return;
+    var self = this;
+    var d = this.info[id] || {}, n = this.nodes[id] || {};
+    var tone = d.tone || n.tone || "muted";
+    var paths = d.paths || [];
+    var h = '<div class="kick"><i></i>' + (d.kicker || "") + "</div><h2>" + titleOf(this, id) + "</h2>";
+    if (paths.length) h += '<ul class="paths">' + paths.map(function (p) { return '<li><span class="path">' + p + "</span></li>"; }).join("") + "</ul>";
+    if (d.one) h += '<p class="one">' + d.one + "</p>";
+    if (d.io && d.io.length) h += '<h3>Input / Output</h3><div class="io">' + d.io.map(function (r) { return "<b>" + r[0] + "</b><div>" + r[1] + "</div>"; }).join("") + "</div>";
+    if (d.points && d.points.length) h += "<h3>Key points</h3><ul>" + d.points.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    if (d.verify && d.verify.length) h += "<h3>Verify / Locate</h3><ul>" + d.verify.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    var i = this.tour.indexOf(id), len = this.tour.length;
+    if (len > 1) {
+      var prev = this.tour[i < 0 ? len - 1 : (i - 1 + len) % len], next = this.tour[i < 0 ? 0 : (i + 1) % len];
+      h += '<div class="step-nav"><button class="btn" type="button" data-step="-1" title="' + titleOf(this, prev) + '">← Previous</button>' +
+        "<span>" + (i < 0 ? "-" : i + 1) + " / " + len + "  ←/→ keys to switch</span>" +
+        '<button class="btn" type="button" data-step="1" title="' + titleOf(this, next) + '">Next →</button></div>';
+    }
+    this.panel.className = "detail tone-" + tone;
+    this.panel.innerHTML = h;
+    this.panel.querySelectorAll("[data-step]").forEach(function (b) {
+      b.addEventListener("click", function () { self.step(+b.getAttribute("data-step")); });
+    });
+  };
+
+  function visible(node) { return !!(node && node.getClientRects().length); }
+
+  document.addEventListener("keydown", function (ev) {
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || ev.altKey || ev.metaKey || ev.ctrlKey) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    for (var i = 0; i < diagrams.length; i++) {
+      if (visible(diagrams[i].svg)) {
+        ev.preventDefault();
+        diagrams[i].step(ev.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
+    }
+  });
+
+  /* ---------- 6. Public interface ---------- */
+  function diagram(cfg) {
+    var d = new Diagram(cfg);
+    diagrams.push(d);
+    var target = hashNode();
+    d.select(target && (d.nodes[target] || d.info[target]) ? target : (cfg.start || d.tour[0]), false);
+    return d;
+  }
+
+  // When the hash changes on the same page (address bar, or an in-page link to #tab/nodeId), switch tab and select the node.
+  // Clicks on nodes and tabs use replaceState and do not trigger this. Nodes are looked up in the visible diagram first
+  window.addEventListener("hashchange", function () {
+    setTab(location.hash.slice(1).split("/")[0]);
+    var target = hashNode();
+    if (!target) return;
+    var has = function (d) { return !!(d.nodes[target] || d.info[target]); };
+    var hit = diagrams.filter(function (d) { return has(d) && visible(d.svg); });
+    if (!hit.length) hit = diagrams.filter(has).slice(0, 1);
+    hit.forEach(function (d) { d.select(target, false); });
+  });
+
+  renderNav();
+  initTabs();
+
+  window.Suite = { PAGES: PAGES, BASE: BASE, diagram: diagram, setTab: setTab };
+})();
+/* ==== SUITE SHARED END ==== */
+
+/* ==== PAGE DATA BEGIN ==== */
+/* Page data: nodes, edges, details and tour order for each of the four diagrams (loop, Mode delegation, safety chain, Skills). Format: see README.md */
+var P = {
+  engine: "backend/src/main/java/jobapply/harness/runtime/AgentLoopEngine.java",
+  control: "backend/src/main/java/jobapply/harness/runtime/RunControl.java",
+  event: "backend/src/main/java/jobapply/harness/runtime/LoopEvent.java",
+  end: "backend/src/main/java/jobapply/harness/runtime/LoopEnd.java",
+  observer: "backend/src/main/java/jobapply/harness/runtime/LoopObserver.java",
+  caller: "backend/src/main/java/jobapply/harness/runtime/ModelCaller.java",
+  box: "backend/src/main/java/jobapply/harness/runtime/ToolBox.java",
+  chain: "backend/src/main/java/jobapply/harness/plugins/PluginChain.java",
+  plugin: "backend/src/main/java/jobapply/harness/plugins/Plugin.java",
+  view: "backend/src/main/java/jobapply/harness/plugins/ContextView.java",
+  ending: "backend/src/main/java/jobapply/harness/plugins/EndingPlugin.java",
+  state: "backend/src/main/java/jobapply/harness/plugins/ApplicationStatePlugin.java",
+  compaction: "backend/src/main/java/jobapply/harness/plugins/CompactionPlugin.java",
+  base: "backend/src/main/java/jobapply/agents/BaseAgent.java",
+  sub: "backend/src/main/java/jobapply/agents/SubagentExecutor.java",
+  events: "backend/src/main/java/jobapply/workflow/RuntimeEvents.java",
+  limits: "backend/src/main/java/jobapply/workflow/ToolCallLimits.java",
+  fill: "backend/src/main/java/jobapply/tools/BrowserFillTools.java",
+  session: "backend/src/main/java/jobapply/tools/BrowserSession.java",
+  owner: "backend/src/main/java/jobapply/tools/OwnerBrowser.java",
+  mcp: "backend/src/main/java/jobapply/tools/PlaywrightMcpClient.java",
+  pol: "backend/src/main/java/jobapply/harness/policies/"
+};
+
+/* ---------- Diagram 1: one loop round ---------- */
+var LOOP_NODES = [
+  { id: "l-start",   x: 20,  y: 30,  w: 190, h: 92, title: "Start a run", sub: "run() · Started event", tone: "forest", chips: ["Plugin may end it"] },
+  { id: "l-stop",    x: 290, y: 30,  w: 190, h: 92, title: "Stop check", sub: "control.stop()", tone: "forest", chips: ["First step"] },
+  { id: "l-heard",   x: 560, y: 30,  w: 190, h: 92, title: "Take user input", sub: "heard() · inbox", tone: "forest", chips: ["Heard event"] },
+  { id: "l-limit",   x: 830, y: 30,  w: 190, h: 92, title: "Tool-call limit", sub: "calls ≥ toolCallLimit", tone: "forest", chips: ["150 / 40"] },
+  { id: "l-endstop", x: 20,  y: 200, w: 190, h: 92, title: "Stopped", sub: "User asked to stop", tone: "ink", chips: ["LoopEnd"] },
+  { id: "l-model",   x: 290, y: 200, w: 190, h: 92, title: "Stream model call", sub: "ModelCaller.stream", tone: "slate", chips: ["Retry ≤ 2 min"] },
+  { id: "l-ctx",     x: 560, y: 200, w: 190, h: 92, title: "Build messages", sub: "plugins.context", tone: "ochre", chips: ["ContextView"] },
+  { id: "l-sum",     x: 830, y: 200, w: 190, h: 92, title: "Ask for summary", sub: "LimitReached event", tone: "forest", chips: ["No more tools"] },
+  { id: "l-obs",     x: 20,  y: 370, w: 190, h: 92, title: "Push to UI", sub: "LoopObserver → SSE", tone: "muted", chips: ["delta", "step"] },
+  { id: "l-reply",   x: 290, y: 370, w: 190, h: 92, title: "Check reply", sub: "Any tool calls?", tone: "forest", chips: ["plugins.response"] },
+  { id: "l-over",    x: 560, y: 370, w: 190, h: 92, title: "Overflow fallback", sub: "plugins.overflow", tone: "ochre", chips: ["Retry once"] },
+  { id: "l-endsum",  x: 830, y: 370, w: 190, h: 92, title: "Summarized", sub: "Limit hit, with summary", tone: "ink", chips: ["LoopEnd"] },
+  { id: "l-endans",  x: 20,  y: 540, w: 190, h: 92, title: "Answered", sub: "Model replied with text", tone: "ink", chips: ["LoopEnd"] },
+  { id: "l-before",  x: 290, y: 540, w: 190, h: 92, title: "toolBefore", sub: "Plugin may give result", tone: "ochre", chips: ["Per tool"] },
+  { id: "l-run",     x: 560, y: 540, w: 190, h: 92, title: "Run tools", sub: "ToolBox.run", tone: "forest", chips: ["Errors → results"] },
+  { id: "l-after",   x: 830, y: 540, w: 190, h: 92, title: "toolAfter", sub: "Reminders, auto-logging", tone: "ochre", chips: ["May rewrite result"] },
+  { id: "l-endend",  x: 560, y: 710, w: 190, h: 92, title: "Ended", sub: "A tool returned Ending", tone: "ink", chips: ["LoopEnd"] },
+  { id: "l-round",   x: 830, y: 710, w: 190, h: 92, title: "Append results", sub: "RoundDone event", tone: "forest", chips: ["Check Ending"] }
+];
+
+var LOOP_EDGES = [
+  { from: "l-start", to: "l-stop" },
+  { from: "l-stop", to: "l-heard", label: "not stopped" },
+  { from: "l-stop", to: "l-endstop", label: "stopped", dashed: true },
+  { from: "l-heard", to: "l-limit" },
+  { from: "l-limit", to: "l-ctx", label: "under" },
+  { from: "l-limit", to: "l-sum", label: "reached", dashed: true },
+  { from: "l-sum", to: "l-endsum" },
+  { from: "l-ctx", to: "l-model" },
+  { from: "l-model", to: "l-obs", label: "deltas per 50ms", dashed: true },
+  { from: "l-model", to: "l-reply", label: "full reply" },
+  { from: "l-model", to: "l-over", label: "too long (provider)", dashed: true, d: "M450,292 C450,326 460,331 480,331 L530,331 C548,331 545,416 560,416", lx: 520, ly: 331 },
+  { from: "l-over", to: "l-ctx", label: "rebuild, retry", dashed: true },
+  { from: "l-reply", to: "l-endans", label: "text only" },
+  { from: "l-reply", to: "l-before", label: "tool calls" },
+  { from: "l-before", to: "l-run", label: "no result" },
+  { from: "l-before", to: "l-after", label: "plugin gave result", dashed: true, d: "M345,632 C345,690 885,690 885,632", lx: 615, ly: 675 },
+  { from: "l-run", to: "l-after" },
+  { from: "l-after", to: "l-round" },
+  { from: "l-round", to: "l-endend", label: "has Ending" },
+  { from: "l-round", to: "l-stop", label: "next round", d: "M1020,756 C1042,756 1048,744 1048,720 L1048,30 C1048,16 1040,12 1026,12 L405,12 C392,12 385,18 385,30", lx: 720, ly: 12 }
+];
+
+var LOOP_INFO = {
+  "l-start": {
+    kicker: "Step 0", paths: [P.engine, P.base, P.event],
+    one: "<code>BaseAgent.run</code> builds the toolbox and plugin chain for the Mode, builds an <code>AgentLoopEngine</code> and calls <code>run()</code>. The first thing it does is send <code>LoopEvent.Started</code> to every plugin.",
+    io: [["Input", "The Mode's system prompt, the conversation so far (copied), <code>RunControl</code>"], ["Output", "A <code>LoopEnd</code>, returned when the run finishes"]],
+    points: [
+      "<code>plugins.prompt</code> (modifies the system prompt) and <code>plugins.tools</code> (filters tools) are already called when the loop is built; no plugin uses these two hooks today.",
+      "On <code>Started</code> a plugin can end the run directly with <code>Loop.end</code>. For example, if <code>JobPagePlugin</code> finds the browser disconnected or the page unreadable when opening the job page, the loop does not call the model and ends with <code>Ended</code>.",
+      "<code>OldResultsPlugin</code> records here which messages predate this run (it later truncates the web pages read in them)."
+    ],
+    verify: ["The run stopped right at the start without calling the model: check the end note from <code>JobPagePlugin</code> (<span class=\"path\">backend/src/main/java/jobapply/harness/plugins/JobPagePlugin.java</span>); the conversation ends with a status note."]
+  },
+  "l-stop": {
+    kicker: "Round step 1", paths: [P.engine, P.control],
+    one: "Each round first checks <code>control.stop()</code>: if the user clicked stop, the run ends with <code>Stopped</code>.",
+    points: [
+      "Stop is not only checked here: it is also checked before each tool runs. If a stop has been requested, the remaining tool calls are recorded as \"not executed: this run has already ended\".",
+      "If the user stops while the model is streaming its reply, the stream is cancelled immediately (<code>ModelCaller.Stopped</code>) and the run also ends with <code>Stopped</code>.",
+      "The apply Mode has <code>drop-reply-when-stopped: true</code>: if a stop was requested by the time the model replies, the reply is discarded and the run stops. Chat Modes record the reply as usual and stop on the next round.",
+      "The stop flag comes from this run's record in <code>workflow/RunTable</code>."
+    ],
+    verify: ["Clicked stop but it is still running: most likely a tool is executing (browser actions are not left half-done); wait for it to return. Check \"what it is doing\" in the UI (SSE <code>activity</code>)."]
+  },
+  "l-heard": {
+    kicker: "Round step 2", paths: [P.engine, P.control],
+    one: "<code>heard()</code> takes the messages the user sent mid-run from the inbox, adds them to the conversation as user messages, then sends <code>LoopEvent.Heard</code>.",
+    points: [
+      "Stop is checked before the inbox is drained: \"interrupt and send\" in the UI stops first and then sends, so that message is left for the next run.",
+      "Interjections take effect only between model calls; a running tool is not interrupted.",
+      "A sub-run's <code>RunControl</code> has no inbox, so sub-tasks never receive user interjections.",
+      "<code>ApplicationStatePlugin</code> listens for <code>Heard</code>; <code>LoopObserver.heard</code> makes the UI reload, and the \"inserted\" message becomes an entry in the conversation."
+    ],
+    verify: ["An interjection was not picked up: confirm the run is still running. Messages not yet taken when the run ends are written into the conversation by the caller, which starts the next run."]
+  },
+  "l-limit": {
+    kicker: "Round step 3", paths: [P.engine, P.limits, "backend/src/main/resources/application.yml"],
+    one: "The limit is read before each model call. When the number of tool calls executed in this run reaches it, the loop switches to \"ask for summary\". Zero or a negative value means no limit.",
+    io: [["Defaults", "150 per run in the apply stage, 40 per message in chat (<code>application.yml</code>)"], ["User setting", "Once changed on the settings page it is stored in <code>storage/settings/tool-calls.yaml</code> and takes precedence"]],
+    points: [
+      "The limit value is supplied by the caller: <code>JobThreadService</code> passes <code>perRun</code> for the apply stage; the follow-up stage and <code>SessionRunner</code> pass <code>perMessage</code>.",
+      "A sub-run inherits the parent run's limit value (<code>SubagentExecutor</code> passes it through unchanged, so a sub-run spawned from the apply stage also gets 150) but counts from 0. A sub-Mode's own <code>per-message</code> setting has no effect.",
+      "The Mode file's <code>tool-call-limit: per-run / per-message</code> is only validated when the Mode is read; the loop itself does not read it."
+    ],
+    verify: ["The summary comes too early: check \"Tool-call limit\" on the settings page, or <code>tool-calls.yaml</code>."]
+  },
+  "l-sum": {
+    kicker: "Limit reached", paths: [P.engine, P.ending],
+    one: "<code>limitReached()</code>: sends <code>LimitReached</code>; <code>EndingPlugin</code> adds a system note (the Mode's <code>limit-note</code>, with <code>{calls}</code> replaced by the count); then the model is called once more to summarize, and any tools it returns are not executed.",
+    points: [
+      "This model call also goes through the <code>context</code> / <code>response</code> hooks and counts toward usage.",
+      "In the apply Mode, <code>ApplicationStatePlugin</code> also records this run as \"limit reached\"."
+    ],
+    verify: ["The UI shows \"reply to continue\" after the summary: in chat Modes it is added by <code>EndingPlugin.summarized</code>."]
+  },
+  "l-ctx": {
+    kicker: "Before the model call", paths: [P.engine, P.view, P.chain],
+    one: "<code>send()</code> builds a new <code>ContextView</code> (system prompt + conversation) each time; every plugin's <code>context</code> modifies it in turn, and the result is assembled into the messages sent to the model.",
+    points: [
+      "No stored message is changed; only the copy sent to the model is.",
+      "Changes apply in the Mode's plugin order: context plugins add materials, preferences and the skill catalog; <code>page-elision</code> keeps only the latest page; <code>old-results</code> truncates old web pages; <code>compaction</code> runs last, cutting the earlier part and replacing it with a summary anchor.",
+      "In the apply Mode the application state is appended to the end of the last message (<code>ContextView.tail</code>)."
+    ],
+    verify: ["The model \"can't see\" something: first check whether the Mode's <code>plugins:</code> includes the plugin responsible for it, then check that plugin's <code>context</code>."]
+  },
+  "l-model": {
+    kicker: "Model call", tone: "slate", paths: [P.caller, P.engine],
+    one: "<code>ModelCaller.stream</code> subscribes to the model's stream and batches text and reasoning deltas every 50ms into one update that the observer pushes to the UI; once the stream completes, it assembles the full reply and returns it to the loop.",
+    points: [
+      "Only transient errors are retried: starting at 5 seconds and doubling, at most 30 seconds per wait, no more than 2 minutes in total. Errors in <code>NON_TRANSIENT</code> (for example 401 or bad parameters) are thrown immediately.",
+      "If deltas were already pushed before a retry, a <code>restart</code> is pushed first and the UI discards the earlier streamed text.",
+      "If the model does not support streaming, it falls back to <code>ModelCaller.call</code>.",
+      "Before the call, <code>observer.thinking()</code> makes the UI show \"thinking\"."
+    ],
+    verify: ["A model error made the whole run fail: check the error the caller logged in the backend log. When retries also fail, <code>run()</code> throws and the caller records the run as failed.", "Usage: <code>storage/usage/YYYY-MM.jsonl</code> (<code>UsagePlugin</code>)."]
+  },
+  "l-obs": {
+    kicker: "Push to UI", paths: [P.observer, P.events],
+    one: "The loop tells the caller what it is doing through <code>LoopObserver</code>; <code>RuntimeEvents.observer</code> turns that into SSE events.",
+    io: [["thinking / tool", "<code>activity</code> (\"what it is doing\" in the UI)"], ["delta", "<code>delta</code>: pushed only to currently connected subscribers, not written to the event log, not replayed on reconnect"], ["replied / done", "<code>message</code>, <code>step</code> (tool results with status and duration)"]],
+    points: ["The observer must not throw; errors in it do not affect the loop.", "Sub-runs use <code>LoopObserver.NONE</code>; check progress in <code>subruns/&lt;id&gt;.json</code>."],
+    verify: ["The streaming bubble is not updating: check in browser dev tools whether <code>/api/events</code> carries <code>delta</code>. Once the full reply arrives, it is replaced by the persisted message."]
+  },
+  "l-reply": {
+    kicker: "Check reply", paths: [P.engine],
+    one: "When the model replies, the reply first goes through <code>plugins.response</code> (usage, compaction estimate). If it has no tool calls, it is treated as a message to the user and the run ends with <code>Answered</code>; if it has tool calls, the reply is written to the conversation and the tools run one by one.",
+    points: ["<code>reply()</code> writes it to the conversation and notifies the observer (text and reasoning appear in the UI).", "An empty reply (no message received) also ends with <code>Answered</code>; the ending plugin adds the end note."],
+    verify: ["The model said something but took no action: that is <code>Answered</code>, waiting for the user's reply; the model's exact words are at the end of the conversation."]
+  },
+  "l-over": {
+    kicker: "Plugin hook: overflow", paths: [P.engine, P.compaction, P.chain],
+    one: "When the model call throws, the loop asks the plugin chain <code>overflow(error)</code>. If <code>CompactionPlugin</code> recognizes the provider's context-too-long error and agrees to force a compaction next time, the loop rebuilds the messages and calls again. It retries only once.",
+    points: ["Other errors are thrown as usual.", "<code>compaction</code> is installed only in the session and apply Modes; other Modes fail outright when the context is too long.", "Compaction breakpoints are appended to <code>compactions.jsonl</code> (in the Session directory or this Job's directory)."],
+    verify: ["Errors after a long conversation: check <code>compactions.jsonl</code> for a new breakpoint. If a summary cannot be written, it is only logged and no compaction happens this time."]
+  },
+  "l-before": {
+    kicker: "Plugin hook: toolBefore", paths: [P.engine, P.chain, P.plugin],
+    one: "Before each tool runs, the plugin chain is asked first: the first plugin that returns a result wins, and the tool is not executed; that result is used instead.",
+    points: ["No plugin implements <code>toolBefore</code> today, so this step always passes.", "The submit guard and the C-level field guard are not here; they are in the browser-fill tools, <code>BrowserFillTools</code> (see \"Safety Chain\").", "Before executing, the count is incremented (<code>calls++</code>) and <code>observer.tool(call)</code> is called."]
+  },
+  "l-run": {
+    kicker: "Run tools", paths: [P.box, "backend/src/main/java/jobapply/harness/runtime/ToolRegistry.java", "backend/src/main/java/jobapply/tools/Tool.java"],
+    one: "<code>ToolBox.run</code> looks up this run's tool by name and executes it. A missing tool, a policy rejection or bad arguments are all turned into results returned to the model, so the loop does not crash.",
+    io: [["Rejected", "<code>ToolNotAllowedException</code> → \"Rejected: …\""], ["Failed", "<code>IllegalArgumentException</code> etc. → \"Failed: …\""], ["Ended", "When a result carries an <code>Ending</code>, the remaining tools in this round are not executed"]],
+    points: ["Multiple tool calls in the same round run sequentially, one at a time.", "Each result carries its start time and duration."],
+    verify: ["See tool results in the UI step list (SSE <code>step</code>). The apply stage also has a process log, <code>run-log.jsonl</code> (records only tools, element roles and names, and guard decisions, never values)."]
+  },
+  "l-after": {
+    kicker: "Plugin hook: toolAfter", paths: [P.chain, P.state, "backend/src/main/java/jobapply/harness/plugins/LoopReminderPlugin.java", "backend/src/main/java/jobapply/harness/plugins/PageElisionPlugin.java"],
+    one: "Before a result goes to the UI and the conversation, plugins can rewrite it in turn.",
+    points: [
+      "<code>ApplicationStatePlugin</code>: records the <code>FillEvent</code>s reported by the browser-fill tools (filled, verified, reason a field was not filled, C-level fields handed to the user, rejected submit-type buttons) into the application state and the draft report.",
+      "<code>LoopReminderPlugin</code>: on repeated actions, appends \"this is attempt N\" to the end of the result (same element fails 3 times in a row, same result 3 times, page unchanged after 6 actions). It does not block or stop.",
+      "<code>PageElisionPlugin</code>: records the latest page and from then on sends only that page to the model unchanged."
+    ],
+    verify: ["The loop-reminder thresholds are <code>same-element-failures</code> / <code>same-result-repeats</code> / <code>unchanged-actions</code> in <code>application.yml</code>."]
+  },
+  "l-round": {
+    kicker: "End of round", paths: [P.engine],
+    one: "All tool results of this round are written to the conversation as one tool message and <code>LoopEvent.RoundDone</code> is sent. If any tool returned an <code>Ending</code>, the run ends; otherwise it goes back to the stop check.",
+    points: ["In the apply Mode, <code>ApplicationStatePlugin</code> saves to disk on <code>RoundDone</code>, so the state can be restored from files after every round.", "In chat Modes, every new conversation entry is passed to <code>appended</code> and written to <code>transcript.jsonl</code>."]
+  },
+  "l-endans": {
+    kicker: "How it ends", paths: [P.end, P.ending],
+    one: "<code>LoopEnd.Answered(text, thinking)</code>: the model replied with text only; it is treated as a message to the user and the run waits for the user's reply.",
+    points: ["Every ending sends <code>LoopEvent.Finished</code>, and <code>EndingPlugin</code> wraps up according to its style (chat Modes write it as a reply; sub-runs hand it back to the parent run).", "A sub-run that ends with Answered is recorded as completed, and its text is the result handed back to the parent run."]
+  },
+  "l-endstop": {
+    kicker: "How it ends", paths: [P.end, P.ending],
+    one: "<code>LoopEnd.Stopped</code>: the user asked to stop, or the model's streaming reply was cancelled midway.",
+    points: ["In chat Modes, <code>EndingPlugin</code> replies with a fixed note that the run has stopped.", "A sub-run is recorded as stopped and hands back \"stopped at the user's request\"."]
+  },
+  "l-endsum": {
+    kicker: "How it ends", paths: [P.end, P.ending],
+    one: "<code>LoopEnd.Summarized(text, thinking)</code>: the tool-call limit was reached and the run ends with the model's summary.",
+    points: ["Chat Modes add \"reply to continue\" after the summary; when the user replies, a new run starts and the count resets."]
+  },
+  "l-endend": {
+    kicker: "How it ends", paths: [P.end, "backend/src/main/java/jobapply/tools/Ending.java", P.state],
+    one: "<code>LoopEnd.Ended(ending)</code>: a tool (or a system action at the start) ended the run.",
+    io: [["AskUser", "<code>ask_user</code>: waits for the user's answer (in the apply Mode, with the question and an upload slot)"], ["Finish", "<code>finish</code>: stops before the final submit"], ["Disconnected", "The browser disconnected; waits for the user to say reconnect"], ["Waiting", "The system stops and waits for the user, for example when the page cannot be read at the start"]],
+    points: ["In the apply Mode, <code>ApplicationStatePlugin</code> writes this run's <code>AgentRun</code> based on these reasons."]
+  }
+};
+
+var LOOP_TOUR = ["l-start", "l-stop", "l-heard", "l-limit", "l-ctx", "l-model", "l-obs", "l-over", "l-reply", "l-before", "l-run", "l-after", "l-round", "l-sum", "l-endans", "l-endstop", "l-endsum", "l-endend"];
+
+Suite.diagram({ svg: "loop-map", panel: "loop-detail", width: 1060, height: 820, nodes: LOOP_NODES, edges: LOOP_EDGES, info: LOOP_INFO, tour: LOOP_TOUR, start: "l-model" });
+
+/* ---------- Diagram 2: Mode delegation ---------- */
+var MODE_NODES = [
+  { id: "m-session", x: 30,  y: 250, w: 210, h: 92, title: "session", sub: "Session chat · level 0", tone: "forest", chips: ["research", "delegate"] },
+  { id: "m-web",     x: 30,  y: 430, w: 210, h: 92, title: "web-research", sub: "Find jobs / verify", tone: "slate", chips: ["research"] },
+  { id: "m-system",  x: 30,  y: 600, w: 210, h: 92, title: "System-started", sub: "Status check (one / batch)", tone: "muted", chips: ["BaseAgent.subagent"] },
+  { id: "m-apply",   x: 350, y: 40,  w: 210, h: 92, title: "apply", sub: "Apply stage · level 1", tone: "ochre", chips: ["browser-fill", "per-run"] },
+  { id: "m-follow",  x: 350, y: 470, w: 210, h: 92, title: "followup", sub: "Follow-up · level 1", tone: "ochre", chips: ["followup"] },
+  { id: "m-reflect", x: 680, y: 20,  w: 210, h: 92, title: "reflect", sub: "Post-apply retrospective", tone: "slate", chips: ["needs-job"] },
+  { id: "m-match",   x: 680, y: 170, w: 210, h: 92, title: "resume-match", sub: "Resume match ranking", tone: "slate", chips: ["needs-job"] },
+  { id: "m-prep",    x: 680, y: 330, w: 210, h: 92, title: "interview-prep", sub: "Interview prep", tone: "slate", chips: ["needs-job"] },
+  { id: "m-portal",  x: 680, y: 490, w: 210, h: 92, title: "portal-check", sub: "Read-only portal check", tone: "slate", chips: ["needs-job"] }
+];
+
+var MODE_EDGES = [
+  { from: "m-session", to: "m-apply", label: "start_application", dashed: true, fromShift: -22 },
+  { from: "m-session", to: "m-web" },
+  { from: "m-session", to: "m-match", fromShift: 22, toShift: 18 },
+  { from: "m-apply", to: "m-reflect", fromShift: -20 },
+  { from: "m-apply", to: "m-match", fromShift: 20, toShift: -18 },
+  { from: "m-apply", to: "m-follow", label: "after submit confirmed", dashed: true },
+  { from: "m-follow", to: "m-prep", fromShift: -20 },
+  { from: "m-follow", to: "m-portal", fromShift: 20, toShift: 20 },
+  { from: "m-system", to: "m-portal", label: "level-1 sub-run", dashed: true, toSide: "bottom" }
+];
+
+var MODE_SRC = "backend/src/main/resources/modes/";
+var MODE_INFO = {
+  "m-session": {
+    kicker: "Mode · level 0", paths: [MODE_SRC + "session.md", "backend/src/main/java/jobapply/workflow/SessionRunner.java", P.base],
+    one: "Session chat: find jobs, research, organize the candidate pool, and hand the jobs the user picks to the application workspace.",
+    io: [["Tool sets", "research, delegate, skill-scripts"], ["Plugins", "research-context, old-results, page-elision, compaction"], ["Sub-tasks", "web-research, resume-match"]],
+    points: ["Wide job searches and official-site verification go to <code>web-research</code>; when the user asks to compare resumes, the work goes to <code>resume-match</code> (a job must be given).", "<code>start_application</code> opens a Job thread that runs apply. This is not a delegate; it is a new run.", "The limit is counted per message (default 40)."],
+    verify: ["The conversation is stored in <code>transcript.jsonl</code> in the Session directory; compaction breakpoints are in <code>compactions.jsonl</code> in the same directory."]
+  },
+  "m-apply": {
+    kicker: "Mode · level 1", paths: [MODE_SRC + "apply.md", "backend/src/main/java/jobapply/workflow/JobThreadService.java", P.base],
+    one: "The apply stage of the application workspace: rank resumes, fill forms in the user's Chrome, stop before the final submit.",
+    io: [["Tool sets", "browser-fill, apply-control, workbench-fill, delegate, skill-scripts"], ["Plugins", "application-state, job-page, page-elision, loop-reminder, compaction"], ["Sub-tasks", "resume-match, reflect"]],
+    points: ["Opening messages are in <code>templates</code>: <code>opening-chosen</code> / <code>opening-skipped</code> / <code>opening-resume-first</code>.", "The only Mode with <code>drop-reply-when-stopped: true</code>.", "If the run had friction, the model hands the retrospective to <code>reflect</code> before calling finish.", "<code>BaseAgent.apply</code> first builds the <code>Workbench</code>, and after the run takes the run record from <code>ApplicationStatePlugin</code>."],
+    verify: ["The run record is in <code>runs/&lt;job-id&gt;.json</code>; the process log is <code>run-log.jsonl</code> in this Job's directory."]
+  },
+  "m-follow": {
+    kicker: "Mode · level 1", paths: [MODE_SRC + "followup.md", "backend/src/main/java/jobapply/workflow/JobThreadService.java"],
+    one: "The follow-up stage: online tests, interviews, retrospectives and status tracking after applying. The browser is read-only and uses its own tab, <code>followup:&lt;job&gt;</code>.",
+    io: [["Tool sets", "followup, workbench-followup, delegate, skill-scripts"], ["Plugins", "followup-context, page-elision"], ["Sub-tasks", "portal-check, interview-prep"]],
+    points: ["The opening context is the organized job materials (<code>FollowupContextPlugin</code>), not the apply stage's history.", "Compaction is not installed: BaseAgent allows it only for Session and the application workspace."],
+    verify: ["The conversation is in <code>jobs/&lt;job-id&gt;/followup/transcript.jsonl</code>."]
+  },
+  "m-web": {
+    kicker: "Sub-task Mode", paths: [MODE_SRC + "web-research.md", P.sub],
+    one: "Find / verify jobs: search, read detail pages, verify on the official site; when the task says to add jobs to the pool, it calls <code>add_lead</code> on the spot, and it hands back the count and key jobs.",
+    io: [["Tools", "14 picked from the research tool set: web_search, web_fetch, list_jobs, add_lead, update_lead, read_skill and 8 read-only browser tools"], ["Plugins", "research-context, old-results, page-elision, loop-reminder"]],
+    points: ["Delegated from Session, at level 1; it has no subagents and cannot delegate further."]
+  },
+  "m-match": {
+    kicker: "Sub-task Mode", paths: [MODE_SRC + "resume-match.md", P.sub],
+    one: "Reads one job's JD and all resumes in this Project, and hands back a match ranking table and suggested edits.",
+    io: [["Tools", "read_jd, list_resumes, read_resume, search_experience, read_skill"], ["Plugins", "None (only the automatically appended ending and usage plugins)"]],
+    points: ["Both session and apply can delegate to it: from Session it is level 1, from the apply stage it is level 2.", "<code>needs-job: true</code>: without a Job, delegate throws immediately so the model calls again with a job."]
+  },
+  "m-reflect": {
+    kicker: "Sub-task Mode", paths: [MODE_SRC + "reflect.md", "backend/src/main/java/jobapply/tools/ReflectTools.java"],
+    one: "Post-apply retrospective: reads the redacted record of this application; when there was friction, it quietly updates site / company / general lessons / skills, and hands back what it changed.",
+    io: [["Tools", "read_apply_record, remember, read_skill"]],
+    points: ["<code>read_apply_record</code> strips the real values from personal.env with <code>SnapshotRedactor.withoutValues</code> before handing the record over.", "Skills are edited with <code>remember</code> using <code>kind: skill</code> (replaces a passage by its exact text)."]
+  },
+  "m-prep": {
+    kicker: "Sub-task Mode", paths: [MODE_SRC + "interview-prep.md"],
+    one: "Compiles likely questions and a prep outline from the JD, the resume, this company's past retrospectives and the question bank; saves them to the hiring-round retrospective when needed, and hands back the key points.",
+    io: [["Tools", "read_jd, read_resume, search_experience, save_review, remember, read_skill"], ["Plugins", "followup-context"]]
+  },
+  "m-portal": {
+    kicker: "Sub-task Mode", paths: [MODE_SRC + "portal-check.md", "backend/src/main/java/jobapply/workflow/StatusCheckBatch.java"],
+    one: "Read-only portal status check: visits the candidate center / my applications page to see the status, records a suggestion with <code>record_portal_check</code> (the stage changes only after the user approves), and hands back a one-line result.",
+    io: [["Tools", "record_portal_check, read_jd, read_skill and 6 read-only browser tools"], ["Plugins", "followup-context, page-elision"]],
+    points: ["Two ways to start: delegated by the follow-up stage model (level 2), or started directly by the system (level 1).", "<code>templates.task</code> is the task text given to it when the system starts it directly."]
+  },
+  "m-system": {
+    kicker: "System entry point", paths: ["backend/src/main/java/jobapply/workflow/JobThreadService.java", "backend/src/main/java/jobapply/workflow/StatusCheckBatch.java", "backend/src/main/java/jobapply/agents/AgentLauncher.java"],
+    one: "The workspace \"status check\" and batch status checks do not go through a parent run's delegate: <code>JobThreadService</code> calls <code>AgentLauncher.subagent</code> to start <code>portal-check</code> directly, recorded at depth 1.",
+    points: ["Batches are queued; per-site rate limiting is handled by <code>RunTable.dispatch</code>.", "The sub-run's conversation is stored in <code>projects/&lt;p&gt;/subruns/&lt;id&gt;.json</code>."]
+  },
+  "m-tree": {
+    kicker: "Rules", title: "Subagent tree rules", paths: [P.sub, "backend/src/main/java/jobapply/tools/DelegateTools.java"],
+    one: "One-way: a Mode can delegate only to the sub-Modes listed in its <code>subagents:</code>. Session is level 0, Job threads are level 1, <code>MAX_DEPTH = 2</code>, and there is no delegate at level 2.",
+    points: ["A sub-run uses its own <code>RunContext</code> and tab owner <code>sub:&lt;id&gt;</code>, and when it ends (normally or with an error) it closes every tab it opened.", "A sub-run cannot ask the user (it has no inbox) and stops with its parent run.", "The parent run receives only a condensed result (at most 3000 characters); the sub-run's conversation does not enter the parent's conversation."]
+  }
+};
+
+Suite.diagram({ svg: "mode-map", panel: "mode-detail", width: 920, height: 712, nodes: MODE_NODES, edges: MODE_EDGES, info: MODE_INFO,
+  tour: ["m-tree", "m-session", "m-web", "m-match", "m-apply", "m-reflect", "m-follow", "m-prep", "m-portal", "m-system"], start: "m-tree" });
+
+/* ---------- Diagram 3: safety chain ---------- */
+var SAFE_NODES = [
+  { id: "s-model",  x: 20,  y: 30,  w: 200, h: 92, title: "Model writes", sub: "click / type / fill_form …", tone: "slate", chips: ["Values as {KEY}"] },
+  { id: "s-act",    x: 300, y: 30,  w: 200, h: 92, title: "BrowserFillTools", sub: "browser() → act()", tone: "forest", chips: ["browser-fill"] },
+  { id: "s-submit", x: 580, y: 30,  w: 200, h: 92, title: "SubmitGuard.click", sub: "Rejects submit buttons", tone: "risk", chips: ["Hard boundary"] },
+  { id: "s-words",  x: 860, y: 30,  w: 200, h: 92, title: "SubmitWords", sub: "Word list, hard-coded", tone: "muted", chips: ["isHard", "isConfirm"] },
+  { id: "s-env",    x: 20,  y: 210, w: 200, h: 92, title: "PersonalEnv", sub: "personal.env keys/values", tone: "muted", chips: ["Not read by agent"] },
+  { id: "s-real",   x: 300, y: 210, w: 200, h: 92, title: "withRealValues", sub: "Swaps only at send time", tone: "forest", chips: ["send()"] },
+  { id: "s-field",  x: 580, y: 210, w: 200, h: 92, title: "FieldClassGuard", sub: "C-level fields → user", tone: "risk", chips: ["classC()"] },
+  { id: "s-reject", x: 860, y: 210, w: 200, h: 92, title: "Rejected / to user", sub: "Not sent to browser", tone: "risk", chips: ["Result to model"] },
+  { id: "s-policy", x: 300, y: 390, w: 200, h: 92, title: "BrowserToolPolicy", sub: "Allowlist, arg checks", tone: "risk", chips: ["check()"] },
+  { id: "s-mcp",    x: 580, y: 390, w: 200, h: 92, title: "Playwright MCP", sub: "OwnerBrowser → client", tone: "forest", chips: ["Checks again"] },
+  { id: "s-chrome", x: 860, y: 390, w: 200, h: 92, title: "User's Chrome", sub: "Real values on page", tone: "ochre", chips: ["CDP"] },
+  { id: "s-user",   x: 860, y: 570, w: 200, h: 92, title: "User", sub: "Clicks final submit", tone: "ochre", chips: ["dev-limit"] },
+  { id: "s-mask",   x: 300, y: 570, w: 200, h: 92, title: "withoutValues", sub: "Real values → {KEY}", tone: "forest", chips: ["BrowserSession"] },
+  { id: "s-redact", x: 20,  y: 570, w: 200, h: 92, title: "SnapshotRedactor", sub: "redact: mask C-level", tone: "forest", chips: ["[已省略]"] }
+];
+
+var SAFE_EDGES = [
+  { from: "s-model", to: "s-act", label: "tool call" },
+  { from: "s-act", to: "s-submit" },
+  { from: "s-words", to: "s-submit", label: "word list", dashed: true },
+  { from: "s-submit", to: "s-field", label: "pass" },
+  { from: "s-submit", to: "s-reject", label: "submit button", dashed: true, fromSide: "bottom", fromShift: 60, toSide: "top" },
+  { from: "s-field", to: "s-reject", label: "to user", dashed: true },
+  { from: "s-field", to: "s-real", label: "pass" },
+  { from: "s-env", to: "s-real", label: "get value", dashed: true },
+  { from: "s-real", to: "s-policy" },
+  { from: "s-policy", to: "s-mcp", label: "pass" },
+  { from: "s-policy", to: "s-reject", label: "not allowed / Enter", dashed: true, d: "M460,390 C460,352 490,346 540,346 L930,346 C950,346 960,330 960,302", lx: 700, ly: 346 },
+  { from: "s-mcp", to: "s-chrome" },
+  { from: "s-user", to: "s-chrome", label: "submits" },
+  { from: "s-mcp", to: "s-mask", label: "snapshot / error / find", fromSide: "bottom", toSide: "right" },
+  { from: "s-env", to: "s-mask", label: "real values", dashed: true, fromSide: "bottom", toSide: "top", toShift: -60 },
+  { from: "s-mask", to: "s-redact" },
+  { from: "s-redact", to: "s-model", label: "placeholders only", d: "M20,616 C10,616 6,606 6,592 L6,90 C6,80 10,76 20,76", lx: 54, ly: 340 }
+];
+
+var SAFE_INFO = {
+  "s-model": {
+    kicker: "Model", paths: ["backend/src/main/resources/modes/apply.md", "backend/src/main/java/jobapply/domain/Placeholder.java"],
+    one: "The model only ever sees placeholders: C-level values registered in the materials appear as <code>{KEY}</code>, and the model writes them into tool arguments as-is when filling forms.",
+    points: ["Submit-type buttons, Enter in text fields and C-level fields are rejected by the system; the apply prompt describes these as \"lines enforced by the system\".", "After a rejection, the result states the reason, and the model hands off to the user with <code>ask_user</code>."]
+  },
+  "s-act": {
+    kicker: "Tool", paths: [P.fill, "backend/src/main/java/jobapply/tools/BrowserTools.java"],
+    one: "The gateway for browser write actions in the apply stage. <code>act()</code> runs, in order: click guard → the same click guard when the target of a dropdown selection / date setting is a button → C-level field guard → skip fields that cannot be typed into → <code>send()</code>.",
+    points: ["Typing into read-only inputs or custom dropdowns always times out, so it checks first before sending (<code>cannotFill</code>); those fields are not sent, the rest proceed as usual.", "Session and the follow-up stage use the read-only browser, <code>BrowserReadTools</code>, whose clicks go through <code>SubmitGuard.readOnly</code> (apply / submit-type buttons are always rejected)."],
+    verify: ["Every guard decision is recorded in this Job's <code>run-log.jsonl</code> (<code>reject</code> / <code>handoff</code>), without values."]
+  },
+  "s-submit": {
+    kicker: "Guard", paths: [P.pol + "SubmitGuard.java", P.pol + "GuardDecision.java"],
+    one: "Before a click, it looks up this ref's name in the latest snapshot: buttons containing submit-type words are never clicked. Buttons like \"OK\" or \"Confirm\" pass on their own, but are rejected too when the dialog they sit in contains submit-type words.",
+    points: ["A pure function: input is the latest snapshot and the ref, output is a <code>GuardDecision</code>.", "\"Next\", \"Continue\" and \"Save\" are not blocked; the model decides.", "<code>pageWarning</code>: when the page shows a security check or looks already submitted, it does not stop; it only warns the model in the result."],
+    verify: ["A rejected result reads \"Rejected: this button may complete the submission; the user must click it (\"button name\")\", and the workspace records a rejected submit-type button."]
+  },
+  "s-words": {
+    kicker: "Word list", paths: [P.pol + "SubmitWords.java"],
+    one: "The submit guard's word list. Only the development agent can change it; runtime skills, site records and user confirmations cannot remove entries from it.",
+    points: ["Text is normalized before matching: full-width to half-width, case-insensitive, whitespace collapsed.", "Chinese words match as substrings, ignoring whitespace (so the word for \"submit\" still matches with a space inserted between its two characters); English words match at word start.", "<code>looksSubmitted</code> also helps <code>finish</code> decide whether the page has already been submitted."]
+  },
+  "s-field": {
+    kicker: "Guard", paths: [P.pol + "FieldClassGuard.java", P.pol + "FieldIntent.java"],
+    one: "When a field's name or its group's name matches the C-level word list (ID documents, visa, salary, ethnicity, health, declarations, etc.), the whole call is not sent and the field is handed to the user to fill in person.",
+    points: ["Exception: it passes when the value is exactly a placeholder <code>{KEY}</code> registered in the materials and personal.env has that key.", "A placeholder that is registered but has no value: still handed to the user, with the missing key named in the reason.", "Errs on the side of blocking: a false positive only costs one extra question to the user."]
+  },
+  "s-env": {
+    kicker: "Local file", paths: ["backend/src/main/java/jobapply/persistence/PersonalEnv.java"],
+    one: "The read/write class for <code>storage/settings/personal.env</code>: <code>has</code> / <code>value</code> / <code>values</code>.",
+    points: ["Real values are used only in memory: fetched once before sending to the browser, and used again to compare and mask before a snapshot is handed out.", "The development agent does not read, modify or create this file (<code>dev-limit.md</code>)."]
+  },
+  "s-real": {
+    kicker: "Tool", paths: [P.fill],
+    one: "When <code>send()</code> calls <code>browser.act</code>, write-action arguments go through <code>withRealValues</code>, which replaces <code>{KEY}</code> with the real value from personal.env; only placeholders registered in the materials are replaced.",
+    points: ["Used only for this one call; not stored, not logged.", "Results, logs, reports and the conversation all still contain placeholders.", "Arguments of read actions (snapshot, find) are sent as-is."]
+  },
+  "s-policy": {
+    kicker: "Guard", paths: [P.pol + "BrowserToolPolicy.java", P.owner, P.mcp, P.pol + "ToolNotAllowedException.java"],
+    one: "The browser tool allowlist. <code>OwnerBrowser.act</code> checks it once before sending and <code>PlaywrightMcpClient</code> checks it again when calling; if not allowed, it throws <code>ToolNotAllowedException</code> and the call is not sent to MCP.",
+    points: ["<code>browser_type</code> may not use <code>submit: true</code>; <code>browser_press_key</code> may not press Enter or Space.", "evaluate, run_code_unsafe, handle_dialog and coordinate-based tools are not exposed; <code>browser_run_code_unsafe</code> is sent only by the system, with fixed scripts.", "<code>target</code> must be a ref from the latest snapshot; upload paths must be inside this Job's upload directory; <code>browser_tabs</code> is sent only by the system."]
+  },
+  "s-mcp": {
+    kicker: "Browser", paths: [P.session, P.owner, P.mcp],
+    one: "<code>BrowserSession.act</code> → <code>OwnerBrowser.act</code> → <code>PlaywrightMcpClient</code>, executed in the user's Chrome through MCP, then a snapshot is taken.",
+    points: ["Each owner (Job, Session, sub-run) has one session and its own tab.", "Disconnects, hangs and lost tabs are turned into results or <code>Ending.Disconnected</code>, never disguised as success."]
+  },
+  "s-chrome": {
+    kicker: "The user's Chrome", paths: ["backend/src/main/resources/application.yml"],
+    one: "Form filling happens in the Chrome the user is actually using, and the page holds the real values; those values never come back to the model."
+  },
+  "s-user": {
+    kicker: "User", paths: ["dev-limit.md"],
+    one: "The final submit is always clicked by the user in Chrome. The apply stage ends with <code>finish</code>: it stops before submitting and writes the report.",
+    points: ["After submitting, the user tells the system (or the model calls <code>mark_submitted</code>), and the application moves to the follow-up stage."]
+  },
+  "s-mask": {
+    kicker: "Mask back", paths: [P.pol + "SnapshotRedactor.java", P.session],
+    one: "Before <code>BrowserSession</code> hands out a snapshot, find result or error, <code>SnapshotRedactor.withoutValues</code> replaces any personal.env real values in it with <code>{KEY}</code>; from then on everyone sees only placeholders.",
+    points: ["Replaced no matter which line the real value appears on.", "The retrospective's record reading (<code>ReflectTools</code>) also goes through this step."]
+  },
+  "s-redact": {
+    kicker: "Value masking", paths: [P.pol + "SnapshotRedactor.java", "backend/src/main/java/jobapply/harness/context/Conversation.java", "backend/src/main/java/jobapply/harness/context/PopupView.java"],
+    one: "<code>redact</code>: for lines whose field name or ancestor name matches the C-level word list, the value is replaced with <code>[已省略]</code> (\"omitted\") and the checked state is removed. C-level values the user fills in person during a handoff never reach the model.",
+    points: ["Applied before sending to the model (<code>Conversation</code>), writing the report, and loop-detection comparisons.", "Guards still decide on the original snapshot (in memory only)."]
+  }
+};
+
+Suite.diagram({ svg: "safe-map", panel: "safe-detail", width: 1080, height: 680, nodes: SAFE_NODES, edges: SAFE_EDGES, info: SAFE_INFO,
+  tour: ["s-model", "s-act", "s-submit", "s-words", "s-field", "s-reject", "s-real", "s-env", "s-policy", "s-mcp", "s-chrome", "s-user", "s-mask", "s-redact"], start: "s-act" });
+
+/* ---------- Diagram 4: Skills ---------- */
+var SKILL_NODES = [
+  { id: "k-bundled", x: 20,  y: 30,  w: 200, h: 92, title: "Bundled skills", sub: "resources/playbook/skills", tone: "muted", chips: ["16 skills"] },
+  { id: "k-seeder",  x: 300, y: 30,  w: 200, h: 92, title: "PlaybookSeeder", sub: "At startup or first run", tone: "forest", chips: ["By version"] },
+  { id: "k-store",   x: 20,  y: 220, w: 200, h: 92, title: "Skills in storage", sub: "storage/playbook/skills", tone: "muted", chips: ["SKILL.md"] },
+  { id: "k-import",  x: 20,  y: 410, w: 200, h: 92, title: "Settings: Skills", sub: "SkillLibrary", tone: "ochre", chips: ["/api/skills"] },
+  { id: "k-catalog", x: 300, y: 220, w: 200, h: 92, title: "SkillCatalog", sub: "Reads frontmatter only", tone: "forest", chips: ["scan", "load"] },
+  { id: "k-scope",   x: 580, y: 220, w: 200, h: 92, title: "Catalog in context", sub: "Mode skills: scope", tone: "ochre", chips: ["Name + one line"] },
+  { id: "k-model",   x: 860, y: 220, w: 200, h: 92, title: "Model", sub: "Chooses what to read", tone: "slate", chips: ["Progressive load"] },
+  { id: "k-read",    x: 580, y: 410, w: 200, h: 92, title: "read_skill", sub: "Reads body, run goes on", tone: "slate", chips: ["≤ 8000 chars"] },
+  { id: "k-script",  x: 860, y: 410, w: 200, h: 92, title: "run_skill_script", sub: "Runs a skill's scripts/", tone: "slate", chips: ["Clean env"] }
+];
+
+var SKILL_EDGES = [
+  { from: "k-bundled", to: "k-seeder" },
+  { from: "k-seeder", to: "k-store", label: "add missing", dashed: true, toShift: -40 },
+  { from: "k-import", to: "k-store", label: "import / disable / trash", dashed: true },
+  { from: "k-store", to: "k-catalog", label: "scan" },
+  { from: "k-catalog", to: "k-scope", label: "skills()" },
+  { from: "k-scope", to: "k-model" },
+  { from: "k-model", to: "k-read", fromSide: "bottom", fromShift: -50, toSide: "right" },
+  { from: "k-model", to: "k-script", fromShift: 30, toShift: 30 },
+  { from: "k-read", to: "k-catalog", label: "load(name)", toSide: "bottom" },
+  { from: "k-model", to: "k-store", label: "remember kind: skill", dashed: true, d: "M960,220 L960,196 Q960,180 944,180 L181,180 Q165,180 165,196 L165,220", lx: 580, ly: 180 }
+];
+
+var SKILL_INFO = {
+  "k-bundled": {
+    kicker: "Repository files", paths: ["backend/src/main/resources/playbook/skills/apply-form/SKILL.md", "backend/src/main/resources/playbook/skills/components/date-picker/SKILL.md", "backend/src/main/resources/playbook/skills/research/broad-search/SKILL.md"],
+    one: "The repository bundles 16 skills: one each for apply-form, apply-preferences and memory-update, 11 in the components group and 2 in the research group.",
+    points: ["Written by page features (which controls or flows you see), not by company or job board.", "Control tools return only status codes and the raw option text; how to handle them is written in the components skills, not in Java."]
+  },
+  "k-seeder": {
+    kicker: "Backend class", paths: ["backend/src/main/java/jobapply/persistence/PlaybookSeeder.java", "backend/src/main/java/jobapply/agents/AgentLauncher.java"],
+    one: "Copies the bundled skills to <code>storage/playbook/skills/</code>: missing ones are added; existing ones are overwritten only when the bundled <code>version</code> is newer, and bodies the user edited are kept.",
+    points: ["<code>AgentLauncher</code> does this only once: if storage already exists at startup it seeds right away, otherwise before the first run.", "Bundled files are listed one by one in <code>PlaybookSeeder.BUNDLED</code> (directories are hard to list once packaged into a jar)."]
+  },
+  "k-store": {
+    kicker: "Local file", paths: ["backend/src/main/java/jobapply/persistence/StorageLayout.java"],
+    one: "Every skill actually used at runtime lives in <code>storage/playbook/skills/**/SKILL.md</code>, including bundled ones, imported ones and ones the model has edited.",
+    points: ["A <code>.disabled</code> marker file in the directory disables the skill.", "Imported skills can include <code>references/</code> and <code>scripts/</code> subdirectories."]
+  },
+  "k-import": {
+    kicker: "Settings page", paths: ["backend/src/main/java/jobapply/harness/context/SkillLibrary.java", "backend/src/main/java/jobapply/api/SkillController.java"],
+    one: "List, import (local directory or zip), enable / disable and soft-delete skills.",
+    points: ["Imports are first staged in <code>playbook/.importing/</code>, validated with the same parser as the scan, rejected on a name clash, then moved over in one step.", "A zip with entries that escape the extraction directory is rejected as a whole.", "Soft-deleted skills are moved to <code>storage/.trash/</code>."]
+  },
+  "k-catalog": {
+    kicker: "Backend class", paths: ["backend/src/main/java/jobapply/harness/context/SkillCatalog.java"],
+    one: "Scanning reads only the frontmatter (name, description, applies_to, etc.); the body is read only on <code>load(name)</code>, and anything over 8000 characters is truncated with a note.",
+    points: ["A malformed file only puts that skill into <code>unavailable()</code>; all others stay usable.", "<code>autoInclude(url)</code>: returns the names of skills recommended to read first for that URL (apply-form is always first)."]
+  },
+  "k-scope": {
+    kicker: "Plugin", paths: ["backend/src/main/java/jobapply/harness/plugins/ResearchContextPlugin.java", "backend/src/main/java/jobapply/harness/plugins/FollowupContextPlugin.java", "backend/src/main/java/jobapply/harness/context/FillContext.java", "backend/src/main/java/jobapply/agents/Mode.java"],
+    one: "Before each model call, the context plugin puts the skill catalog (name + one line) into the context; which skills are listed is decided by the Mode's <code>skills:</code> (<code>Mode.SkillScope</code>).",
+    io: [["session / web-research", "research group only"], ["followup and its sub-tasks", "Excludes the components and research groups and apply-form"], ["apply", "Lists all, plus \"recommended reading for this site\""]],
+    points: ["The scope only affects the listed catalog; <code>read_skill</code> can still read any available skill."]
+  },
+  "k-model": {
+    kicker: "Model", one: "The prompt contains only the index; the model decides which skill to read based on the page (progressive loading, as in Hermes and Deep Agents).",
+    points: ["When it finds a new pattern, it can edit a skill with <code>remember</code> using <code>kind: skill</code>, replacing a passage by its exact text; the reflect retrospective sub-task writes the same way."]
+  },
+  "k-read": {
+    kicker: "Tool", paths: ["backend/src/main/java/jobapply/tools/ControlTools.java", "backend/src/main/java/jobapply/tools/ResearchTools.java"],
+    one: "<code>read_skill(name)</code>: returns the skill body without ending the run. Available in the apply stage, Session, the follow-up stage and the sub-tasks that need it.",
+    points: ["Disabled or unreadable skills cannot be read; the result states the reason."]
+  },
+  "k-script": {
+    kicker: "Tool", paths: ["backend/src/main/java/jobapply/tools/SkillScriptTools.java", "backend/src/main/java/jobapply/tools/SkillScriptRunner.java"],
+    one: "Runs a script from an enabled skill's own <code>scripts/</code> and returns the output to the model. Tool set <code>skill-scripts</code>, available in session, apply and followup.",
+    points: ["The child process starts from an empty environment with only PATH, HOME, USER, LANG, TMPDIR, PYTHONIOENCODING and SKILL_DIR, so no secrets can leak in.", "On timeout or user stop, it is terminated together with its descendant processes; overlong output is truncated.", "None of the bundled skills has scripts/; this is only useful for imported skills."]
+  }
+};
+
+Suite.diagram({ svg: "skill-map", panel: "skill-detail", width: 1080, height: 520, nodes: SKILL_NODES, edges: SKILL_EDGES, info: SKILL_INFO,
+  tour: ["k-bundled", "k-seeder", "k-store", "k-import", "k-catalog", "k-scope", "k-model", "k-read", "k-script"], start: "k-catalog" });
+/* ==== PAGE DATA END ==== */
+</script>
+</body>
+</html>

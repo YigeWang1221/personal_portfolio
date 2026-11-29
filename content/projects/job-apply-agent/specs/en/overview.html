@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobApply Architecture Overview</title>
+<style>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared styles of the JobApply architecture suite: copied verbatim into every page, never edited per page. */
+
+/* ---------- 1. Colors and sizes ---------- */
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --risk: #9B3B2E;
+  --risk-wash: #F7E9E6;
+  --shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 4px 12px rgba(23, 37, 31, .05);
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+    --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+    --forest: #5FB08E; --forest-wash: #1E3329;
+    --slate: #8CB0CF; --slate-wash: #1F2C38;
+    --ochre: #D2AE67; --ochre-wash: #352C1A;
+    --risk: #E08B7C; --risk-wash: #3A2320;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+  --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+  --forest: #5FB08E; --forest-wash: #1E3329;
+  --slate: #8CB0CF; --slate-wash: #1F2C38;
+  --ochre: #D2AE67; --ochre-wash: #352C1A;
+  --risk: #E08B7C; --risk-wash: #3A2320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+/* Tone classes: set --fc (foreground) and --fw (wash) for nodes, badges and cards */
+.tone-forest { --fc: var(--forest); --fw: var(--forest-wash); }
+.tone-slate  { --fc: var(--slate);  --fw: var(--slate-wash); }
+.tone-ochre  { --fc: var(--ochre);  --fw: var(--ochre-wash); }
+.tone-ink    { --fc: var(--ink);    --fw: var(--soft); }
+.tone-muted  { --fc: var(--muted);  --fw: var(--soft); }
+.tone-risk   { --fc: var(--risk);   --fw: var(--risk-wash); }
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.65 var(--font);
+}
+a { color: var(--slate); }
+code, .path { font-family: var(--mono); font-size: .86em; }
+code { background: var(--soft); border: 1px solid var(--border-light); border-radius: 4px; padding: 0 .3em; }
+.path { color: var(--forest); word-break: break-all; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px 64px; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+
+/* ---------- 3. Top: suite navigation + page header ---------- */
+.suite-nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface); border-bottom: 1px solid var(--border-light);
+}
+.suite-nav .inner {
+  max-width: 1320px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; gap: 4px; overflow-x: auto;
+}
+.suite-nav .brand { font-weight: 700; margin-right: 12px; white-space: nowrap; }
+.suite-nav a {
+  padding: 12px 10px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; font-size: .92rem;
+}
+.suite-nav a:hover { color: var(--ink); }
+.suite-nav a[aria-current="page"] { color: var(--forest); border-bottom-color: var(--forest); font-weight: 600; }
+.suite-nav .spacer { flex: 1; }
+.btn {
+  font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--soft); }
+.btn:focus-visible, .tabs a:focus-visible, .suite-nav a:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+header.page-head { padding: 28px 0 8px; }
+header.page-head h1 { font-size: 1.6rem; }
+header.page-head .sub { color: var(--muted); max-width: 860px; margin-top: 8px; }
+
+/* ---------- 4. In-page tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 18px 0 20px; overflow-x: auto; }
+.tabs a {
+  padding: 8px 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--border); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ---------- 5. Diagram left, details right ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+.diagram-box {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px;
+}
+.diagram-box .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: .85rem; }
+.diagram-box svg { display: block; width: 100%; height: auto; }
+.detail {
+  position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px; font-size: .92rem;
+}
+.detail .kick { display: flex; align-items: center; gap: 8px; color: var(--fc, var(--muted)); font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
+.detail .kick i { width: 10px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.detail h2 { margin: 6px 0 6px; font-size: 1.15rem; }
+.detail .paths { margin: 0 0 10px; padding: 0; list-style: none; }
+.detail .paths li { margin: 2px 0; }
+.detail .one { background: var(--fw, var(--soft)); border-left: 3px solid var(--fc, var(--border)); padding: 8px 10px; border-radius: 4px; }
+.detail h3 { font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+.detail ul { margin: 0; padding-left: 18px; }
+.detail li { margin: 3px 0; }
+.io { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; }
+.io b { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.io > div { min-width: 0; }
+/* Long code paths and identifiers may break anywhere in panels and tables so they never overflow */
+.detail code, .detail .path, .data-table code, .data-table .path { overflow-wrap: anywhere; }
+.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--muted); font-size: .82rem; }
+
+/* ---------- 6. SVG diagram elements (all colors via variables, dark mode follows) ---------- */
+.dg-node { cursor: pointer; outline: none; transition: opacity .15s; }
+.dg-node .card { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+.dg-node .stripe { fill: var(--fc, var(--muted)); }
+.dg-node .title { fill: var(--ink); font: 600 16px var(--font); }
+.dg-node .subtitle { fill: var(--muted); font: 12.5px var(--font); }
+.dg-node .chip rect { fill: var(--fw, var(--soft)); stroke: none; }
+.dg-node .chip text { fill: var(--fc, var(--muted)); font: 11.5px var(--mono); }
+.dg-node:hover .card, .dg-node:focus-visible .card { stroke: var(--fc); stroke-width: 2; }
+.dg-node.sel .card { stroke: var(--fc); stroke-width: 2.4; }
+.dg-edge path { fill: none; stroke: var(--border); stroke-width: 1.6; transition: opacity .15s; }
+.dg-edge.dashed path { stroke-dasharray: 5 4; }
+.dg-edge .elabel rect { fill: var(--bg); stroke: var(--border-light); }
+.dg-edge .elabel text { fill: var(--muted); font: 12px var(--font); }
+.dg-edge.hl path { stroke: var(--forest); stroke-width: 2.2; }
+.dg-edge.hl .elabel text { fill: var(--ink); }
+.dg-group rect { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.dg-group text { fill: var(--muted); font: 600 11px var(--font); letter-spacing: .05em; }
+.arrow-head { fill: var(--border); }
+.arrow-head.hl { fill: var(--forest); }
+.dim { opacity: .22; }
+
+/* ---------- 7. Legend ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .82rem; color: var(--muted); margin: 0 0 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.legend i.line { height: 0; border-top: 2px solid var(--border); background: none; width: 22px; }
+.legend i.line.dashed { border-top-style: dashed; }
+
+/* ---------- 8. Cards, tables, badges ---------- */
+.section-card {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px 20px; margin: 0 0 16px;
+}
+.section-card > h3:first-child, .section-card > h2:first-child { margin-top: 0; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+a.section-card { display: block; color: inherit; text-decoration: none; border-top: 3px solid var(--fc, var(--border)); }
+a.section-card:hover { border-color: var(--fc, var(--border)); }
+a.section-card h3 { margin: 0 0 6px; color: var(--fc, var(--ink)); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-table th, .data-table td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border-light); }
+.data-table th { background: var(--soft); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr.highlight-row td { background: var(--forest-wash); }
+.data-table tr.fail-row td { background: var(--risk-wash); }
+
+.badge { display: inline-block; font-size: .75rem; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 10px; color: var(--fc); background: var(--fw); white-space: nowrap; }
+.badge.done { --fc: var(--forest); --fw: var(--forest-wash); }
+.badge.open { --fc: var(--slate); --fw: var(--slate-wash); }
+.badge.deferred { --fc: var(--muted); --fw: var(--soft); }
+.badge.risk { --fc: var(--risk); --fw: var(--risk-wash); }
+
+/* Roadmap card: tried / what broke / how it was solved */
+.roadmap-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.roadmap-card > div { padding: 12px 16px; border-right: 1px solid var(--border-light); }
+.roadmap-card > div:last-child { border-right: none; }
+.roadmap-card .tried b { color: var(--slate); }
+.roadmap-card .broke b { color: var(--risk); }
+.roadmap-card .solved b { color: var(--forest); }
+.roadmap-card .head { grid-column: 1 / -1; padding: 10px 16px; border-bottom: 1px solid var(--border-light); border-right: none; font-weight: 600; background: var(--soft); }
+
+/* Fault card: symptom / root cause / fix */
+.fault-card { border-left: 4px solid var(--fc, var(--risk)); }
+.fault-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.fault-card dt { color: var(--muted); font-weight: 600; }
+.fault-card dd { margin: 0; }
+
+/* ---------- 9. Narrow screens ---------- */
+@media (max-width: 960px) {
+  .split { grid-template-columns: 1fr; }
+  .detail { position: static; max-height: none; }
+  .roadmap-card { grid-template-columns: 1fr; }
+  .roadmap-card > div { border-right: none; border-bottom: 1px solid var(--border-light); }
+}
+@media (max-width: 600px) {
+  .wrap, .suite-nav .inner { padding-left: 16px; padding-right: 16px; }
+  header.page-head h1 { font-size: 1.35rem; }
+  .io, .fault-card dl { grid-template-columns: 1fr; }
+}
+/* ==== SUITE SHARED END ==== */
+
+/* Portfolio integration: top bar and page pager */
+.pf-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  margin: 16px 0 0; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.pf-topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 12.5px; line-height: 1.35; }
+.pf-btn:hover { border-color: var(--forest); background: var(--forest-wash); color: var(--ink); }
+.pf-btn-primary { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+.pf-btn-primary:hover { background: var(--forest); color: var(--surface); filter: brightness(.9); }
+.pf-badge { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 9px;
+  background: var(--soft); border: 1px solid var(--border-light); border-radius: 6px; }
+.pf-pager { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pf-pager-card { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.pf-pager-card:hover { border-color: var(--forest); background: var(--forest-wash); }
+.pf-pager-card.next { text-align: right; }
+.pf-pager-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--forest); }
+.pf-pager-title { font-size: 13.5px; font-weight: 600; }
+@media (max-width: 760px) { .pf-pager { grid-template-columns: 1fr; } .pf-pager-card.next { text-align: left; } }
+</style>
+</head>
+<body>
+<nav class="suite-nav" data-page="overview"></nav>
+
+<main class="wrap">
+<nav class="pf-topbar" aria-label="Architecture suite navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/job-apply-agent/">← JobApply Agent Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Page 1 / 5</span><a class="pf-btn" href="/job-apply-agent-details/backend_layers/">Next →</a><a class="pf-btn" href="/zh/job-apply-agent-details/overview/" hreflang="zh-CN" title="切换到中文版">中文</a></div></nav>
+  <header class="page-head">
+    <h1>System Overview</h1>
+    <p class="sub">JobApply runs entirely on the user's own computer. The React frontend talks to the Spring Boot backend over REST and a single SSE event stream. The backend calls models, runs searches and reads web pages, and starts a Playwright MCP child process that drives the Chrome the user is already using, over CDP. All data is stored as files under <code>storage/</code>; there is no database. The final submit is always clicked by the user in Chrome.</p>
+  </header>
+
+  <nav class="tabs">
+    <a data-tab="diagram">Interactive diagram</a>
+    <a data-tab="components">Component list</a>
+    <a data-tab="pages">Pages</a>
+  </nav>
+
+  <!-- Interactive diagram -->
+  <section class="tab-panel" id="tab-diagram">
+    <div class="legend">
+      <span class="tone-forest"><i></i>Local process</span>
+      <span class="tone-ochre"><i></i>User and the user's Chrome</span>
+      <span class="tone-slate"><i></i>External service</span>
+      <span class="tone-muted"><i></i>Local files</span>
+      <span><i class="line"></i>Request / call</span>
+      <span><i class="line dashed"></i>Push / launch</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Hover to trace upstream/downstream, click for details</span>
+          <button class="btn" type="button" data-reset="map">Reset</button>
+        </div>
+        <svg id="map" aria-label="JobApply processes and external dependencies"></svg>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- Component list -->
+  <section class="tab-panel" id="tab-components">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Component</th><th>Technology</th><th>Entry files</th><th>Communication</th></tr></thead>
+        <tbody>
+          <tr><td>Frontend UI</td><td>React 19 + Vite (TypeScript)</td><td><span class="path">frontend/src/main.tsx</span><br><span class="path">frontend/src/api.ts</span></td><td>REST <code>/api/*</code>; SSE <code>GET /api/events</code> (global, <code>?session=</code>, <code>?job=</code>)</td></tr>
+          <tr class="highlight-row"><td>Backend</td><td>Spring Boot (Java 25), listens on 127.0.0.1 only</td><td><span class="path">backend/src/main/java/jobapply/JobApplyApplication.java</span><br><span class="path">backend/src/main/resources/application.yml</span></td><td>To the frontend: HTTP + SSE; outbound: HTTPS; to the browser: MCP</td></tr>
+          <tr><td>Local request guard</td><td>Servlet filter</td><td><span class="path">backend/src/main/java/jobapply/api/LocalRequestGuard.java</span></td><td>Requests with an Origin header are allowed only from the local frontend address; write requests must be JSON</td></tr>
+          <tr><td>Event stream</td><td>SSE (in-memory ring buffer + Last-Event-ID replay)</td><td><span class="path">backend/src/main/java/jobapply/api/EventController.java</span><br><span class="path">backend/src/main/java/jobapply/workflow/RuntimeEvents.java</span></td><td>Backend → frontend push of "what changed"; the frontend then re-reads over REST</td></tr>
+          <tr class="highlight-row"><td>Playwright MCP server process</td><td>Dev build: <code>npx -y @playwright/mcp@0.0.83</code>; packaged build: the bundled node runs <code>@playwright/mcp/cli.js</code>; one per app</td><td><span class="path">backend/src/main/java/jobapply/tools/PlaywrightMcpClient.java</span><br><span class="path">backend/src/main/java/jobapply/tools/BrowserSession.java</span><br><span class="path">backend/src/main/java/jobapply/tools/BrowserLaunch.java</span></td><td>Backend → MCP: Streamable HTTP (127.0.0.1, random port, one session per consumer)</td></tr>
+          <tr><td>User's Chrome</td><td>The user's own profile and login state</td><td>Launch arguments in <span class="path">backend/src/main/resources/application.yml</span> (<code>jobapply.browser.mcp</code>)</td><td>MCP → Chrome: CDP <code>ws://127.0.0.1:9222/devtools/browser</code></td></tr>
+          <tr><td>Model providers</td><td>Three API formats: openai, anthropic, chatgpt</td><td><span class="path">backend/src/main/java/jobapply/config/ModelFactory.java</span><br><span class="path">backend/src/main/java/jobapply/config/ModelRegistry.java</span><br><span class="path">backend/src/main/java/jobapply/config/ChatGptResponsesChatModel.java</span></td><td>HTTPS; the main loop uses streaming</td></tr>
+          <tr><td>Search and page reading</td><td>DuckDuckGo, SearXNG (when a URL is configured), Brave (when a key is set); the backend reads pages directly</td><td><span class="path">backend/src/main/java/jobapply/tools/WebSearch.java</span><br><span class="path">backend/src/main/java/jobapply/tools/WebFetch.java</span></td><td>HTTPS; every request and redirect passes <code>WebUrlPolicy</code> first</td></tr>
+          <tr><td>File storage</td><td>Markdown + YAML frontmatter, JSONL, JSON, CSV</td><td><span class="path">backend/src/main/java/jobapply/persistence/StorageLayout.java</span><br><span class="path">backend/src/main/java/jobapply/persistence/AtomicFiles.java</span></td><td>The backend process reads and writes <code>storage/</code></td></tr>
+          <tr><td>macOS shell</td><td>Swift + WKWebView</td><td><span class="path">appbuild/macos/JobApply/main.swift</span><br><span class="path">backend/src/main/resources/application-macapp.yml</span></td><td>Starts the bundled Java backend; the window loads <code>http://127.0.0.1:8088/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Ports: in development the backend uses the Spring Boot default 8080, and the Vite dev server on 5173 proxies <code>/api</code> to it (<span class="path">frontend/vite.config.ts</span>). In packaged builds (<code>macapp</code> / <code>desktop</code> profile) the backend runs on 8088 and serves the <code>frontend/dist</code> static pages itself.</p>
+  </section>
+
+  <!-- Pages -->
+  <section class="tab-panel" id="tab-pages">
+    <div class="card-grid" id="page-cards"></div>
+  </section>
+<nav class="pf-pager" aria-label="Page pagination"><a class="pf-pager-card prev" href="/projects/job-apply-agent/"><span class="pf-pager-kicker">← Back to Case Study</span><span class="pf-pager-title">JobApply Agent</span></a><a class="pf-pager-card next" href="/job-apply-agent-details/backend_layers/"><span class="pf-pager-kicker">Next (2/5) →</span><span class="pf-pager-title">Backend Layers</span></a></nav>
+</main>
+
+<script>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared behavior of the JobApply architecture suite: copied verbatim into every page. Pages only declare data in
+ * the PAGE DATA block below; this block handles navigation, tabs, drawing and interaction, with no framework or external resource. */
+(function () {
+  "use strict";
+
+  /* ---------- 1. Page list: the suite navigation is generated from here ---------- */
+  var PAGES = [
+    { file: "overview",          name: "Overview",       desc: "Processes, external dependencies and how they communicate" },
+    { file: "backend_layers", name: "Backend Layers",   desc: "Main classes and file paths in each layer, from api to domain" },
+    { file: "agent_runtime",  name: "Agent Runtime", desc: "AgentLoopEngine loop, plugins, Modes, tools, Skills and the submit guard" },
+    { file: "flows",          name: "End-to-End Flows", desc: "From finding jobs to status checks: which classes each step passes through" },
+    { file: "state_and_data", name: "State & Data", desc: "Application state machine, storage layout, Job.extra" }
+  ];
+
+  var BASE = "/job-apply-agent-details/";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var diagrams = [];
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Estimate text width without measuring the DOM: CJK characters count as 1 em, others as 0.6 em
+  function textWidth(s, size) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 0x2E80 ? size : size * 0.6;
+    return w;
+  }
+
+  /* ---------- 2. Theme: system / light / dark, remembered in this browser ---------- */
+  var THEMES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
+  function readTheme() { try { return localStorage.getItem("jobapply-suite-theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("jobapply-suite-theme", t); } catch (e) { /* if storage is unavailable, apply for this visit only */ }
+    var b = document.getElementById("theme-toggle");
+    if (b) b.textContent = THEME_LABEL[t];
+  }
+  applyTheme(readTheme());
+
+  /* ---------- 3. Suite navigation: nav.suite-nav[data-page] ---------- */
+  function renderNav() {
+    var nav = document.querySelector("nav.suite-nav");
+    if (!nav) return;
+    var current = nav.getAttribute("data-page");
+    var inner = document.createElement("div");
+    inner.className = "inner";
+    var brand = document.createElement("span");
+    brand.className = "brand";
+    brand.textContent = "JobApply Architecture";
+    inner.appendChild(brand);
+    PAGES.forEach(function (p) {
+      var link = document.createElement("a");
+      link.href = BASE + p.file + "/";
+      link.title = p.desc;
+      link.textContent = p.name;
+      if (p.file === current) link.setAttribute("aria-current", "page");
+      inner.appendChild(link);
+    });
+    var spacer = document.createElement("span");
+    spacer.className = "spacer";
+    inner.appendChild(spacer);
+    var toggle = document.createElement("button");
+    toggle.className = "btn";
+    toggle.id = "theme-toggle";
+    toggle.type = "button";
+    inner.appendChild(toggle);
+    nav.textContent = "";
+    nav.appendChild(inner);
+    var btn = document.getElementById("theme-toggle");
+    btn.addEventListener("click", function () {
+      var t = THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
+      applyTheme(t);
+    });
+    applyTheme(readTheme());
+  }
+
+  /* ---------- 4. In-page tabs: a[data-tab=x] in nav.tabs maps to section#tab-x; deep links #x or #x/nodeId ---------- */
+  function tabLinks() { return Array.prototype.slice.call(document.querySelectorAll("nav.tabs a[data-tab]")); }
+  function setTab(name) {
+    var links = tabLinks();
+    if (!links.length) return;
+    if (!document.getElementById("tab-" + name)) name = links[0].getAttribute("data-tab");
+    links.forEach(function (a) {
+      var on = a.getAttribute("data-tab") === name;
+      a.setAttribute("aria-selected", on ? "true" : "false");
+      var panel = document.getElementById("tab-" + a.getAttribute("data-tab"));
+      if (panel) panel.classList.toggle("active", on);
+    });
+  }
+  function currentTab() {
+    var a = document.querySelector('nav.tabs a[aria-selected="true"]');
+    return a ? a.getAttribute("data-tab") : "";
+  }
+  function initTabs() {
+    var links = tabLinks();
+    links.forEach(function (a) {
+      a.setAttribute("role", "tab");
+      a.setAttribute("href", "#" + a.getAttribute("data-tab"));
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        setTab(a.getAttribute("data-tab"));
+        history.replaceState(null, "", "#" + a.getAttribute("data-tab"));
+      });
+    });
+    setTab(location.hash.slice(1).split("/")[0]);
+  }
+  function hashNode() { return decodeURIComponent(location.hash.slice(1).split("/")[1] || ""); }
+
+  /* ---------- 5. Interactive diagram ---------- */
+  var SIDES = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+
+  function anchor(n, side, shift) {
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    shift = shift || 0;
+    if (side === "left") return [n.x, cy + shift];
+    if (side === "right") return [n.x + n.w, cy + shift];
+    if (side === "top") return [cx + shift, n.y];
+    return [cx + shift, n.y + n.h];
+  }
+
+  // Path and label position of one edge. Without fromSide/toSide, sides are picked from the nodes' relative position
+  function edgeGeometry(e, a, b) {
+    if (e.d) return { d: e.d, lx: e.lx, ly: e.ly };
+    var dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    var horiz = Math.abs(dx) >= Math.abs(dy);
+    var fs = e.fromSide || (horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "bottom" : "top"));
+    var ts = e.toSide || (horiz ? (dx > 0 ? "left" : "right") : (dy > 0 ? "top" : "bottom"));
+    var off = e.offset || 0;
+    var p1 = anchor(a, fs, e.fromShift !== undefined ? e.fromShift : off);
+    var p2 = anchor(b, ts, e.toShift !== undefined ? e.toShift : off);
+    var k = Math.max(20, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.4);
+    var c1 = [p1[0] + SIDES[fs][0] * k, p1[1] + SIDES[fs][1] * k];
+    var c2 = [p2[0] + SIDES[ts][0] * k, p2[1] + SIDES[ts][1] * k];
+    var r = function (v) { return Math.round(v * 10) / 10; };
+    return {
+      d: "M" + r(p1[0]) + "," + r(p1[1]) + " C" + r(c1[0]) + "," + r(c1[1]) + " " + r(c2[0]) + "," + r(c2[1]) + " " + r(p2[0]) + "," + r(p2[1]),
+      lx: e.lx !== undefined ? e.lx : 0.125 * p1[0] + 0.375 * c1[0] + 0.375 * c2[0] + 0.125 * p2[0],
+      ly: e.ly !== undefined ? e.ly : 0.125 * p1[1] + 0.375 * c1[1] + 0.375 * c2[1] + 0.125 * p2[1]
+    };
+  }
+
+  function drawNode(svg, n) {
+    var g = el("g", {
+      "class": "dg-node tone-" + (n.tone || "muted"), "data-id": n.id, transform: "translate(" + n.x + "," + n.y + ")",
+      tabindex: 0, role: "button", "aria-label": n.title
+    }, svg);
+    el("rect", { "class": "card", width: n.w, height: n.h, rx: 8 }, g);
+    el("path", { "class": "stripe", d: "M0 6 Q0 0 6 0 H" + (n.w - 6) + " Q" + n.w + " 0 " + n.w + " 6 Z" }, g);
+    el("text", { "class": "title", x: 14, y: 32 }, g).textContent = n.title;
+    var y = 32;
+    if (n.sub) { y = 52; el("text", { "class": "subtitle", x: 14, y: y }, g).textContent = n.sub; }
+    var cx = 14, cy = y + 10;
+    (n.chips || []).forEach(function (c) {
+      var w = textWidth(c, 11.5) + 12;
+      if (cx + w > n.w - 10 && cx > 14) { cx = 14; cy += 22; }
+      var chip = el("g", { "class": "chip", transform: "translate(" + cx + "," + cy + ")" }, g);
+      el("rect", { width: w, height: 18, rx: 4 }, chip);
+      el("text", { x: 6, y: 13 }, chip).textContent = c;
+      cx += w + 6;
+    });
+    return g;
+  }
+
+  function drawEdge(svg, e, a, b, ids) {
+    var geo = edgeGeometry(e, a, b);
+    var g = el("g", { "class": "dg-edge" + (e.dashed ? " dashed" : "") }, svg);
+    var p = el("path", { d: geo.d, "marker-end": "url(#" + ids.ar + ")" }, g);
+    if (e.both) p.setAttribute("marker-start", "url(#" + ids.ar + ")");
+    if (e.label) {
+      var w = textWidth(e.label, 12) + 14;
+      var lab = el("g", { "class": "elabel", transform: "translate(" + (geo.lx - w / 2) + "," + (geo.ly - 10) + ")" }, g);
+      el("rect", { width: w, height: 20, rx: 10 }, lab);
+      el("text", { x: 7, y: 14 }, lab).textContent = e.label;
+    }
+    return { g: g, path: p };
+  }
+
+  function Diagram(cfg) {
+    var self = this;
+    this.cfg = cfg;
+    this.svg = document.getElementById(cfg.svg);
+    this.panel = document.getElementById(cfg.panel);
+    this.info = cfg.info || {};
+    this.nodes = {};
+    this.tour = cfg.tour || cfg.nodes.map(function (n) { return n.id; });
+    this.selected = null;
+    var svg = this.svg;
+    svg.setAttribute("viewBox", "0 0 " + cfg.width + " " + cfg.height);
+    svg.setAttribute("role", "img");
+    svg.innerHTML = "";
+    var ids = { ar: cfg.svg + "-ar", arh: cfg.svg + "-arh" };
+    this.ids = ids;
+    var defs = el("defs", {}, svg);
+    [[ids.ar, "arrow-head"], [ids.arh, "arrow-head hl"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", "class": m[1] }, mk);
+    });
+    (cfg.groups || []).forEach(function (gr) {
+      var g = el("g", { "class": "dg-group" }, svg);
+      el("rect", { x: gr.x, y: gr.y, width: gr.w, height: gr.h, rx: 10 }, g);
+      el("text", { x: gr.x + 12, y: gr.y + 18 }, g).textContent = gr.label;
+    });
+    cfg.nodes.forEach(function (n) {
+      n.w = n.w || 190; n.h = n.h || 100;
+      self.nodes[n.id] = n;
+    });
+    this.edges = (cfg.edges || []).map(function (e) {
+      var a = self.nodes[e.from], b = self.nodes[e.to];
+      if (!a || !b) throw new Error("Edge references a missing node: " + e.from + " -> " + e.to);
+      var r = drawEdge(svg, e, a, b, ids);
+      return { from: e.from, to: e.to, g: r.g, path: r.path };
+    });
+    cfg.nodes.forEach(function (n) { n.g = drawNode(svg, n); });
+
+    svg.addEventListener("mouseover", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    svg.addEventListener("mouseleave", function () { self.highlight(self.selected); });
+    svg.addEventListener("click", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.select(t.getAttribute("data-id"), true);
+    });
+    svg.addEventListener("keydown", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); self.select(t.getAttribute("data-id"), true); }
+    });
+    svg.addEventListener("focusin", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    document.querySelectorAll('[data-reset="' + cfg.svg + '"]').forEach(function (b) {
+      b.addEventListener("click", function () { self.select(cfg.start || self.tour[0], true); });
+    });
+  }
+
+  // Upstream: follow edges backwards; downstream: follow them forwards. The chain is highlighted, the rest dimmed
+  Diagram.prototype.chain = function (id) {
+    var nodes = {}, edges = [];
+    nodes[id] = true;
+    [["from", "to"], ["to", "from"]].forEach(function (dir) {
+      var seen = {}, queue = [id];
+      seen[id] = true;
+      while (queue.length) {
+        var cur = queue.shift();
+        this.edges.forEach(function (e) {
+          if (e[dir[0]] !== cur) return;
+          if (edges.indexOf(e) < 0) edges.push(e);
+          var nxt = e[dir[1]];
+          nodes[nxt] = true;
+          if (!seen[nxt]) { seen[nxt] = true; queue.push(nxt); }
+        });
+      }
+    }, this);
+    return { nodes: nodes, edges: edges };
+  };
+
+  Diagram.prototype.highlight = function (id) {
+    var self = this;
+    var c = id && this.nodes[id] ? this.chain(id) : null;
+    Object.keys(this.nodes).forEach(function (k) {
+      self.nodes[k].g.classList.toggle("dim", !!c && !c.nodes[k]);
+    });
+    this.edges.forEach(function (e) {
+      var on = !!c && c.edges.indexOf(e) >= 0;
+      e.g.classList.toggle("hl", on);
+      e.g.classList.toggle("dim", !!c && !on);
+      e.path.setAttribute("marker-end", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+      if (e.path.hasAttribute("marker-start")) e.path.setAttribute("marker-start", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+    });
+  };
+
+  Diagram.prototype.select = function (id, updateHash) {
+    var self = this;
+    if (!this.nodes[id] && !this.info[id]) return;
+    this.selected = id;
+    Object.keys(this.nodes).forEach(function (k) { self.nodes[k].g.classList.toggle("sel", k === id); });
+    this.highlight(id);
+    this.renderPanel(id);
+    if (updateHash && currentTab()) history.replaceState(null, "", "#" + currentTab() + "/" + encodeURIComponent(id));
+  };
+
+  Diagram.prototype.step = function (delta) {
+    var i = this.tour.indexOf(this.selected);
+    var n = this.tour.length;
+    this.select(this.tour[i < 0 ? 0 : (i + delta + n) % n], true);
+  };
+
+  function titleOf(d, id) {
+    var i = d.info[id], n = d.nodes[id];
+    return (i && i.title) || (n && n.title) || id;
+  }
+
+  // Detail panel. Every INFO field is optional; values are HTML fragments written by the page author
+  Diagram.prototype.renderPanel = function (id) {
+    if (!this.panel) return;
+    var self = this;
+    var d = this.info[id] || {}, n = this.nodes[id] || {};
+    var tone = d.tone || n.tone || "muted";
+    var paths = d.paths || [];
+    var h = '<div class="kick"><i></i>' + (d.kicker || "") + "</div><h2>" + titleOf(this, id) + "</h2>";
+    if (paths.length) h += '<ul class="paths">' + paths.map(function (p) { return '<li><span class="path">' + p + "</span></li>"; }).join("") + "</ul>";
+    if (d.one) h += '<p class="one">' + d.one + "</p>";
+    if (d.io && d.io.length) h += '<h3>Input / Output</h3><div class="io">' + d.io.map(function (r) { return "<b>" + r[0] + "</b><div>" + r[1] + "</div>"; }).join("") + "</div>";
+    if (d.points && d.points.length) h += "<h3>Key points</h3><ul>" + d.points.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    if (d.verify && d.verify.length) h += "<h3>Verify / Locate</h3><ul>" + d.verify.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    var i = this.tour.indexOf(id), len = this.tour.length;
+    if (len > 1) {
+      var prev = this.tour[i < 0 ? len - 1 : (i - 1 + len) % len], next = this.tour[i < 0 ? 0 : (i + 1) % len];
+      h += '<div class="step-nav"><button class="btn" type="button" data-step="-1" title="' + titleOf(this, prev) + '">← Previous</button>' +
+        "<span>" + (i < 0 ? "-" : i + 1) + " / " + len + "  ←/→ keys to switch</span>" +
+        '<button class="btn" type="button" data-step="1" title="' + titleOf(this, next) + '">Next →</button></div>';
+    }
+    this.panel.className = "detail tone-" + tone;
+    this.panel.innerHTML = h;
+    this.panel.querySelectorAll("[data-step]").forEach(function (b) {
+      b.addEventListener("click", function () { self.step(+b.getAttribute("data-step")); });
+    });
+  };
+
+  function visible(node) { return !!(node && node.getClientRects().length); }
+
+  document.addEventListener("keydown", function (ev) {
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || ev.altKey || ev.metaKey || ev.ctrlKey) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    for (var i = 0; i < diagrams.length; i++) {
+      if (visible(diagrams[i].svg)) {
+        ev.preventDefault();
+        diagrams[i].step(ev.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
+    }
+  });
+
+  /* ---------- 6. Public interface ---------- */
+  function diagram(cfg) {
+    var d = new Diagram(cfg);
+    diagrams.push(d);
+    var target = hashNode();
+    d.select(target && (d.nodes[target] || d.info[target]) ? target : (cfg.start || d.tour[0]), false);
+    return d;
+  }
+
+  // When the hash changes on the same page (address bar, or an in-page link to #tab/nodeId), switch tab and select the node.
+  // Clicks on nodes and tabs use replaceState and do not trigger this. Nodes are looked up in the visible diagram first
+  window.addEventListener("hashchange", function () {
+    setTab(location.hash.slice(1).split("/")[0]);
+    var target = hashNode();
+    if (!target) return;
+    var has = function (d) { return !!(d.nodes[target] || d.info[target]); };
+    var hit = diagrams.filter(function (d) { return has(d) && visible(d.svg); });
+    if (!hit.length) hit = diagrams.filter(has).slice(0, 1);
+    hit.forEach(function (d) { d.select(target, false); });
+  });
+
+  renderNav();
+  initTabs();
+
+  window.Suite = { PAGES: PAGES, BASE: BASE, diagram: diagram, setTab: setTab };
+})();
+/* ==== SUITE SHARED END ==== */
+
+/* ==== PAGE DATA BEGIN ==== */
+/* Page data: nodes, edges, details, tour order, and a small page-specific script. Format: see README.md */
+var NODES = [
+  { id: "mac",    x: 20,  y: 20,   title: "macOS shell",      sub: "Packaged build only", tone: "forest", chips: ["Swift", "WKWebView"] },
+  { id: "user",   x: 20,  y: 180, title: "User",            sub: "Watches, answers", tone: "ochre", chips: ["Final submit"] },
+  { id: "chrome", x: 20,  y: 340, title: "User's Chrome",   sub: "Own profile & logins", tone: "ochre", chips: ["CDP :9222"] },
+  { id: "sites",  x: 20,  y: 500, title: "Job sites",        sub: "Jobs, forms, portals", tone: "slate", chips: ["ATS", "Portals"] },
+  { id: "fe",     x: 300, y: 180, title: "Frontend",            sub: "frontend/src", tone: "forest", chips: ["React 19", "Vite"] },
+  { id: "mcp",    x: 300, y: 340, title: "Playwright MCP",  sub: "Backend child proc.", tone: "forest", chips: ["@playwright/mcp"] },
+  { id: "be",     x: 620, y: 168, w: 220, h: 124, title: "Spring Boot backend", sub: "127.0.0.1, runs agent loop", tone: "forest", chips: ["Java 25", "api", "harness", "tools"] },
+  { id: "llm",    x: 940, y: 20,  w: 230,  title: "Model providers",      sub: "Set in Settings", tone: "slate", chips: ["openai", "anthropic", "chatgpt"] },
+  { id: "search", x: 940, y: 180, w: 230, title: "Search & web",      sub: "WebSearch / WebFetch", tone: "slate", chips: ["DuckDuckGo", "SearXNG", "Brave"] },
+  { id: "store",  x: 940, y: 340, w: 230, title: "File storage",        sub: "storage/, no database", tone: "muted", chips: ["md", "jsonl", "json"] }
+];
+
+var EDGES = [
+  { from: "mac",  to: "be",  label: "Start / restart backend", dashed: true, fromShift: -18, toSide: "top" },
+  { from: "mac",  to: "fe",  label: "WKWebView loads :8088", fromShift: 18, toSide: "top" },
+  { from: "user", to: "fe",  label: "Uses the UI" },
+  { from: "fe",   to: "be",  label: "REST /api/*", offset: -18 },
+  { from: "be",   to: "fe",  label: "SSE /api/events", dashed: true, offset: 18 },
+  { from: "be",   to: "mcp", label: "MCP · Streamable HTTP", fromSide: "bottom", toSide: "right" },
+  { from: "mcp",  to: "chrome", label: "CDP" },
+  { from: "user", to: "chrome", label: "Clicks final submit" },
+  { from: "chrome", to: "sites", label: "Browse / fill forms" },
+  { from: "be",   to: "llm",    label: "HTTPS streaming", fromShift: -34 },
+  { from: "be",   to: "search", label: "HTTPS" },
+  { from: "be",   to: "store",  label: "Read/write files", fromShift: 34 }
+];
+
+var INFO = {
+  mac: {
+    kicker: "Local process · packaged build", title: "macOS shell",
+    paths: ["appbuild/macos/JobApply/main.swift", "appbuild/macos/build.sh", "backend/src/main/resources/application-macapp.yml"],
+    one: "A WKWebView window. It starts, restarts and stops the bundled Java backend, then loads <code>http://127.0.0.1:8088/</code> to show the UI.",
+    io: [["Input", "The JRE, <code>jobapply.jar</code> and <code>frontend/dist</code> (copied as <code>web/</code>) bundled in the app"], ["Output", "The backend process (<code>--spring.profiles.active=macapp</code>) and one UI window"]],
+    points: ["If port 8088 is taken (usually by a running dev backend), it reports an error instead of taking over the port.", "The <code>macapp</code> profile makes Spring Boot serve the <code>web/</code> static pages directly, so Vite is not needed.", "Gives the web page a small bridge: choose a folder, restart the backend, reveal in Finder."],
+    verify: ["Backend log: <code>~/Library/Logs/JobApply/backend.log</code>.", "Windows / Linux have no shell; <code>config/OpenBrowser.java</code> opens the system default browser instead."]
+  },
+  user: {
+    kicker: "User", title: "User",
+    one: "Makes requests, watches progress and answers the agent's questions in the UI; clicks the final submit by hand in their own Chrome.",
+    points: ["The program never clicks the final submit for the user: buttons with hard submit words, Enter in a text field, and <code>submit: true</code> are all blocked (see <code>dev-limit.md</code>).", "When the agent gets stuck, it hands the tab off to the user, who hands it back when done."],
+    verify: ["The submit guard is in <span class=\"path\">backend/src/main/java/jobapply/harness/policies/SubmitGuard.java</span>."]
+  },
+  chrome: {
+    kicker: "User's Chrome", title: "User's Chrome",
+    paths: ["backend/src/main/resources/application.yml"],
+    one: "The agent works inside the Chrome the user is already using: the user's own profile, Google account, login state and sync. It does not launch a separate blank browser.",
+    io: [["Connection", "Playwright MCP connects directly to <code>ws://127.0.0.1:9222/devtools/browser</code>"], ["Prerequisite", "Turn on remote debugging at <code>chrome://inspect/#remote-debugging</code>; Chrome asks for permission once on the first connection"]],
+    points: ["Uses 127.0.0.1, not localhost: Chrome listens on IPv4 only.", "Does not use <code>--cdp-endpoint chrome</code>: that needs to read files in the Chrome profile folder, which macOS blocks in the packaged app.", "All applications share one CDP connection; each application opens its own tab."],
+    verify: ["The message shown when the connection fails is in <span class=\"path\">backend/src/main/java/jobapply/tools/PlaywrightMcpClient.java</span> (\"127.0.0.1:9222 is not listening\").", "\"Reconnect\" in the UI calls <code>POST /api/browser/reconnect</code> (<span class=\"path\">backend/src/main/java/jobapply/api/BrowserController.java</span>)."]
+  },
+  sites: {
+    kicker: "External service", title: "Job sites",
+    one: "Job pages, application forms and post-application portals. The agent opens and fills them through Chrome; public job APIs and static pages can also be read directly by the backend.",
+    points: ["The model adapts to whatever page it meets; the code has no fixed per-site flows.", "Direct page reads by the backend go through <code>WebFetch</code>, with a delay between two requests to the same host."],
+    verify: ["All browser-side actions pass through <span class=\"path\">backend/src/main/java/jobapply/harness/policies/BrowserToolPolicy.java</span>."]
+  },
+  fe: {
+    kicker: "Local process", title: "Frontend",
+    paths: ["frontend/src/main.tsx", "frontend/src/api.ts", "frontend/src/chat/eventStream.ts", "frontend/src/chat/useLiveUpdates.ts", "frontend/vite.config.ts"],
+    one: "A React 19 + Vite single-page UI. All reads and writes go through the REST calls in <code>api.ts</code>; changes are signaled by one SSE event stream.",
+    io: [["Requests", "REST <code>/api/*</code> (JSON; multipart for uploading original documents and attachments)"], ["Push", "<code>GET /api/events</code>, <code>?session=</code>, <code>?job=</code>; only one EventSource per URL"]],
+    points: ["On an event, <code>useLiveUpdates</code> debounces for 250ms and then re-reads; while a run is active there is also a 30-second fallback poll.", "<code>delta</code> events do not trigger a re-read; they are appended directly to the streaming bubble.", "In development Vite runs on 5173 and proxies <code>/api</code> to 127.0.0.1:8080."],
+    verify: ["Module map: <span class=\"path\">frontend/src/CONTEXT.md</span>.", "In the browser dev tools Network tab, check that <code>/api/events</code> stays open."]
+  },
+  mcp: {
+    kicker: "Local process · child process", title: "Playwright MCP server process",
+    paths: ["backend/src/main/java/jobapply/tools/PlaywrightMcpClient.java", "backend/src/main/java/jobapply/tools/BrowserSession.java", "backend/src/main/java/jobapply/tools/OwnerBrowser.java", "backend/src/main/java/jobapply/tools/BrowserLaunch.java", "backend/src/main/java/jobapply/config/BrowserMcpProperties.java"],
+    one: "The backend starts one Playwright MCP server process for the whole app (dev build: <code>npx -y @playwright/mcp@0.0.83</code>; packaged build: the node bundled in the app). It holds the only CDP connection to Chrome; the backend opens one MCP session per consumer.",
+    io: [["Backend → MCP", "Streamable HTTP, <code>--port &lt;random&gt; --host 127.0.0.1 --shared-browser-context</code>"], ["MCP → Chrome", "CDP; arguments in <code>jobapply.browser.mcp.args</code>"]],
+    points: ["<code>BrowserSession</code>: the single global connection and its state, plus an idle keep-alive session so the connection does not drop on its own.", "<code>OwnerBrowser</code>: the session for one application or one research run, with its own current tab; locks are per consumer.", "The child process receives only two environment variables, PATH and HOME; logs record only the tool name and duration, not the returned content.", "A normal call with no reply after 30 seconds counts as stuck, not disconnected; establishing the connection waits up to 60 seconds (for the user to click Allow)."],
+    verify: ["Every call passes <code>BrowserToolPolicy</code> first; rejected calls are never sent.", "MCP output directory: <code>storage/cache/playwright-mcp/</code>, cleared on connect and on shutdown.", "The launch command depends on the profile: <code>application.yml</code>, <code>application-macapp.yml</code>, <code>application-desktop.yml</code>."]
+  },
+  be: {
+    kicker: "Local process", title: "Spring Boot backend",
+    paths: ["backend/src/main/java/jobapply/JobApplyApplication.java", "backend/src/main/java/jobapply/api/LocalRequestGuard.java", "backend/src/main/java/jobapply/api/EventController.java", "backend/src/main/java/jobapply/workflow/RuntimeEvents.java", "backend/src/main/resources/application.yml"],
+    one: "The hub of the system: serves REST and SSE, runs the agent loop (model-driven, with tool execution), manages the browser connection, and reads and writes <code>storage/</code>.",
+    io: [["Input", "REST requests from the frontend; tool calls returned by the model"], ["Output", "SSE events, model requests, MCP calls, file writes"]],
+    points: ["<code>server.address: 127.0.0.1</code>: listens on the local machine only.", "<code>LocalRequestGuard</code>: requests with an Origin header are allowed only from the local frontend address, and write requests must be JSON (uploads excepted).", "<code>RuntimeEvents</code> only says \"what changed\"; the source of truth is the files. After an SSE disconnect, missed events are replayed using Last-Event-ID.", "Layers: api → workflow → agents → harness → tools / memory → persistence → domain (domain is the lowest layer; persistence depends on domain). See the \"Backend Layers\" page."],
+    verify: ["<code>cd backend && mvn -B clean verify</code> (set <code>JAVA_HOME</code> to openjdk@25 first).", "Each package's <code>CONTEXT.md</code> is its module map."]
+  },
+  llm: {
+    kicker: "External service", title: "Model providers",
+    paths: ["backend/src/main/java/jobapply/config/ModelFactory.java", "backend/src/main/java/jobapply/config/ModelRegistry.java", "backend/src/main/java/jobapply/config/ChatGptResponsesChatModel.java", "backend/src/main/java/jobapply/config/ModelPresets.java"],
+    one: "Creates a model from the API format (openai / anthropic / chatgpt), base URL, model name and key. Saved settings are hot-swapped without a restart.",
+    io: [["openai format", "OpenAI and compatible APIs such as Gemini, DeepSeek, Qwen, Kimi, Zhipu, OpenRouter and Ollama"], ["anthropic format", "Anthropic Messages API"], ["chatgpt format", "Uses a ChatGPT plan's quota through the Responses API (<code>ChatGptResponsesChatModel</code>)"]],
+    points: ["The base URL and key are always passed explicitly; the SDK is not allowed to read process environment variables.", "Only tool definitions are given to the model; tool calls are executed by the agent loop itself.", "A missing configuration raises an explicit error; no defaults are guessed."],
+    verify: ["Connection test on the Settings page: <span class=\"path\">backend/src/main/java/jobapply/config/ConnectionTester.java</span>."]
+  },
+  search: {
+    kicker: "External service", title: "Search and page reading",
+    paths: ["backend/src/main/java/jobapply/tools/WebSearch.java", "backend/src/main/java/jobapply/tools/WebFetch.java", "backend/src/main/java/jobapply/harness/policies/WebUrlPolicy.java", "backend/src/main/java/jobapply/config/SearchProperties.java"],
+    one: "<code>WebSearch</code> tries DuckDuckGo (no key needed), a local SearXNG (only when a URL is configured) and Brave (only with a key), in that order. <code>WebFetch</code> lets the backend read a web page directly and convert it to text.",
+    points: ["The model can name which source to use. Otherwise free sources go first, and on failure the next one is tried; if all fail, the reason for each is reported to the model.", "Identical queries are cached for 20 minutes.", "<code>WebFetch</code> passes <code>WebUrlPolicy</code> before every request and redirect; the full text of long pages is saved to <code>storage/cache/web/</code>.", "When there is too little content (a single-page app that needs rendering), it reads through the browser instead."],
+    verify: ["SearXNG URL: <code>jobapply.search.searxng-url</code> in <code>application.yml</code> (empty by default)."]
+  },
+  store: {
+    kicker: "Local files", title: "File storage",
+    paths: ["backend/src/main/java/jobapply/persistence/StorageLayout.java", "backend/src/main/java/jobapply/persistence/AtomicFiles.java", "backend/src/main/java/jobapply/persistence/EventLog.java"],
+    one: "All data is files under <code>storage/</code>: Markdown + YAML frontmatter, JSONL events, JSON run state, CSV exports. There is no database, and the data is not tracked in git.",
+    points: ["<code>StorageLayout</code> is the single source of all paths; IDs are validated before a path is built.", "<code>events.jsonl</code> and <code>transcript.jsonl</code> are append-only.", "Secret files (<code>.env</code>-style files under <code>storage/settings/</code>) are never read or modified by agents; see <code>dev-limit.md</code>.", "Directory and state details are on the \"State & Data\" page."],
+    verify: ["Module map: <span class=\"path\">backend/src/main/java/jobapply/persistence/CONTEXT.md</span>."]
+  }
+};
+
+var TOUR = ["user", "fe", "be", "llm", "search", "store", "mcp", "chrome", "sites", "mac"];
+
+Suite.diagram({ svg: "map", panel: "detail", width: 1190, height: 620, nodes: NODES, edges: EDGES, info: INFO, tour: TOUR, start: "be" });
+
+/* Page cards: generated from the suite's page list, consistent with the top navigation */
+var TONES = ["forest", "slate", "ochre", "forest", "slate", "ochre"];
+(function () {
+  var grid = document.getElementById("page-cards");
+  Suite.PAGES.filter(function (p) { return p.file !== "overview"; }).forEach(function (p, i) {
+    var card = document.createElement("a");
+    card.className = "section-card tone-" + TONES[i];
+    card.href = Suite.BASE + p.file + "/";
+    var h = document.createElement("h3");
+    h.textContent = p.name;
+    var d = document.createElement("p");
+    d.className = "muted";
+    d.textContent = p.desc;
+    var s = document.createElement("span");
+    s.className = "path";
+    s.textContent = Suite.BASE + p.file + "/";
+    card.appendChild(h); card.appendChild(d); card.appendChild(s);
+    grid.appendChild(card);
+  });
+})();
+/* ==== PAGE DATA END ==== */
+</script>
+</body>
+</html>
