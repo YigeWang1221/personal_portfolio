@@ -24,7 +24,7 @@ const CLAIM_ID = /\b(?:KK|HPC|CN|LORA|F1|QA|EQ|FS|SB|DS|PSA)-\d{2}\b/;
 const SITE_SCRIPT = '/js/site.js';
 const CHAT_SCRIPT = '/js/chat.js';
 const ALLOWED_SCRIPTS = new Set(siteConfig.chatEnabled ? [SITE_SCRIPT, CHAT_SCRIPT] : [SITE_SCRIPT]);
-const SPEC_HTML_RE = /^(?:zh\/)?fx-quant-trading-details\/[a-z0-9_]+\/index\.html$/;
+const SPEC_HTML_RE = /^(?:zh\/)?(?:fx-quant-trading|job-apply-agent)-details\/[a-z0-9_]+\/index\.html$/;
 const SPEC_VENDOR_SCRIPTS = new Set(['/vendor/katex/katex.min.js', '/vendor/katex/contrib/auto-render.min.js']);
 
 const problems = [];

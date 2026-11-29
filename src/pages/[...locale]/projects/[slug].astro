@@ -11,6 +11,7 @@ import ProjectLinks from '../../../components/ProjectLinks.astro';
 import TitleGitHub from '../../../components/TitleGitHub.astro';
 import ModelEvolutionExplorer from '../../../components/ModelEvolutionExplorer.astro';
 import FxSpecsCallout from '../../../components/FxSpecsCallout.astro';
+import JobApplySpecsCallout from '../../../components/JobApplySpecsCallout.astro';
 import FxOutcomeLines from '../../../components/FxOutcomeLines.astro';
 import { LOCALES, localeParam, localePath, type Locale } from '../../../lib/i18n';
 import { getContent, t, type Project } from '../../../lib/content/load';
@@ -64,6 +65,7 @@ const focusTitles = project.focusIds.map((id) => focus.find((f) => f.id === id)!
     </header>
 
     {m.slug === 'fx-quant-trading' && <FxSpecsCallout locale={locale} />}
+    {m.slug === 'job-apply-agent' && <JobApplySpecsCallout locale={locale} />}
 
     {lead && (
       <div class="project-lead">

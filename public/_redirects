@@ -29,3 +29,9 @@
 /fx-quant-trading-details/     /fx-quant-trading-details/system_structure/     301
 /zh/fx-quant-trading-details   /zh/fx-quant-trading-details/system_structure/  301
 /zh/fx-quant-trading-details/  /zh/fx-quant-trading-details/system_structure/  301
+
+# JobApply architecture suite root redirects.
+/job-apply-agent-details      /job-apply-agent-details/overview/     301
+/job-apply-agent-details/     /job-apply-agent-details/overview/     301
+/zh/job-apply-agent-details   /zh/job-apply-agent-details/overview/  301
+/zh/job-apply-agent-details/  /zh/job-apply-agent-details/overview/  301

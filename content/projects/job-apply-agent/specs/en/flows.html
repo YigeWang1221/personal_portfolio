@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobApply End-to-End Flows</title>
+<style>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared styles of the JobApply architecture suite: copied verbatim into every page, never edited per page. */
+
+/* ---------- 1. Colors and sizes ---------- */
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --risk: #9B3B2E;
+  --risk-wash: #F7E9E6;
+  --shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 4px 12px rgba(23, 37, 31, .05);
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+    --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+    --forest: #5FB08E; --forest-wash: #1E3329;
+    --slate: #8CB0CF; --slate-wash: #1F2C38;
+    --ochre: #D2AE67; --ochre-wash: #352C1A;
+    --risk: #E08B7C; --risk-wash: #3A2320;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+  --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+  --forest: #5FB08E; --forest-wash: #1E3329;
+  --slate: #8CB0CF; --slate-wash: #1F2C38;
+  --ochre: #D2AE67; --ochre-wash: #352C1A;
+  --risk: #E08B7C; --risk-wash: #3A2320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+/* Tone classes: set --fc (foreground) and --fw (wash) for nodes, badges and cards */
+.tone-forest { --fc: var(--forest); --fw: var(--forest-wash); }
+.tone-slate  { --fc: var(--slate);  --fw: var(--slate-wash); }
+.tone-ochre  { --fc: var(--ochre);  --fw: var(--ochre-wash); }
+.tone-ink    { --fc: var(--ink);    --fw: var(--soft); }
+.tone-muted  { --fc: var(--muted);  --fw: var(--soft); }
+.tone-risk   { --fc: var(--risk);   --fw: var(--risk-wash); }
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.65 var(--font);
+}
+a { color: var(--slate); }
+code, .path { font-family: var(--mono); font-size: .86em; }
+code { background: var(--soft); border: 1px solid var(--border-light); border-radius: 4px; padding: 0 .3em; }
+.path { color: var(--forest); word-break: break-all; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px 64px; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+
+/* ---------- 3. Top: suite navigation + page header ---------- */
+.suite-nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface); border-bottom: 1px solid var(--border-light);
+}
+.suite-nav .inner {
+  max-width: 1320px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; gap: 4px; overflow-x: auto;
+}
+.suite-nav .brand { font-weight: 700; margin-right: 12px; white-space: nowrap; }
+.suite-nav a {
+  padding: 12px 10px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; font-size: .92rem;
+}
+.suite-nav a:hover { color: var(--ink); }
+.suite-nav a[aria-current="page"] { color: var(--forest); border-bottom-color: var(--forest); font-weight: 600; }
+.suite-nav .spacer { flex: 1; }
+.btn {
+  font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--soft); }
+.btn:focus-visible, .tabs a:focus-visible, .suite-nav a:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+header.page-head { padding: 28px 0 8px; }
+header.page-head h1 { font-size: 1.6rem; }
+header.page-head .sub { color: var(--muted); max-width: 860px; margin-top: 8px; }
+
+/* ---------- 4. In-page tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 18px 0 20px; overflow-x: auto; }
+.tabs a {
+  padding: 8px 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--border); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ---------- 5. Diagram left, details right ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+.diagram-box {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px;
+}
+.diagram-box .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: .85rem; }
+.diagram-box svg { display: block; width: 100%; height: auto; }
+.detail {
+  position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px; font-size: .92rem;
+}
+.detail .kick { display: flex; align-items: center; gap: 8px; color: var(--fc, var(--muted)); font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
+.detail .kick i { width: 10px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.detail h2 { margin: 6px 0 6px; font-size: 1.15rem; }
+.detail .paths { margin: 0 0 10px; padding: 0; list-style: none; }
+.detail .paths li { margin: 2px 0; }
+.detail .one { background: var(--fw, var(--soft)); border-left: 3px solid var(--fc, var(--border)); padding: 8px 10px; border-radius: 4px; }
+.detail h3 { font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+.detail ul { margin: 0; padding-left: 18px; }
+.detail li { margin: 3px 0; }
+.io { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; }
+.io b { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.io > div { min-width: 0; }
+/* Long code paths and identifiers may break anywhere in panels and tables so they never overflow */
+.detail code, .detail .path, .data-table code, .data-table .path { overflow-wrap: anywhere; }
+.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--muted); font-size: .82rem; }
+
+/* ---------- 6. SVG diagram elements (all colors via variables, dark mode follows) ---------- */
+.dg-node { cursor: pointer; outline: none; transition: opacity .15s; }
+.dg-node .card { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+.dg-node .stripe { fill: var(--fc, var(--muted)); }
+.dg-node .title { fill: var(--ink); font: 600 16px var(--font); }
+.dg-node .subtitle { fill: var(--muted); font: 12.5px var(--font); }
+.dg-node .chip rect { fill: var(--fw, var(--soft)); stroke: none; }
+.dg-node .chip text { fill: var(--fc, var(--muted)); font: 11.5px var(--mono); }
+.dg-node:hover .card, .dg-node:focus-visible .card { stroke: var(--fc); stroke-width: 2; }
+.dg-node.sel .card { stroke: var(--fc); stroke-width: 2.4; }
+.dg-edge path { fill: none; stroke: var(--border); stroke-width: 1.6; transition: opacity .15s; }
+.dg-edge.dashed path { stroke-dasharray: 5 4; }
+.dg-edge .elabel rect { fill: var(--bg); stroke: var(--border-light); }
+.dg-edge .elabel text { fill: var(--muted); font: 12px var(--font); }
+.dg-edge.hl path { stroke: var(--forest); stroke-width: 2.2; }
+.dg-edge.hl .elabel text { fill: var(--ink); }
+.dg-group rect { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.dg-group text { fill: var(--muted); font: 600 11px var(--font); letter-spacing: .05em; }
+.arrow-head { fill: var(--border); }
+.arrow-head.hl { fill: var(--forest); }
+.dim { opacity: .22; }
+
+/* ---------- 7. Legend ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .82rem; color: var(--muted); margin: 0 0 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.legend i.line { height: 0; border-top: 2px solid var(--border); background: none; width: 22px; }
+.legend i.line.dashed { border-top-style: dashed; }
+
+/* ---------- 8. Cards, tables, badges ---------- */
+.section-card {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px 20px; margin: 0 0 16px;
+}
+.section-card > h3:first-child, .section-card > h2:first-child { margin-top: 0; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+a.section-card { display: block; color: inherit; text-decoration: none; border-top: 3px solid var(--fc, var(--border)); }
+a.section-card:hover { border-color: var(--fc, var(--border)); }
+a.section-card h3 { margin: 0 0 6px; color: var(--fc, var(--ink)); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-table th, .data-table td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border-light); }
+.data-table th { background: var(--soft); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr.highlight-row td { background: var(--forest-wash); }
+.data-table tr.fail-row td { background: var(--risk-wash); }
+
+.badge { display: inline-block; font-size: .75rem; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 10px; color: var(--fc); background: var(--fw); white-space: nowrap; }
+.badge.done { --fc: var(--forest); --fw: var(--forest-wash); }
+.badge.open { --fc: var(--slate); --fw: var(--slate-wash); }
+.badge.deferred { --fc: var(--muted); --fw: var(--soft); }
+.badge.risk { --fc: var(--risk); --fw: var(--risk-wash); }
+
+/* Roadmap card: tried / what broke / how it was solved */
+.roadmap-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.roadmap-card > div { padding: 12px 16px; border-right: 1px solid var(--border-light); }
+.roadmap-card > div:last-child { border-right: none; }
+.roadmap-card .tried b { color: var(--slate); }
+.roadmap-card .broke b { color: var(--risk); }
+.roadmap-card .solved b { color: var(--forest); }
+.roadmap-card .head { grid-column: 1 / -1; padding: 10px 16px; border-bottom: 1px solid var(--border-light); border-right: none; font-weight: 600; background: var(--soft); }
+
+/* Fault card: symptom / root cause / fix */
+.fault-card { border-left: 4px solid var(--fc, var(--risk)); }
+.fault-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.fault-card dt { color: var(--muted); font-weight: 600; }
+.fault-card dd { margin: 0; }
+
+/* ---------- 9. Narrow screens ---------- */
+@media (max-width: 960px) {
+  .split { grid-template-columns: 1fr; }
+  .detail { position: static; max-height: none; }
+  .roadmap-card { grid-template-columns: 1fr; }
+  .roadmap-card > div { border-right: none; border-bottom: 1px solid var(--border-light); }
+}
+@media (max-width: 600px) {
+  .wrap, .suite-nav .inner { padding-left: 16px; padding-right: 16px; }
+  header.page-head h1 { font-size: 1.35rem; }
+  .io, .fault-card dl { grid-template-columns: 1fr; }
+}
+/* ==== SUITE SHARED END ==== */
+
+/* Portfolio integration: top bar and page pager */
+.pf-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  margin: 16px 0 0; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.pf-topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 12.5px; line-height: 1.35; }
+.pf-btn:hover { border-color: var(--forest); background: var(--forest-wash); color: var(--ink); }
+.pf-btn-primary { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+.pf-btn-primary:hover { background: var(--forest); color: var(--surface); filter: brightness(.9); }
+.pf-badge { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 9px;
+  background: var(--soft); border: 1px solid var(--border-light); border-radius: 6px; }
+.pf-pager { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pf-pager-card { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.pf-pager-card:hover { border-color: var(--forest); background: var(--forest-wash); }
+.pf-pager-card.next { text-align: right; }
+.pf-pager-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--forest); }
+.pf-pager-title { font-size: 13.5px; font-weight: 600; }
+@media (max-width: 760px) { .pf-pager { grid-template-columns: 1fr; } .pf-pager-card.next { text-align: left; } }
+</style>
+</head>
+<body>
+<nav class="suite-nav" data-page="flows"></nav>
+
+<main class="wrap">
+<nav class="pf-topbar" aria-label="Architecture suite navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/job-apply-agent/">← JobApply Agent Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Page 4 / 5</span><a class="pf-btn" href="/job-apply-agent-details/state_and_data/">Next →</a><a class="pf-btn" href="/zh/job-apply-agent-details/flows/" hreflang="zh-CN" title="切换到中文版">中文</a></div></nav>
+  <header class="page-head">
+    <h1>End-to-End Flows</h1>
+    <p class="sub">An application goes from finding the job to checking its status on the employer portal in six steps: find jobs, start the application, fill the form, stop before submit, the user submits by hand (then the follow-up segment begins), and status check. Each step has a swimlane diagram. Lanes from top to bottom are user / frontend, API, workflow, agent loop, tools / browser, and storage. Click a node to see the entry class and method, the endpoint or tool name, how state changes, where data is written, which events are pushed, and where to look first when something goes wrong.</p>
+  </header>
+
+  <nav class="tabs">
+    <a data-tab="overview">Overview</a>
+    <a data-tab="f1">1 Find jobs</a>
+    <a data-tab="f2">2 Start application</a>
+    <a data-tab="f3">3 Fill form</a>
+    <a data-tab="f4">4 Stop before submit</a>
+    <a data-tab="f5">5 User submits, follow-up</a>
+    <a data-tab="f6">6 Status check</a>
+    <a data-tab="steps">Summary</a>
+    <a data-tab="api">Endpoints</a>
+    <a data-tab="sse">Events</a>
+  </nav>
+
+  <!-- Overview -->
+  <section class="tab-panel" id="tab-overview">
+    <div class="legend">
+      <span class="tone-forest"><i></i>Agent acts</span>
+      <span class="tone-ochre"><i></i>User acts</span>
+      <span class="tone-slate"><i></i>System acts</span>
+      <span><i class="line"></i>Next step</span>
+      <span><i class="line dashed"></i>Back to previous step</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Click a step for a summary; the link in the panel opens that step's swimlane diagram</span>
+          <button class="btn" type="button" data-reset="ov">Reset</button>
+        </div>
+        <svg id="ov" aria-label="Six-step flow overview"></svg>
+      </div>
+      <aside class="detail" id="ov-detail" aria-live="polite"></aside>
+    </div>
+    <p class="muted">A Job has exactly one thread (the thread id is the job id). The application segment uses the <code>apply</code> Mode; after the application is submitted, the same thread switches to the <code>followup</code> Mode. Which one applies depends only on the phase in <code>job.md</code> (<code>JobStatus#applySegment</code> / <code>JobThreadService.followupOpen</code>). There is no separate "segment switch" class in the code.</p>
+  </section>
+
+  <!-- 1 Find jobs -->
+  <section class="tab-panel" id="tab-f1">
+    <div class="legend">
+      <span class="tone-ochre"><i></i>User / frontend</span>
+      <span class="tone-slate"><i></i>API · tools</span>
+      <span class="tone-forest"><i></i>workflow</span>
+      <span class="tone-ink"><i></i>Agent loop</span>
+      <span class="tone-muted"><i></i>Storage</span>
+      <span><i class="line"></i>Call</span>
+      <span><i class="line dashed"></i>Push / wait</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar"><span>The user says in a Session what to look for; the agent searches, reads pages and adds jobs to the lead pool</span>
+          <button class="btn" type="button" data-reset="m1">Reset</button></div>
+        <svg id="m1" aria-label="Find jobs swimlane diagram"></svg>
+      </div>
+      <aside class="detail" id="d1" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- 2 Start application -->
+  <section class="tab-panel" id="tab-f2">
+    <div class="legend">
+      <span class="tone-ochre"><i></i>User / frontend</span>
+      <span class="tone-slate"><i></i>API · tools</span>
+      <span class="tone-forest"><i></i>workflow</span>
+      <span class="tone-ink"><i></i>Agent loop</span>
+      <span class="tone-muted"><i></i>Storage</span>
+      <span><i class="line"></i>Call</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar"><span>Two entry points (the UI button and start_application in a Session) converge on the same method</span>
+          <button class="btn" type="button" data-reset="m2">Reset</button></div>
+        <svg id="m2" aria-label="Start application swimlane diagram"></svg>
+      </div>
+      <aside class="detail" id="d2" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- 3 Fill form -->
+  <section class="tab-panel" id="tab-f3">
+    <div class="legend">
+      <span class="tone-ochre"><i></i>User / frontend</span>
+      <span class="tone-slate"><i></i>API · tools</span>
+      <span class="tone-forest"><i></i>workflow</span>
+      <span class="tone-ink"><i></i>Agent loop</span>
+      <span class="tone-risk"><i></i>Hard guard</span>
+      <span class="tone-muted"><i></i>Storage</span>
+      <span><i class="line"></i>Call</span>
+      <span><i class="line dashed"></i>Wait for user / back to loop</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar"><span>Snapshot, fill, record fields automatically; when information is missing, stop and ask the user, then continue after the reply</span>
+          <button class="btn" type="button" data-reset="m3">Reset</button></div>
+        <svg id="m3" aria-label="Fill form swimlane diagram"></svg>
+      </div>
+      <aside class="detail" id="d3" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- 4 Stop before submit -->
+  <section class="tab-panel" id="tab-f4">
+    <div class="legend">
+      <span class="tone-ochre"><i></i>User / frontend</span>
+      <span class="tone-slate"><i></i>API · tools</span>
+      <span class="tone-forest"><i></i>workflow</span>
+      <span class="tone-ink"><i></i>Agent loop</span>
+      <span class="tone-muted"><i></i>Storage</span>
+      <span><i class="line"></i>Call</span>
+      <span><i class="line dashed"></i>Push</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar"><span>If the run hit friction, run a retrospective first, then finish; the system finalizes the report, keeps the filled page and waits for the user to review</span>
+          <button class="btn" type="button" data-reset="m4">Reset</button></div>
+        <svg id="m4" aria-label="Stop before submit swimlane diagram"></svg>
+      </div>
+      <aside class="detail" id="d4" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- 5 User submits, follow-up -->
+  <section class="tab-panel" id="tab-f5">
+    <div class="legend">
+      <span class="tone-ochre"><i></i>User / frontend</span>
+      <span class="tone-slate"><i></i>API · tools</span>
+      <span class="tone-forest"><i></i>workflow</span>
+      <span class="tone-ink"><i></i>Agent loop</span>
+      <span class="tone-muted"><i></i>Storage</span>
+      <span><i class="line"></i>Call</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar"><span>The user clicks submit in Chrome, then marks the job as applied in one of two ways; later conversation goes to the follow-up segment</span>
+          <button class="btn" type="button" data-reset="m5">Reset</button></div>
+        <svg id="m5" aria-label="User submits and follow-up swimlane diagram"></svg>
+      </div>
+      <aside class="detail" id="d5" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- 6 Status check -->
+  <section class="tab-panel" id="tab-f6">
+    <div class="legend">
+      <span class="tone-ochre"><i></i>User / frontend</span>
+      <span class="tone-slate"><i></i>API · tools</span>
+      <span class="tone-forest"><i></i>workflow</span>
+      <span class="tone-ink"><i></i>Agent loop</span>
+      <span class="tone-muted"><i></i>Storage</span>
+      <span><i class="line"></i>Call</span>
+      <span><i class="line dashed"></i>Push</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar"><span>A read-only sub-run checks the employer portal; the result is stored as a proposal and the phase changes only after the user approves; portals that need a login go to a pending list</span>
+          <button class="btn" type="button" data-reset="m6">Reset</button></div>
+        <svg id="m6" aria-label="Status check swimlane diagram"></svg>
+      </div>
+      <aside class="detail" id="d6" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section class="tab-panel" id="tab-steps">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Step</th><th>Entry point</th><th>State change</th><th>Written to</th><th>SSE events</th><th>Look here first</th></tr></thead>
+        <tbody>
+          <tr><td>1 Find jobs</td><td><code>POST /api/sessions/{id}/messages</code> → <code>SessionRunner.send</code></td><td>Session <code>idle → running → idle</code>; new Job <code>lead_status: new</code></td><td><code>sessions/&lt;s&gt;/transcript.jsonl</code>, <code>session.md</code>, <code>jobs/&lt;id&gt;/job.md</code>, <code>events.jsonl</code>, <code>subruns/&lt;id&gt;.json</code></td><td><code>status</code> <code>activity</code> <code>step</code> <code>message</code> <code>delta</code> <code>changed</code> <code>subrun</code></td><td>Tool steps on the Session page; <code>error</code> in <code>session.md</code>; backend log "Session … run failed"</td></tr>
+          <tr><td>2 Start application</td><td><code>POST /api/jobs/{jobId}/application</code> or tool <code>start_application</code> → <code>JobThreadService.start</code></td><td><code>new/shortlisted → converted</code>, <code>phase: prep</code>, <code>prep_state: PREPARING</code>; run <code>queued → running</code></td><td><code>runs/&lt;job&gt;.json</code>, <code>uploads/&lt;job&gt;/</code>, <code>jobs/&lt;id&gt;/job.md</code>, <code>events.jsonl</code></td><td><code>status</code> (queued / running), <code>changed</code></td><td>The 409 reason text; concurrency on the settings page (<code>settings/workers.yaml</code>)</td></tr>
+          <tr><td>3 Fill form</td><td><code>JobPagePlugin</code> at start; replies go through <code>POST /api/jobs/{jobId}/application/reply</code></td><td><code>NEEDS_INPUT</code> while asking the user, back to <code>PREPARING</code> after the reply</td><td><code>jobs/&lt;id&gt;/fill-report.md</code> / <code>.json</code> (draft), <code>run-log.jsonl</code>, <code>runs/&lt;job&gt;.json</code></td><td><code>step</code> <code>message</code> <code>activity</code> <code>changed</code> <code>browser</code></td><td>Workspace "Progress" and the report draft; <code>browser</code> events for connection state</td></tr>
+          <tr><td>4 Stop before submit</td><td>Tool <code>finish</code> → <code>JobThreadService.settle</code></td><td><code>AgentRun READY</code> → <code>prep_state: AWAITING_REVIEW</code></td><td><code>jobs/&lt;id&gt;/fill-report.md</code> / <code>.json</code> (final); one report message added to the originating Session conversation</td><td><code>status</code> <code>changed</code></td><td><code>GET /api/jobs/{jobId}/application/report</code>; backend log "failed to update ledger on finish"</td></tr>
+          <tr><td>5 User submits, follow-up</td><td>Tool <code>mark_submitted</code> or <code>POST /api/jobs/{id}/submitted</code> → <code>JobLedger.markSubmitted</code></td><td><code>phase: applied</code>, evidence <code>user-reported</code>, next check date scheduled</td><td><code>jobs/&lt;id&gt;/job.md</code>, <code>events.jsonl</code>, <code>tracker/</code>; follow-up segment <code>jobs/&lt;id&gt;/followup/</code></td><td><code>changed</code>; follow-up segment <code>status</code> <code>step</code> <code>message</code></td><td>Event list in Job details; <code>error</code> in <code>followup.md</code></td></tr>
+          <tr><td>6 Status check</td><td><code>POST /api/status-checks</code> (batch) or <code>POST /api/jobs/{id}/followup/check</code> (single) → <code>StatusCheckBatch</code></td><td>Phase unchanged; writes <code>portal_check</code> and <code>status_proposal</code>; phase changes only after approval</td><td><code>jobs/&lt;id&gt;/job.md</code>, <code>events.jsonl</code> (<code>status_checked</code>), <code>subruns/&lt;id&gt;.json</code></td><td><code>statusChecks</code> (global), <code>subrun</code>, <code>changed</code></td><td><code>attention</code> / <code>skipped</code> from <code>GET /api/status-checks</code>; the matching <code>subruns/&lt;id&gt;.json</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">"Written to" column: <code>runs/</code>, <code>uploads/</code> and <code>settings/</code> are relative to the data directory (default <code>storage/</code>, can be moved in settings); everything else is relative to the Project directory <code>projects/&lt;p&gt;/</code>. <code>&lt;p&gt;</code> is the Project, <code>&lt;s&gt;</code> the Session, <code>&lt;id&gt;</code> / <code>&lt;job&gt;</code> the Job. The directory layout is defined by <span class="path">backend/src/main/java/jobapply/persistence/StorageLayout.java</span>.</p>
+  </section>
+
+  <!-- Endpoints -->
+  <section class="tab-panel" id="tab-api">
+    <p class="muted">Endpoints involved in the six steps, checked against the Controller annotations. All write endpoints except uploads require JSON (<span class="path">backend/src/main/java/jobapply/api/LocalRequestGuard.java</span>); business errors are normalized to <code>{"error": "..."}</code> (<span class="path">backend/src/main/java/jobapply/api/ApiErrors.java</span>).</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Method and path</th><th>Controller method</th><th>Delegates to</th><th>Step</th><th>Returns</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST /api/projects/{id}/sessions</code></td><td><code>ProjectController</code></td><td><code>SessionRunner.create</code></td><td>Before 1: create a Session</td><td>201</td></tr>
+          <tr class="highlight-row"><td><code>POST /api/sessions/{id}/messages</code></td><td><code>SessionController.send</code></td><td><code>SessionRunner.send</code></td><td>1 Find jobs</td><td>202, runs in background</td></tr>
+          <tr><td><code>POST /api/sessions/{id}/regenerate</code></td><td><code>SessionController.regenerate</code></td><td><code>SessionRunner.regenerate</code></td><td>1</td><td>202</td></tr>
+          <tr><td><code>POST /api/sessions/{id}/stop</code></td><td><code>SessionController.stop</code></td><td><code>SessionRunner.stop</code></td><td>1</td><td>200</td></tr>
+          <tr><td><code>GET /api/sessions/{id}/subruns</code></td><td><code>SubRunController</code></td><td><code>SubRunStore</code></td><td>1 (web-research sub-runs)</td><td>200</td></tr>
+          <tr><td><code>PATCH /api/jobs/{id}/lead</code></td><td><code>JobController.lead</code></td><td><code>JobLedger.transition</code> (<code>MarkLead</code>)</td><td>Between 1 and 2: want to apply / skip</td><td>200; converting to an application goes through "Start application"</td></tr>
+          <tr class="highlight-row"><td><code>POST /api/jobs/{jobId}/application</code></td><td><code>ApplicationController.start</code></td><td><code>JobThreadService.start</code></td><td>2 Start application</td><td>202; 409 if it cannot start</td></tr>
+          <tr><td><code>GET /api/jobs/{jobId}/application</code></td><td><code>ApplicationController.status</code></td><td><code>JobThreadService.status</code></td><td>2–4</td><td>200; 404 if there is no application thread</td></tr>
+          <tr class="highlight-row"><td><code>POST /api/jobs/{jobId}/application/reply</code></td><td><code>ApplicationController.reply</code></td><td><code>JobThreadService.reply</code></td><td>3 answer questions / 4 request changes / follow-up segment after submission</td><td>202; 400 for Class C questions</td></tr>
+          <tr><td><code>POST /api/jobs/{jobId}/application/attachments</code></td><td><code>ApplicationController.attach</code></td><td><code>AttachmentStore</code></td><td>3</td><td>201 (multipart)</td></tr>
+          <tr><td><code>POST /api/jobs/{jobId}/application/stop</code></td><td><code>ApplicationController.stop</code></td><td><code>JobThreadService.stop</code></td><td>2–4</td><td>200</td></tr>
+          <tr><td><code>POST /api/jobs/{jobId}/application/tab</code></td><td><code>BrowserTabsController.handOver</code></td><td><code>BrowserSession.handOver</code></td><td>3: hand a tab the user opened to this application</td><td>200; 409 if already finished</td></tr>
+          <tr class="highlight-row"><td><code>GET /api/jobs/{jobId}/application/report</code></td><td><code>ApplicationController.report</code></td><td><code>JobThreadService.report</code></td><td>4 review the fill report</td><td>Markdown; 404 if there is no report</td></tr>
+          <tr><td><code>DELETE /api/jobs/{jobId}/workspace</code></td><td><code>ApplicationController.discardWorkspace</code></td><td><code>JobThreadService.discard</code></td><td>Discard the workspace (optionally with the Job)</td><td>200</td></tr>
+          <tr class="highlight-row"><td><code>POST /api/jobs/{id}/submitted</code></td><td><code>JobController.submitted</code></td><td><code>JobLedger.markSubmitted</code></td><td>5 user says it was submitted</td><td>200</td></tr>
+          <tr><td><code>POST /api/jobs/{id}/not-submitted</code></td><td><code>JobController.notSubmitted</code></td><td><code>JobLedger.transition</code> (<code>PAUSED</code>) or <code>outcome</code></td><td>5 not submitted yet / not applying</td><td>200</td></tr>
+          <tr><td><code>POST /api/jobs/{id}/outcome</code></td><td><code>JobController.outcome</code></td><td><code>JobLedger.recordOutcome</code></td><td>Submission failed / not applying</td><td>200; reason required</td></tr>
+          <tr><td><code>POST /api/jobs/{id}/reopen</code></td><td><code>JobController.reopen</code></td><td><code>JobLedger.reopen</code></td><td>Undo the previous one</td><td>200</td></tr>
+          <tr><td><code>POST /api/jobs/{id}/posting-closed</code></td><td><code>JobController.postingClosed</code></td><td><code>JobLedger.transition</code></td><td>Posting taken down</td><td>200</td></tr>
+          <tr><td><code>GET /api/jobs/{id}</code></td><td><code>JobController.get</code></td><td>Ledger + thread state + conversation</td><td>All</td><td>200</td></tr>
+          <tr class="highlight-row"><td><code>POST /api/jobs/{id}/followup/messages</code></td><td><code>FollowupController.send</code></td><td><code>JobThreadService.reply</code></td><td>5 follow-up conversation</td><td>202</td></tr>
+          <tr><td><code>POST /api/jobs/{id}/followup/check</code></td><td><code>FollowupController.check</code></td><td><code>StatusCheckBatch.check</code></td><td>6 single status check</td><td>202; 409 if not submitted / already closed</td></tr>
+          <tr><td><code>POST /api/jobs/{id}/followup/stop</code></td><td><code>FollowupController.stop</code></td><td><code>JobThreadService.stop</code></td><td>5</td><td>200</td></tr>
+          <tr><td><code>GET /api/jobs/{id}/subruns</code></td><td><code>SubRunController</code></td><td><code>SubRunStore</code></td><td>2–6 (resume-match, reflect, portal-check, etc.)</td><td>200</td></tr>
+          <tr class="highlight-row"><td><code>POST /api/status-checks</code></td><td><code>StatusCheckController.start</code></td><td><code>StatusCheckBatch.checkMany</code></td><td>6 batch status check</td><td>200, with current progress</td></tr>
+          <tr><td><code>GET /api/status-checks</code></td><td><code>StatusCheckController.checks</code></td><td><code>StatusCheckBatch.checks</code></td><td>6</td><td>200</td></tr>
+          <tr><td><code>POST /api/status-checks/stop</code></td><td><code>StatusCheckController.stop</code></td><td><code>StatusCheckBatch.stopChecks</code></td><td>6</td><td>200</td></tr>
+          <tr><td><code>POST /api/status-checks/{jobId}/show</code></td><td><code>StatusCheckController.show</code></td><td><code>StatusCheckBatch.show</code> → <code>BrowserSession.showForUser</code></td><td>6 switch to a portal page that needs a login</td><td>200 <code>{url}</code>; 404 if not in the list; 503 on browser error</td></tr>
+          <tr><td><code>POST /api/status-proposals/approve</code></td><td><code>StatusCheckController.approve</code></td><td><code>JobLedger.approveProposal</code></td><td>6 approve proposals</td><td>200</td></tr>
+          <tr><td><code>POST /api/status-proposals/reject</code></td><td><code>StatusCheckController.reject</code></td><td><code>JobLedger.rejectProposal</code></td><td>6 reject proposals</td><td>200</td></tr>
+          <tr class="highlight-row"><td><code>GET /api/events</code> (<code>?session=</code> / <code>?job=</code>)</td><td><code>EventController.events</code></td><td><code>RuntimeEvents.subscribe</code></td><td>All: pushes "what changed"</td><td>SSE; replay via <code>Last-Event-ID</code>, 25-second heartbeat</td></tr>
+          <tr><td><code>GET /api/browser</code>, <code>POST /api/browser/reconnect</code></td><td><code>BrowserController</code></td><td><code>BrowserSession</code></td><td>3, 6 when the browser disconnects</td><td>200</td></tr>
+          <tr><td><code>GET</code> / <code>PUT /api/settings/workers</code></td><td><code>WorkerSettingsController</code></td><td><code>JobThreadService.setConcurrency</code></td><td>Concurrency limits for 2 and 6</td><td>200</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Events -->
+  <section class="tab-panel" id="tab-sse">
+    <p class="muted">The backend pushes only "what changed"; the frontend then reads REST. All events are emitted from <span class="path">backend/src/main/java/jobapply/workflow/RuntimeEvents.java</span> and delivered through <span class="path">backend/src/main/java/jobapply/api/EventController.java</span> to <span class="path">frontend/src/chat/eventStream.ts</span> and <span class="path">frontend/src/chat/useLiveUpdates.ts</span>.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Event</th><th>Emitted by</th><th>payload</th><th>Scope</th><th>Replayable</th></tr></thead>
+        <tbody>
+          <tr><td><code>status</code></td><td><code>started</code> / <code>finished</code> (SessionRunner and JobThreadService starting and ending a run)</td><td>Status string: <code>running</code> <code>queued</code> <code>idle</code> <code>waiting_user</code> <code>ready</code> <code>failed</code>, etc. (<code>AgentRun</code> constants)</td><td>Tagged with session / job</td><td>Yes</td></tr>
+          <tr><td><code>activity</code></td><td>Loop observer: waiting for the model, calling a tool; one empty event when the run ends</td><td>Activity; empty at the end</td><td>Tagged with session / job</td><td>Yes</td></tr>
+          <tr><td><code>step</code></td><td>Loop observer: a tool call returned a result, or model thinking</td><td><code>Step(call, result, thinking)</code></td><td>Tagged with session / job</td><td>Yes</td></tr>
+          <tr><td><code>message</code></td><td>Loop observer: the model replied with text</td><td>Text</td><td>Tagged with session / job</td><td>Yes</td></tr>
+          <tr class="highlight-row"><td><code>delta</code></td><td>Loop observer: streaming increment</td><td><code>text</code> / <code>thinking</code> / <code>restart</code></td><td>Tagged with session / job</td><td>No: not buffered, no SSE id, not replayed on reconnect</td></tr>
+          <tr><td><code>changed</code></td><td>Every ledger write (<code>JobLedger</code> listener), each saved turn, rename, attachment, interjection seen</td><td>None</td><td>Tagged with session / job</td><td>Yes</td></tr>
+          <tr><td><code>subrun</code></td><td>Sub-run start and end (<code>SubagentExecutor</code> → <code>SubRun.Listener</code>)</td><td><code>SubRun</code> without the conversation</td><td>Tagged with the sub-run's session / job</td><td>Yes</td></tr>
+          <tr><td><code>browser</code></td><td><code>BrowserSession</code> connection state changed</td><td><code>BrowserState</code></td><td>Global stream only</td><td>Yes</td></tr>
+          <tr class="highlight-row"><td><code>statusChecks</code></td><td><code>StatusCheckBatch.publish</code></td><td><code>Update(kind, jobId, result, checks)</code>, kind is started / checked / stopped / opened / finished</td><td>Global stream only</td><td>Yes</td></tr>
+          <tr><td><code>reset</code> / <code>caught_up</code></td><td><code>EventController</code>: sends reset first when the epoch is wrong or the id is too old; sends caught_up after replay</td><td>—</td><td>Per connection</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">The buffer holds at most 2,000 events (<code>RuntimeEvents.BUFFER</code>). When a connection's backlog is full, the backend closes it; the frontend reconnects and rereads the whole page. A <code>?session=</code> stream also includes events from Jobs started by that Session.</p>
+  </section>
+<nav class="pf-pager" aria-label="Page pagination"><a class="pf-pager-card prev" href="/job-apply-agent-details/agent_runtime/"><span class="pf-pager-kicker">← Previous (3/5)</span><span class="pf-pager-title">Agent Runtime</span></a><a class="pf-pager-card next" href="/job-apply-agent-details/state_and_data/"><span class="pf-pager-kicker">Next (5/5) →</span><span class="pf-pager-title">State &amp; Data</span></a></nav>
+</main>
+<script>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared behavior of the JobApply architecture suite: copied verbatim into every page. Pages only declare data in
+ * the PAGE DATA block below; this block handles navigation, tabs, drawing and interaction, with no framework or external resource. */
+(function () {
+  "use strict";
+
+  /* ---------- 1. Page list: the suite navigation is generated from here ---------- */
+  var PAGES = [
+    { file: "overview",          name: "Overview",       desc: "Processes, external dependencies and how they communicate" },
+    { file: "backend_layers", name: "Backend Layers",   desc: "Main classes and file paths in each layer, from api to domain" },
+    { file: "agent_runtime",  name: "Agent Runtime", desc: "AgentLoopEngine loop, plugins, Modes, tools, Skills and the submit guard" },
+    { file: "flows",          name: "End-to-End Flows", desc: "From finding jobs to status checks: which classes each step passes through" },
+    { file: "state_and_data", name: "State & Data", desc: "Application state machine, storage layout, Job.extra" }
+  ];
+
+  var BASE = "/job-apply-agent-details/";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var diagrams = [];
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Estimate text width without measuring the DOM: CJK characters count as 1 em, others as 0.6 em
+  function textWidth(s, size) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 0x2E80 ? size : size * 0.6;
+    return w;
+  }
+
+  /* ---------- 2. Theme: system / light / dark, remembered in this browser ---------- */
+  var THEMES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
+  function readTheme() { try { return localStorage.getItem("jobapply-suite-theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("jobapply-suite-theme", t); } catch (e) { /* if storage is unavailable, apply for this visit only */ }
+    var b = document.getElementById("theme-toggle");
+    if (b) b.textContent = THEME_LABEL[t];
+  }
+  applyTheme(readTheme());
+
+  /* ---------- 3. Suite navigation: nav.suite-nav[data-page] ---------- */
+  function renderNav() {
+    var nav = document.querySelector("nav.suite-nav");
+    if (!nav) return;
+    var current = nav.getAttribute("data-page");
+    var inner = document.createElement("div");
+    inner.className = "inner";
+    var brand = document.createElement("span");
+    brand.className = "brand";
+    brand.textContent = "JobApply Architecture";
+    inner.appendChild(brand);
+    PAGES.forEach(function (p) {
+      var link = document.createElement("a");
+      link.href = BASE + p.file + "/";
+      link.title = p.desc;
+      link.textContent = p.name;
+      if (p.file === current) link.setAttribute("aria-current", "page");
+      inner.appendChild(link);
+    });
+    var spacer = document.createElement("span");
+    spacer.className = "spacer";
+    inner.appendChild(spacer);
+    var toggle = document.createElement("button");
+    toggle.className = "btn";
+    toggle.id = "theme-toggle";
+    toggle.type = "button";
+    inner.appendChild(toggle);
+    nav.textContent = "";
+    nav.appendChild(inner);
+    var btn = document.getElementById("theme-toggle");
+    btn.addEventListener("click", function () {
+      var t = THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
+      applyTheme(t);
+    });
+    applyTheme(readTheme());
+  }
+
+  /* ---------- 4. In-page tabs: a[data-tab=x] in nav.tabs maps to section#tab-x; deep links #x or #x/nodeId ---------- */
+  function tabLinks() { return Array.prototype.slice.call(document.querySelectorAll("nav.tabs a[data-tab]")); }
+  function setTab(name) {
+    var links = tabLinks();
+    if (!links.length) return;
+    if (!document.getElementById("tab-" + name)) name = links[0].getAttribute("data-tab");
+    links.forEach(function (a) {
+      var on = a.getAttribute("data-tab") === name;
+      a.setAttribute("aria-selected", on ? "true" : "false");
+      var panel = document.getElementById("tab-" + a.getAttribute("data-tab"));
+      if (panel) panel.classList.toggle("active", on);
+    });
+  }
+  function currentTab() {
+    var a = document.querySelector('nav.tabs a[aria-selected="true"]');
+    return a ? a.getAttribute("data-tab") : "";
+  }
+  function initTabs() {
+    var links = tabLinks();
+    links.forEach(function (a) {
+      a.setAttribute("role", "tab");
+      a.setAttribute("href", "#" + a.getAttribute("data-tab"));
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        setTab(a.getAttribute("data-tab"));
+        history.replaceState(null, "", "#" + a.getAttribute("data-tab"));
+      });
+    });
+    setTab(location.hash.slice(1).split("/")[0]);
+  }
+  function hashNode() { return decodeURIComponent(location.hash.slice(1).split("/")[1] || ""); }
+
+  /* ---------- 5. Interactive diagram ---------- */
+  var SIDES = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+
+  function anchor(n, side, shift) {
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    shift = shift || 0;
+    if (side === "left") return [n.x, cy + shift];
+    if (side === "right") return [n.x + n.w, cy + shift];
+    if (side === "top") return [cx + shift, n.y];
+    return [cx + shift, n.y + n.h];
+  }
+
+  // Path and label position of one edge. Without fromSide/toSide, sides are picked from the nodes' relative position
+  function edgeGeometry(e, a, b) {
+    if (e.d) return { d: e.d, lx: e.lx, ly: e.ly };
+    var dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    var horiz = Math.abs(dx) >= Math.abs(dy);
+    var fs = e.fromSide || (horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "bottom" : "top"));
+    var ts = e.toSide || (horiz ? (dx > 0 ? "left" : "right") : (dy > 0 ? "top" : "bottom"));
+    var off = e.offset || 0;
+    var p1 = anchor(a, fs, e.fromShift !== undefined ? e.fromShift : off);
+    var p2 = anchor(b, ts, e.toShift !== undefined ? e.toShift : off);
+    var k = Math.max(20, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.4);
+    var c1 = [p1[0] + SIDES[fs][0] * k, p1[1] + SIDES[fs][1] * k];
+    var c2 = [p2[0] + SIDES[ts][0] * k, p2[1] + SIDES[ts][1] * k];
+    var r = function (v) { return Math.round(v * 10) / 10; };
+    return {
+      d: "M" + r(p1[0]) + "," + r(p1[1]) + " C" + r(c1[0]) + "," + r(c1[1]) + " " + r(c2[0]) + "," + r(c2[1]) + " " + r(p2[0]) + "," + r(p2[1]),
+      lx: e.lx !== undefined ? e.lx : 0.125 * p1[0] + 0.375 * c1[0] + 0.375 * c2[0] + 0.125 * p2[0],
+      ly: e.ly !== undefined ? e.ly : 0.125 * p1[1] + 0.375 * c1[1] + 0.375 * c2[1] + 0.125 * p2[1]
+    };
+  }
+
+  function drawNode(svg, n) {
+    var g = el("g", {
+      "class": "dg-node tone-" + (n.tone || "muted"), "data-id": n.id, transform: "translate(" + n.x + "," + n.y + ")",
+      tabindex: 0, role: "button", "aria-label": n.title
+    }, svg);
+    el("rect", { "class": "card", width: n.w, height: n.h, rx: 8 }, g);
+    el("path", { "class": "stripe", d: "M0 6 Q0 0 6 0 H" + (n.w - 6) + " Q" + n.w + " 0 " + n.w + " 6 Z" }, g);
+    el("text", { "class": "title", x: 14, y: 32 }, g).textContent = n.title;
+    var y = 32;
+    if (n.sub) { y = 52; el("text", { "class": "subtitle", x: 14, y: y }, g).textContent = n.sub; }
+    var cx = 14, cy = y + 10;
+    (n.chips || []).forEach(function (c) {
+      var w = textWidth(c, 11.5) + 12;
+      if (cx + w > n.w - 10 && cx > 14) { cx = 14; cy += 22; }
+      var chip = el("g", { "class": "chip", transform: "translate(" + cx + "," + cy + ")" }, g);
+      el("rect", { width: w, height: 18, rx: 4 }, chip);
+      el("text", { x: 6, y: 13 }, chip).textContent = c;
+      cx += w + 6;
+    });
+    return g;
+  }
+
+  function drawEdge(svg, e, a, b, ids) {
+    var geo = edgeGeometry(e, a, b);
+    var g = el("g", { "class": "dg-edge" + (e.dashed ? " dashed" : "") }, svg);
+    var p = el("path", { d: geo.d, "marker-end": "url(#" + ids.ar + ")" }, g);
+    if (e.both) p.setAttribute("marker-start", "url(#" + ids.ar + ")");
+    if (e.label) {
+      var w = textWidth(e.label, 12) + 14;
+      var lab = el("g", { "class": "elabel", transform: "translate(" + (geo.lx - w / 2) + "," + (geo.ly - 10) + ")" }, g);
+      el("rect", { width: w, height: 20, rx: 10 }, lab);
+      el("text", { x: 7, y: 14 }, lab).textContent = e.label;
+    }
+    return { g: g, path: p };
+  }
+
+  function Diagram(cfg) {
+    var self = this;
+    this.cfg = cfg;
+    this.svg = document.getElementById(cfg.svg);
+    this.panel = document.getElementById(cfg.panel);
+    this.info = cfg.info || {};
+    this.nodes = {};
+    this.tour = cfg.tour || cfg.nodes.map(function (n) { return n.id; });
+    this.selected = null;
+    var svg = this.svg;
+    svg.setAttribute("viewBox", "0 0 " + cfg.width + " " + cfg.height);
+    svg.setAttribute("role", "img");
+    svg.innerHTML = "";
+    var ids = { ar: cfg.svg + "-ar", arh: cfg.svg + "-arh" };
+    this.ids = ids;
+    var defs = el("defs", {}, svg);
+    [[ids.ar, "arrow-head"], [ids.arh, "arrow-head hl"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", "class": m[1] }, mk);
+    });
+    (cfg.groups || []).forEach(function (gr) {
+      var g = el("g", { "class": "dg-group" }, svg);
+      el("rect", { x: gr.x, y: gr.y, width: gr.w, height: gr.h, rx: 10 }, g);
+      el("text", { x: gr.x + 12, y: gr.y + 18 }, g).textContent = gr.label;
+    });
+    cfg.nodes.forEach(function (n) {
+      n.w = n.w || 190; n.h = n.h || 100;
+      self.nodes[n.id] = n;
+    });
+    this.edges = (cfg.edges || []).map(function (e) {
+      var a = self.nodes[e.from], b = self.nodes[e.to];
+      if (!a || !b) throw new Error("Edge references a missing node: " + e.from + " -> " + e.to);
+      var r = drawEdge(svg, e, a, b, ids);
+      return { from: e.from, to: e.to, g: r.g, path: r.path };
+    });
+    cfg.nodes.forEach(function (n) { n.g = drawNode(svg, n); });
+
+    svg.addEventListener("mouseover", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    svg.addEventListener("mouseleave", function () { self.highlight(self.selected); });
+    svg.addEventListener("click", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.select(t.getAttribute("data-id"), true);
+    });
+    svg.addEventListener("keydown", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); self.select(t.getAttribute("data-id"), true); }
+    });
+    svg.addEventListener("focusin", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    document.querySelectorAll('[data-reset="' + cfg.svg + '"]').forEach(function (b) {
+      b.addEventListener("click", function () { self.select(cfg.start || self.tour[0], true); });
+    });
+  }
+
+  // Upstream: follow edges backwards; downstream: follow them forwards. The chain is highlighted, the rest dimmed
+  Diagram.prototype.chain = function (id) {
+    var nodes = {}, edges = [];
+    nodes[id] = true;
+    [["from", "to"], ["to", "from"]].forEach(function (dir) {
+      var seen = {}, queue = [id];
+      seen[id] = true;
+      while (queue.length) {
+        var cur = queue.shift();
+        this.edges.forEach(function (e) {
+          if (e[dir[0]] !== cur) return;
+          if (edges.indexOf(e) < 0) edges.push(e);
+          var nxt = e[dir[1]];
+          nodes[nxt] = true;
+          if (!seen[nxt]) { seen[nxt] = true; queue.push(nxt); }
+        });
+      }
+    }, this);
+    return { nodes: nodes, edges: edges };
+  };
+
+  Diagram.prototype.highlight = function (id) {
+    var self = this;
+    var c = id && this.nodes[id] ? this.chain(id) : null;
+    Object.keys(this.nodes).forEach(function (k) {
+      self.nodes[k].g.classList.toggle("dim", !!c && !c.nodes[k]);
+    });
+    this.edges.forEach(function (e) {
+      var on = !!c && c.edges.indexOf(e) >= 0;
+      e.g.classList.toggle("hl", on);
+      e.g.classList.toggle("dim", !!c && !on);
+      e.path.setAttribute("marker-end", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+      if (e.path.hasAttribute("marker-start")) e.path.setAttribute("marker-start", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+    });
+  };
+
+  Diagram.prototype.select = function (id, updateHash) {
+    var self = this;
+    if (!this.nodes[id] && !this.info[id]) return;
+    this.selected = id;
+    Object.keys(this.nodes).forEach(function (k) { self.nodes[k].g.classList.toggle("sel", k === id); });
+    this.highlight(id);
+    this.renderPanel(id);
+    if (updateHash && currentTab()) history.replaceState(null, "", "#" + currentTab() + "/" + encodeURIComponent(id));
+  };
+
+  Diagram.prototype.step = function (delta) {
+    var i = this.tour.indexOf(this.selected);
+    var n = this.tour.length;
+    this.select(this.tour[i < 0 ? 0 : (i + delta + n) % n], true);
+  };
+
+  function titleOf(d, id) {
+    var i = d.info[id], n = d.nodes[id];
+    return (i && i.title) || (n && n.title) || id;
+  }
+
+  // Detail panel. Every INFO field is optional; values are HTML fragments written by the page author
+  Diagram.prototype.renderPanel = function (id) {
+    if (!this.panel) return;
+    var self = this;
+    var d = this.info[id] || {}, n = this.nodes[id] || {};
+    var tone = d.tone || n.tone || "muted";
+    var paths = d.paths || [];
+    var h = '<div class="kick"><i></i>' + (d.kicker || "") + "</div><h2>" + titleOf(this, id) + "</h2>";
+    if (paths.length) h += '<ul class="paths">' + paths.map(function (p) { return '<li><span class="path">' + p + "</span></li>"; }).join("") + "</ul>";
+    if (d.one) h += '<p class="one">' + d.one + "</p>";
+    if (d.io && d.io.length) h += '<h3>Input / Output</h3><div class="io">' + d.io.map(function (r) { return "<b>" + r[0] + "</b><div>" + r[1] + "</div>"; }).join("") + "</div>";
+    if (d.points && d.points.length) h += "<h3>Key points</h3><ul>" + d.points.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    if (d.verify && d.verify.length) h += "<h3>Verify / Locate</h3><ul>" + d.verify.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    var i = this.tour.indexOf(id), len = this.tour.length;
+    if (len > 1) {
+      var prev = this.tour[i < 0 ? len - 1 : (i - 1 + len) % len], next = this.tour[i < 0 ? 0 : (i + 1) % len];
+      h += '<div class="step-nav"><button class="btn" type="button" data-step="-1" title="' + titleOf(this, prev) + '">← Previous</button>' +
+        "<span>" + (i < 0 ? "-" : i + 1) + " / " + len + "  ←/→ keys to switch</span>" +
+        '<button class="btn" type="button" data-step="1" title="' + titleOf(this, next) + '">Next →</button></div>';
+    }
+    this.panel.className = "detail tone-" + tone;
+    this.panel.innerHTML = h;
+    this.panel.querySelectorAll("[data-step]").forEach(function (b) {
+      b.addEventListener("click", function () { self.step(+b.getAttribute("data-step")); });
+    });
+  };
+
+  function visible(node) { return !!(node && node.getClientRects().length); }
+
+  document.addEventListener("keydown", function (ev) {
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || ev.altKey || ev.metaKey || ev.ctrlKey) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    for (var i = 0; i < diagrams.length; i++) {
+      if (visible(diagrams[i].svg)) {
+        ev.preventDefault();
+        diagrams[i].step(ev.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
+    }
+  });
+
+  /* ---------- 6. Public interface ---------- */
+  function diagram(cfg) {
+    var d = new Diagram(cfg);
+    diagrams.push(d);
+    var target = hashNode();
+    d.select(target && (d.nodes[target] || d.info[target]) ? target : (cfg.start || d.tour[0]), false);
+    return d;
+  }
+
+  // When the hash changes on the same page (address bar, or an in-page link to #tab/nodeId), switch tab and select the node.
+  // Clicks on nodes and tabs use replaceState and do not trigger this. Nodes are looked up in the visible diagram first
+  window.addEventListener("hashchange", function () {
+    setTab(location.hash.slice(1).split("/")[0]);
+    var target = hashNode();
+    if (!target) return;
+    var has = function (d) { return !!(d.nodes[target] || d.info[target]); };
+    var hit = diagrams.filter(function (d) { return has(d) && visible(d.svg); });
+    if (!hit.length) hit = diagrams.filter(has).slice(0, 1);
+    hit.forEach(function (d) { d.select(target, false); });
+  });
+
+  renderNav();
+  initTabs();
+
+  window.Suite = { PAGES: PAGES, BASE: BASE, diagram: diagram, setTab: setTab };
+})();
+/* ==== SUITE SHARED END ==== */
+
+/* ==== PAGE DATA BEGIN ==== */
+/* Page data: one overview diagram + six swimlane diagrams (one per step), plus a small page-specific script. Format: see README.md */
+var J = "backend/src/main/java/jobapply/";
+var R = "backend/src/main/resources/";
+var FE = "frontend/src/";
+
+/* Lanes: six horizontal bands, top to bottom. Node y comes from the lane, x from the order */
+var LANES = ["User / frontend", "API", "workflow", "Agent loop", "Tools / browser", "Storage"];
+var LANE_TONE = ["ochre", "slate", "forest", "ink", "slate", "muted"];
+var LANE_H = 116, W = 1200, H = 6 + LANES.length * LANE_H;
+function lanes() {
+  return LANES.map(function (l, i) { return { x: 6, y: 6 + i * LANE_H, w: W - 12, h: LANE_H - 6, label: l }; });
+}
+function N(id, lane, x, title, sub, chips, tone) {
+  return { id: id, x: x, y: 6 + lane * LANE_H + 24, w: 180, h: 82, title: title, sub: sub, chips: chips || [], tone: tone || LANE_TONE[lane] };
+}
+function midY(lane) { return 6 + lane * LANE_H + 24 + 41; }
+function topY(lane) { return 6 + lane * LANE_H + 24; }
+function go(svg, panel, nodes, edges, info, start) {
+  Suite.diagram({ svg: svg, panel: panel, width: W, height: H, groups: lanes(),
+                  nodes: nodes, edges: edges, info: info, start: start });
+}
+
+/* ---------- Overview ---------- */
+var OV_NODES = [
+  { id: "o1", x: 30,  y: 40,  w: 280, h: 110, title: "1 Find jobs", sub: "Session chat · session Mode", tone: "forest", chips: ["web_search", "add_lead"] },
+  { id: "o2", x: 460, y: 40,  w: 280, h: 110, title: "2 Start application", sub: "JobThreadService.start", tone: "slate", chips: ["Queue", "PREPARING"] },
+  { id: "o3", x: 890, y: 40,  w: 280, h: 110, title: "3 Fill form", sub: "apply Mode · user's Chrome", tone: "forest", chips: ["fill_form", "ask_user"] },
+  { id: "o4", x: 890, y: 270, w: 280, h: 110, title: "4 Stop before submit", sub: "finish → final fill report", tone: "forest", chips: ["AWAITING_REVIEW"] },
+  { id: "o5", x: 460, y: 270, w: 280, h: 110, title: "5 User submits", sub: "Mark applied → follow-up", tone: "ochre", chips: ["applied", "followup"] },
+  { id: "o6", x: 30,  y: 270, w: 280, h: 110, title: "6 Status check", sub: "portal-check read-only sub-run", tone: "slate", chips: ["Proposal", "Approve"] }
+];
+var OV_EDGES = [
+  { from: "o1", to: "o2", label: "start_application" },
+  { from: "o2", to: "o3", label: "runs after dispatch" },
+  { from: "o3", to: "o4", label: "finish", fromShift: 40, toShift: 40 },
+  { from: "o4", to: "o3", label: "request changes", dashed: true, fromShift: -40, toShift: -40 },
+  { from: "o4", to: "o5", label: "user submits" },
+  { from: "o5", to: "o6", label: "due / manual" }
+];
+var OV_INFO = {
+  o1: { kicker: "Step 1", paths: [J + "workflow/SessionRunner.java", J + "tools/ResearchTools.java", R + "modes/session.md"],
+        one: "The user says in a Session what kind of job to look for. The session Mode agent searches and reads pages, hands work to a web-research sub-run when needed, and adds suitable jobs to the lead pool with <code>add_lead</code>.",
+        io: [["Result", "<code>jobs/&lt;id&gt;/job.md</code>, <code>lead_status: new</code>"]],
+        points: ["<a href='#f1'>Open the step 1 swimlane diagram</a>"] },
+  o2: { kicker: "Step 2", paths: [J + "workflow/JobThreadService.java", J + "workflow/RunTable.java"],
+        one: "The UI button and <code>start_application</code> in a Session both go to <code>JobThreadService.start</code>: the lead is converted to an application, the opening message is written and the run is queued; it starts when a slot is free.",
+        io: [["Result", "<code>phase: prep</code>, <code>prep_state: PREPARING</code>; run <code>queued</code> or <code>running</code>"]],
+        points: ["<a href='#f2'>Open the step 2 swimlane diagram</a>"] },
+  o3: { kicker: "Step 3", paths: [J + "harness/plugins/JobPagePlugin.java", J + "tools/BrowserFillTools.java", J + "harness/plugins/ApplicationStatePlugin.java"],
+        one: "The apply Mode takes snapshots, fills fields and uploads the resume in the user's Chrome. Each fill is recorded automatically in the application state and the report draft. When information is missing, it calls <code>ask_user</code> and waits for the user.",
+        io: [["Result", "<code>fill-report.md</code> draft; <code>NEEDS_INPUT</code> while asking the user"]],
+        points: ["<a href='#f3'>Open the step 3 swimlane diagram</a>"] },
+  o4: { kicker: "Step 4", paths: [J + "tools/ControlTools.java", J + "persistence/FillReportWriter.java"],
+        one: "Once everything that can be filled is filled and read back, the agent calls <code>finish</code>. The system finalizes the report, keeps only the filled page, and <code>prep_state</code> becomes <code>AWAITING_REVIEW</code>. If the user requests changes, the flow returns to step 3.",
+        io: [["Result", "<code>fill-report.md</code> / <code>.json</code> finalized; the Session receives a one-line report"]],
+        points: ["<a href='#f4'>Open the step 4 swimlane diagram</a>"] },
+  o5: { kicker: "Step 5", paths: [J + "tools/WorkbenchTools.java", J + "api/JobController.java", J + "persistence/JobLedger.java"],
+        one: "Only the user clicks the final submit, by hand, in Chrome. Afterwards the user says \"applied\" in the workspace (<code>mark_submitted</code>) or clicks \"Mark as applied\", and the ledger moves to <code>applied</code>. Later conversation on this thread goes to the followup Mode.",
+        io: [["Result", "<code>phase: applied</code>, evidence <code>user-reported</code>, next check date scheduled"]],
+        points: ["<a href='#f5'>Open the step 5 swimlane diagram</a>"] },
+  o6: { kicker: "Step 6", paths: [J + "workflow/StatusCheckBatch.java", R + "modes/portal-check.md"],
+        one: "Status checks run in batch from the dashboard or one at a time from the workspace. Each application gets a read-only portal-check sub-run that looks at the employer portal; the result is recorded as a proposal with <code>record_portal_check</code>, and the phase changes only after the user approves. Portals that need a login go to a pending list.",
+        io: [["Result", "<code>portal_check</code>, <code>status_proposal</code>; global <code>statusChecks</code> events"]],
+        points: ["<a href='#f6'>Open the step 6 swimlane diagram</a>"] }
+};
+Suite.diagram({ svg: "ov", panel: "ov-detail", width: 1200, height: 420,
+                nodes: OV_NODES, edges: OV_EDGES, info: OV_INFO, start: "o1" });
+
+/* ---------- 1 Find jobs ---------- */
+go("m1", "d1", [
+  N("f1_ui",     0, 20,  "Session page", "SessionPage.tsx", ["Send"]),
+  N("f1_api",    1, 210, "Send endpoint", "SessionController.send", ["202"]),
+  N("f1_wf",     2, 400, "SessionRunner", "send → submit → work", ["RunTable"]),
+  N("f1_loop",   3, 590, "session Mode", "AgentLauncher.session", ["Loop"]),
+  N("f1_tool",   4, 780, "Research tools", "ResearchTools", ["web_search", "add_lead"]),
+  N("f1_sub",    3, 990, "web-research", "SubagentExecutor.run", ["Sub-run"]),
+  N("f1_lead",   5, 590, "Lead Job", "JobLedger.addLead", ["job.md", "new"]),
+  N("f1_subrun", 5, 990, "Sub-run record", "subruns/<id>.json", ["SubRunStore"])
+], [
+  { from: "f1_ui",   to: "f1_api",  label: "REST", fromSide: "bottom", toSide: "left" },
+  { from: "f1_api",  to: "f1_wf",   label: "send", fromSide: "bottom", toSide: "left" },
+  { from: "f1_wf",   to: "f1_loop", label: "launcher.session", fromSide: "bottom", toSide: "left" },
+  { from: "f1_loop", to: "f1_tool", label: "call tool", fromSide: "bottom", toSide: "left" },
+  { from: "f1_loop", to: "f1_sub",  label: "delegate" },
+  { from: "f1_sub",  to: "f1_tool", label: "same tools", fromSide: "bottom", toSide: "right", fromShift: -40 },
+  { from: "f1_tool", to: "f1_lead", label: "add_lead", fromSide: "bottom", toSide: "right" },
+  { from: "f1_sub",  to: "f1_subrun", label: "save chat", fromSide: "bottom", toSide: "top", fromShift: 40, toShift: 40 }
+], {
+  f1_ui: { kicker: "User / frontend",
+    paths: [FE + "pages/SessionPage.tsx", FE + "api.ts", FE + "chat/useLiveUpdates.ts"],
+    one: "The user types in a Session under a Project. After sending, the page does not wait for the result; it refreshes from pushes on <code>/api/events?session=</code>.",
+    io: [["Endpoint", "<code>POST /api/sessions/{id}/messages</code> (<code>sendMessage</code> in <code>api.ts</code>)"], ["Push", "Subscribes to <code>GET /api/events?session=&lt;id&gt;</code>"]],
+    points: ["Sending another message during a run is not rejected; it counts as an interjection, which the agent sees before its next model call.", "Creating a Session is <code>POST /api/projects/{id}/sessions</code> (201)."],
+    verify: ["If the page does not respond, first check the status code and <code>error</code> text of this POST in the browser's network panel."] },
+  f1_api: { kicker: "API",
+    paths: [J + "api/SessionController.java"],
+    one: "<code>SessionController.send</code> passes the text and attachment ids to <code>SessionRunner.send</code> and returns 202 with the current view right away.",
+    io: [["Input", "<code>{ text, attachments }</code>"], ["Output", "202 + <code>SessionView</code>"]],
+    points: ["Empty messages or messages over 4,000 characters (<code>SessionRunner.MAX_TEXT</code>) return 400.", "The same group includes <code>/regenerate</code> (202), <code>/stop</code> and attachment upload (multipart)."],
+    verify: ["400 / 404 / 409 are all normalized to <code>{\"error\": ...}</code> by <span class=\"path\">" + J + "api/ApiErrors.java</span>."] },
+  f1_wf: { kicker: "workflow",
+    paths: [J + "workflow/SessionRunner.java", J + "workflow/RunTable.java"],
+    one: "If a run is in progress, the message is an interjection (<code>Run.say</code>). Otherwise the message is written to the transcript, <code>submit</code> records a run and emits <code>status: running</code>, and <code>work</code> runs in the run thread pool.",
+    io: [["State", "status in <code>session.md</code>: <code>idle → running → idle</code>"], ["Written to", "<code>sessions/&lt;s&gt;/transcript.jsonl</code>, appended entry by entry"], ["Events", "<code>status</code>, <code>changed</code>; at the end <code>activity</code> (empty) + <code>status: idle</code>"]],
+    points: ["Session runs do not use the application concurrency slots and do not go through <code>RunTable.dispatch</code>; they only use <code>add</code> + <code>start</code>.", "When the run ends, the tabs opened for research are closed (<code>browser.leave(sessionId, CLOSE_ALL)</code>).", "Reports sent by application threads during a run are held in <code>notes</code> and appended to the transcript after the run; if unseen interjections remain after the run, it runs once more."],
+    verify: ["Errors are written to error in <code>session.md</code> and a note is left in the conversation; backend log keyword \"Session … run failed\"."] },
+  f1_loop: { kicker: "Agent loop",
+    paths: [J + "agents/AgentLauncher.java", J + "agents/BaseAgent.java", R + "modes/session.md"],
+    one: "<code>AgentLauncher.session</code> assembles tools and plugins from the <code>session</code> Mode and hands them to <code>AgentLoopEngine</code>: call the model, run tools, call the model again, until the model replies with text only.",
+    io: [["Mode", "tools: <code>research</code>, <code>delegate</code>, <code>skill-scripts</code>; subagents: <code>web-research</code>, <code>resume-match</code>"], ["Events", "The loop observer emits <code>activity</code>, <code>step</code>, <code>message</code>, <code>delta</code>"]],
+    points: ["The tool-call limit is per message: <code>SessionRunner</code> passes <code>perMessage</code> (default 40, configurable in settings); <code>tool-call-limit</code> in the Mode is not read.", "The research phase does not enable the form-filling tools; the browser is read-only (<code>BrowserReadTools</code>)."],
+    verify: ["A Mode file can be overridden by <code>storage/modes/session.md</code>; if behavior differs from what you expect, first check for an override file."] },
+  f1_tool: { kicker: "Tool",
+    paths: [J + "tools/ResearchTools.java", J + "tools/WebSearch.java", J + "tools/WebFetch.java"],
+    one: "<code>web_search</code> searches; <code>web_fetch</code> reads a page from the backend and falls back to the read-only browser if that fails; <code>add_lead</code> writes a job to the lead pool; <code>update_lead</code> changes notes and lead status.",
+    io: [["Tools", "<code>web_search</code> <code>web_fetch</code> <code>list_jobs</code> <code>add_lead</code> <code>update_lead</code> <code>start_application</code>, etc."], ["Output", "<code>add_lead</code> → <code>JobLedger.addLead</code>"]],
+    points: ["The JD snapshot for <code>add_lead</code> comes from pages this Session has read (<code>SessionPages</code>, stored in <code>sessions/&lt;s&gt;/pages/</code>).", "The same job is deduplicated by <code>dedupeKey</code>; a duplicate throws <code>DuplicateLeadException</code>, and the tool tells the model the existing Job id."],
+    verify: ["If a URL is rejected, first check <span class=\"path\">" + J + "harness/policies/WebUrlPolicy.java</span>."] },
+  f1_sub: { kicker: "Sub-run",
+    paths: [J + "agents/SubagentExecutor.java", J + "tools/DelegateTools.java", R + "modes/web-research.md"],
+    one: "The session Mode uses <code>delegate</code> to hand a piece of research to web-research. It has its own context and its own tabs (<code>sub:&lt;id&gt;</code>), and returns only a single result.",
+    io: [["Tools", "<code>allow-tools</code> is limited to research and read-only browser tools, including <code>add_lead</code> (the lead pool updates live)"], ["Events", "One <code>subrun</code> at start and one at end"]],
+    points: ["Depth limit <code>SubagentExecutor.MAX_DEPTH = 2</code>; a sub-run cannot ask the user, and it stops when the parent run stops.", "The result returned to the parent run is at most 3,000 characters; the full conversation is in the sub-run record."],
+    verify: ["Open the sub-run in the UI, or read <code>GET /api/sessions/{id}/subruns</code>."] },
+  f1_lead: { kicker: "Storage",
+    paths: [J + "persistence/JobLedger.java", J + "persistence/LedgerCore.java", J + "persistence/DerivedFiles.java"],
+    one: "<code>JobLedger.addLead</code> creates a Job: <code>job.md</code> (with the JD snapshot) plus one <code>lead_created</code> entry in the event log, then rewrites the Project's tracker.",
+    io: [["Written to", "<code>projects/&lt;p&gt;/jobs/&lt;id&gt;/job.md</code>, <code>events.jsonl</code>, <code>tracker/</code>"], ["State", "<code>lead_status: new</code>, no phase yet"], ["Events", "<code>changed</code> after the lock is released; the dashboard and lead pool refresh"]],
+    points: ["The Job id is \"date-sequence\" (<code>IdSequence</code>).", "The tracker md / csv is rewritten by <code>DerivedFiles</code> → <code>TrackerWriter</code>."],
+    verify: ["If the job does not appear in the lead pool, check whether the tool result says duplicate or rejected, then check whether <code>job.md</code> was written."] },
+  f1_subrun: { kicker: "Storage",
+    paths: [J + "persistence/SubRunStore.java", J + "persistence/StorageLayout.java"],
+    one: "One JSON file per sub-run: mode, depth, parent run, task, status, result and the full conversation. The whole file is rewritten each time a message is added.",
+    io: [["Written to", "<code>projects/&lt;p&gt;/subruns/&lt;id&gt;.json</code>"]],
+    points: ["The sub-run conversation does not go into the Session conversation; the Session sees only the returned result."],
+    verify: ["Read a single one with <code>GET /api/projects/{project}/subruns/{subId}</code>."] }
+}, "f1_ui");
+
+/* ---------- 2 Start application ---------- */
+go("m2", "d2", [
+  N("f2_ui",    0, 20,   "Start button", "Board · Job · Session", ["startApplication"]),
+  N("f2_api",   1, 210,  "Start endpoint", "ApplicationController", ["202"]),
+  N("f2_tool",  4, 20,   "start_application", "Called by Session Mode", ["ResearchTools"]),
+  N("f2_wf",    2, 400,  "JobThreadService", "start: check → convert", ["PREPARING"]),
+  N("f2_rt",    2, 640,  "RunTable.dispatch", "Global N · per site M", ["Queue"]),
+  N("f2_store", 5, 640,  "Thread record", "runs/<job>.json", ["JobThreadStore"]),
+  N("f2_loop",  3, 860,  "apply Mode start", "AgentLauncher.apply", ["opening-*"]),
+  N("f2_res",   4, 1010, "Rank resumes", "read_jd · read_resume", ["choose_resume"])
+], [
+  { from: "f2_ui",   to: "f2_api",  label: "REST", fromSide: "bottom", toSide: "left" },
+  { from: "f2_api",  to: "f2_wf",   label: "start", fromSide: "bottom", toSide: "left", toShift: -18 },
+  { from: "f2_tool", to: "f2_wf",   label: "Applications.start", fromSide: "top", toSide: "left", toShift: 18 },
+  { from: "f2_wf",   to: "f2_rt" },
+  { from: "f2_wf",   to: "f2_store", label: "saveRun", fromSide: "bottom", toSide: "left" },
+  { from: "f2_rt",   to: "f2_loop", label: "workApply", fromSide: "bottom", toSide: "left" },
+  { from: "f2_loop", to: "f2_res",  label: "no resume chosen", fromSide: "bottom", toSide: "left" }
+], {
+  f2_ui: { kicker: "User / frontend",
+    paths: [FE + "dashboard/Dashboard.tsx", FE + "pages/JobPage.tsx", FE + "pages/SessionPage.tsx", FE + "api.ts"],
+    one: "The dashboard, the Job workspace and the Session page each have a start-application button, and all call the same <code>api.startApplication(jobId, { project, session })</code>.",
+    io: [["Endpoint", "<code>POST /api/jobs/{jobId}/application</code>"], ["Push", "The workspace subscribes to <code>/api/events?job=&lt;id&gt;</code>"]],
+    points: ["<code>project</code> and <code>session</code> are required: the application thread needs to know which Session to report back to."],
+    verify: ["A 400 \"missing project / session\" means the frontend did not have a usable Session."] },
+  f2_api: { kicker: "API",
+    paths: [J + "api/ApplicationController.java"],
+    one: "<code>ApplicationController.start</code> validates the parameters, calls <code>JobThreadService.start</code>, and returns 202 with the application status (<code>running</code> or <code>queued</code>).",
+    io: [["Input", "<code>{ project, session }</code>"], ["Output", "202 + <code>ApplicationStatus</code>"]],
+    points: ["404 if the Job does not exist; 409 if it cannot start (already submitted, no job link, thread already running), with the reason in <code>error</code>."],
+    verify: ["The status can be read at any time: <code>GET /api/jobs/{jobId}/application</code>."] },
+  f2_tool: { kicker: "Tool (in Session)",
+    paths: [J + "tools/ResearchTools.java", J + "workflow/SessionRunner.java"],
+    one: "After the user agrees, the Session agent calls <code>start_application</code>, which reaches the same <code>JobThreadService.start</code> through <code>Applications.start</code> in <code>SessionRunner.applicationTools()</code>.",
+    io: [["Parameters", "<code>job</code>; <code>skip_ranking</code> when the user says resume ranking is not needed"], ["Returns", "A one-line receipt: started / queued / already applying"]],
+    points: ["Idempotent: if this Job already has an application thread, it does not restart, and a partly filled form is not lost.", "Being queued counts as started; the receipt reminds the model not to call it again."],
+    verify: ["The raw tool result is visible in the steps on the Session page."] },
+  f2_wf: { kicker: "workflow",
+    paths: [J + "workflow/JobThreadService.java", J + "domain/ApplicationStateMachine.java"],
+    one: "<code>JobThreadService.start</code>: validate → convert the lead to an application (<code>Transition.Convert</code>) → pick the opening message based on the resume choice → <code>AgentRun.start</code> → <code>prep_state: PREPARING</code> → save → queue with <code>submitApply</code>.",
+    io: [["State", "<code>lead_status: converted</code>, <code>phase: prep</code>, <code>prep_state: PREPARING</code>"], ["Opening", "<code>templates</code> of the <code>apply</code> Mode: <code>opening-chosen</code> / <code>opening-skipped</code> / <code>opening-resume-first</code>"], ["Events", "<code>status</code> (queued or running)"]],
+    points: ["Resume already chosen: it goes into the upload area as \"File 1\" and the agent goes straight to filling the form.", "Not chosen and not skipped: <code>resumeFirst = true</code>, resumes are ranked in the workspace first.", "A resume attachment the user sends in the conversation is used only for this application; it is copied into <code>uploads/&lt;job&gt;/attachments/</code> and does not enter the materials library."],
+    verify: ["The 409 text states the reason directly (\"only leads and the prep phase can start\", \"no job link\", \"application thread is running\")."] },
+  f2_rt: { kicker: "workflow",
+    paths: [J + "workflow/RunTable.java", J + "api/WorkerSettingsController.java"],
+    one: "<code>RunTable.dispatch</code> releases runs in queue order when fewer than N (Worker count) application-segment runs are active and fewer than M (per-site limit) are active on the same site. A released run emits <code>status: running</code> and runs <code>workApply</code> in the thread pool.",
+    io: [["Config", "<code>settings/workers.yaml</code>, at most <code>MAX_WORKERS = 6</code> Workers"], ["Events", "<code>status: queued</code> while queued, <code>status: running</code> when its turn comes"]],
+    points: ["The site is taken from the job link (<code>BrowserToolPolicy.siteOf</code>).", "When a run wraps up (<code>retire</code>), dispatch runs again and releases the next queued run; changing concurrency also triggers it.", "The follow-up segment does not use these slots; status checks use the same N / M values but are counted separately."],
+    verify: ["Stuck in queued: check concurrency on the settings page, and whether M runs are already active on the same site."] },
+  f2_store: { kicker: "Storage",
+    paths: [J + "persistence/JobThreadStore.java", J + "persistence/StorageLayout.java"],
+    one: "The application thread (<code>AgentRun</code>) is saved as a single JSON file: conversation, application state, questions, upload slots, and the last page snapshot. Once running, it is saved after every turn.",
+    io: [["Written to", "<code>runs/&lt;job&gt;.json</code>; ledger changes in <code>projects/&lt;p&gt;/jobs/&lt;id&gt;/job.md</code> and <code>events.jsonl</code>"]],
+    points: ["<code>running</code> / <code>queued</code> come only from the in-memory run table; if the file says running but memory has no entry (the app restarted), it is shown as <code>interrupted</code>."],
+    verify: ["After a restart, \"interrupted\" in the workspace is expected; reply once to continue."] },
+  f2_loop: { kicker: "Agent loop",
+    paths: [J + "agents/AgentLauncher.java", R + "modes/apply.md"],
+    one: "<code>workApply</code> → <code>executeApply</code> → <code>AgentLauncher.apply</code>: tools and plugins are assembled from the <code>apply</code> Mode, and the first message is the opening message.",
+    io: [["Mode", "tools: <code>browser-fill</code> <code>apply-control</code> <code>workbench-fill</code> <code>delegate</code> <code>skill-scripts</code>; subagents: <code>resume-match</code>, <code>reflect</code>"], ["Plugins", "<code>application-state</code> <code>job-page</code> <code>page-elision</code> <code>loop-reminder</code> <code>compaction</code>"]],
+    points: ["Each run fetches the main model again and gives the browser one chance to reconnect.", "The tool-call limit is per run: <code>JobThreadService</code> passes <code>perRun</code> (default 150)."],
+    verify: ["Without a configured main model this step fails; the thread goes to <code>failed</code> and the error is written to the application state."] },
+  f2_res: { kicker: "Tool",
+    paths: [J + "tools/ControlTools.java", J + "tools/ResumeMatch.java", R + "modes/resume-match.md"],
+    one: "Rank resumes first (<code>opening-resume-first</code>): <code>read_jd</code>, <code>list_resumes</code> and <code>read_resume</code> read all resumes, produce a ranking table and edit suggestions, ask the user to confirm with <code>ask_user</code>, then <code>choose_resume</code>.",
+    io: [["Result", "<code>resume_choice</code> in <code>job.md</code>; the chosen resume goes into the upload area as \"File 1\" right away"]],
+    points: ["With many or long resumes, the work can be handed to a resume-match sub-run with <code>delegate</code>, which returns the ranking table.", "This step does not open Chrome; <code>JobPagePlugin</code> opens it when the model first uses a browser tool."],
+    verify: ["The choice is recorded as <code>resume_chosen</code> in the event log."] }
+}, "f2_ui");
+
+/* ---------- 3 Fill form ---------- */
+var F3_WF_LOOP = "M620," + midY(2) + " L110," + midY(2) + " L110," + topY(3);
+go("m3", "d3", [
+  N("f3_loop",  3, 20,   "AgentLoopEngine", "apply Mode, per turn", ["Plugin chain"]),
+  N("f3_page",  3, 240,  "JobPagePlugin", "Start: job page + snapshot", ["browser_snapshot"]),
+  N("f3_fill",  4, 440,  "BrowserFillTools", "fill_form · set_date", ["SubmitGuard", "{KEY}"], "risk"),
+  N("f3_mcp",   4, 660,  "OwnerBrowser", "MCP → user's Chrome", ["readBack"]),
+  N("f3_state", 3, 660,  "App state plugin", "ApplicationStatePlugin", ["update_state"]),
+  N("f3_draft", 5, 880,  "Report draft", "fill-report.md / .json", ["run-log.jsonl"]),
+  N("f3_ask",   3, 1000, "ask_user", "Ending.AskUser", ["NEEDS_INPUT"]),
+  N("f3_ui",    0, 1000, "Workspace reply", "JobPage · ReplyForm", ["Answer · file"]),
+  N("f3_api",   1, 820,  "Reply endpoint", "ApplicationController", ["202"]),
+  N("f3_wf",    2, 620,  "JobThreadService", "reply → applyReply", ["Interject"])
+], [
+  { from: "f3_loop",  to: "f3_page" },
+  { from: "f3_page",  to: "f3_fill",  label: "model calls tool", fromSide: "bottom", toSide: "left" },
+  { from: "f3_fill",  to: "f3_mcp" },
+  { from: "f3_fill",  to: "f3_state", label: "FillEvent", fromSide: "top", toSide: "left" },
+  { from: "f3_state", to: "f3_draft", label: "writeDraft", fromSide: "right", toSide: "top", fromShift: 18 },
+  { from: "f3_state", to: "f3_ask",   label: "missing info", fromShift: -18, toShift: -18 },
+  { from: "f3_ask",   to: "f3_ui",    label: "wait for user", dashed: true, fromSide: "top", toSide: "bottom" },
+  { from: "f3_ui",    to: "f3_api",   label: "REST", fromSide: "left", toSide: "top" },
+  { from: "f3_api",   to: "f3_wf",    label: "reply", fromSide: "left", toSide: "top" },
+  { from: "f3_wf",    to: "f3_loop",  label: "run again", dashed: true, d: F3_WF_LOOP, lx: 365, ly: midY(2) }
+], {
+  f3_loop: { kicker: "Agent loop",
+    paths: [J + "harness/runtime/AgentLoopEngine.java", J + "harness/plugins/PluginChain.java", J + "workflow/JobThreadService.java"],
+    one: "Call the model → run tools → plugins process the results → call the model again. At the end of each turn, the callback in <code>JobThreadService.executeApply</code> saves <code>runs/&lt;job&gt;.json</code> and emits <code>changed</code>.",
+    io: [["Events", "<code>activity</code> (thinking / tool), <code>step</code>, <code>message</code>, <code>delta</code>, <code>changed</code> each turn"]],
+    points: ["Interjections the user sends during a run are picked up by the loop before the next model call (<code>RunTable.Run.take</code>).", "When the tool-call limit is reached, the model gets one grace turn to say how far it got."],
+    verify: ["The step list in the workspace is the <code>step</code> events; if it is stuck on a step, read that step's raw tool result."] },
+  f3_page: { kicker: "Plugin",
+    paths: [J + "harness/plugins/JobPagePlugin.java"],
+    one: "When the loop starts, it first makes sure the tab belongs to this job (if not, it opens the job link), takes a snapshot and puts it in the conversation; the model starts from this page.",
+    io: [["Trigger", "<code>LoopEvent.Started</code>"], ["Output", "Latest page snapshot"]],
+    points: ["While resumes are still being ranked (<code>deferred</code>), Chrome is not opened yet.", "Browser disconnected: stop and wait for the user (<code>Ending.Disconnected</code>); browser not responding: tell the model to open it again itself."],
+    verify: ["If it stops right at the start, check the <code>browser</code> events and the connection status at the top of the page, then click \"Reconnect\" (<code>POST /api/browser/reconnect</code>)."] },
+  f3_fill: { kicker: "Tool · hard guard",
+    paths: [J + "tools/BrowserFillTools.java", J + "harness/policies/SubmitGuard.java", J + "harness/policies/BrowserToolPolicy.java"],
+    one: "Every browser write in the apply Mode goes through here: <code>browser_fill_form</code>, <code>browser_select_option</code>, <code>browser_set_date</code>, <code>browser_file_upload</code>, <code>browser_click</code>, and others.",
+    io: [["Guard", "Before a click, <code>SubmitGuard.click</code> blocks buttons with hard submit words; Enter in a text box and <code>submit: true</code> are rejected by <code>BrowserToolPolicy</code>"], ["Placeholders", "<code>{KEY}</code> is replaced with the real value only at the moment <code>send</code> sends it to the browser (<code>withRealValues</code>)"], ["Output", "<code>ToolOutcome</code> with a <code>FillEvent</code> (Filled / NotFilled / Skipped / HandedOff / Refused)"]],
+    points: ["Before typing, <code>cannotFill</code> runs a pre-check and skips read-only fields and custom dropdowns.", "A blocked click is recorded as <code>FillEvent.Refused</code> and gets a line in the report."],
+    verify: ["A tool result that starts with \"Rejected\" was blocked by the guard; the reason is in the second half."] },
+  f3_mcp: { kicker: "Browser",
+    paths: [J + "tools/OwnerBrowser.java", J + "tools/BrowserSession.java", J + "tools/PlaywrightMcpClient.java"],
+    one: "Tabs are isolated per owner (here the Job id). <code>OwnerBrowser.act</code> drives the user's Chrome through Playwright MCP and masks real values back to placeholders in returned snapshots.",
+    io: [["Read-back", "Selecting a dropdown or setting a date runs a page script; the <code>verified</code> value in the result is stored in the <code>readBack</code> field of <code>OwnerBrowser</code>"], ["Collected", "<code>BrowserFillTools</code> calls <code>BrowserSession.takeReadBack</code> and puts it in <code>FillEvent.Filled</code>"]],
+    points: ["It only operates on tabs it opened, tabs opened by its clicks, or tabs the user handed over; it never closes the user's own tabs.", "After a timeout, it runs a read-only diagnostic script and tells the model the current page state."],
+    verify: ["For connection problems, check the state in <span class=\"path\">" + J + "tools/BrowserState.java</span> and the <code>browser</code> events."] },
+  f3_state: { kicker: "Plugin",
+    paths: [J + "harness/plugins/ApplicationStatePlugin.java", J + "tools/ControlTools.java", J + "tools/Workbench.java"],
+    one: "<code>toolAfter</code> collects the <code>FillEvent</code> from tool results and writes fields, uploads and guard records to the application state automatically; the model can also use <code>update_state</code> to write the current step, plan and field list itself.",
+    io: [["Output", "<code>Workbench.writeDraft</code> → report draft"], ["Ending", "When the loop ends, the <code>Ending</code> is mapped to thread state: <code>AskUser</code> → waiting_user, <code>Finish</code> → ready"]],
+    points: ["\"Verified\" for dropdowns and dates depends only on <code>readBack</code>, not on inferring from description text.", "Class C fields handed off to the user are recorded as \"filled by user\", and their values do not appear in the report."],
+    verify: ["The \"Progress\" sidebar in the workspace reads the application state written here."] },
+  f3_draft: { kicker: "Storage",
+    paths: [J + "persistence/FillReportWriter.java", J + "persistence/RunLog.java"],
+    one: "While filling, the report is a draft and is rewritten in full each time: the structured <code>fill-report.json</code> first, then the rendered <code>fill-report.md</code>. The run log is append-only.",
+    io: [["Written to", "<code>projects/&lt;p&gt;/jobs/&lt;id&gt;/fill-report.json</code>, <code>fill-report.md</code>, <code>run-log.jsonl</code>"]],
+    points: ["When filling resumes, it is read back from <code>fill-report.json</code> (<code>FillReportWriter.load</code>).", "<code>run-log.jsonl</code> is used later by the reflect retrospective."],
+    verify: ["If there is an md file but no json, <code>load</code> fails outright rather than guessing."] },
+  f3_ask: { kicker: "Tool",
+    paths: [J + "tools/ControlTools.java", J + "tools/Ending.java", J + "workflow/JobThreadService.java"],
+    one: "The model combines the unknown required fields on this page and those already known into one list and calls <code>ask_user</code> (optionally with questions and upload slots); the loop ends, and <code>settle</code> sets <code>prep_state</code> to <code>NEEDS_INPUT</code>.",
+    io: [["State", "<code>AgentRun</code> <code>waiting_user</code>; <code>prep_state: NEEDS_INPUT</code>"], ["Browser", "<code>browser.leave(job, KEEP_ALL)</code>: all pages are kept"], ["Events", "<code>status</code>; the Session receives a one-line report"]],
+    points: ["Things the user must do by hand in Chrome, such as logins, CAPTCHAs and Class C fields, also go through <code>ask_user</code>."],
+    verify: ["Runs the user stopped with the stop button do not report to the Session."] },
+  f3_ui: { kicker: "User / frontend",
+    paths: [FE + "pages/JobPage.tsx", FE + "pages/job/ReplyForm.tsx"],
+    one: "The workspace shows the question list and upload slots; the user answers, picks files, or just says \"done, continue\".",
+    io: [["Endpoint", "<code>POST /api/jobs/{jobId}/application/reply</code>, body: <code>session</code> <code>text</code> <code>answers</code> <code>files</code> <code>attachments</code>"]],
+    points: ["A tab the user opened can be handed to this application: <code>POST /api/jobs/{jobId}/application/tab</code>."],
+    verify: ["On 400, <code>error</code> says which question or file is wrong."] },
+  f3_api: { kicker: "API",
+    paths: [J + "api/ApplicationController.java"],
+    one: "<code>ApplicationController.reply</code> first checks that an application thread exists (404 if not), then hands off to <code>JobThreadService.reply</code> and returns 202.",
+    io: [["Output", "202 + <code>ApplicationStatus</code>"]],
+    points: ["Whether it is the application segment or the follow-up segment depends only on the phase in <code>job.md</code>; the same endpoint works for both."],
+    verify: ["Answers to Class C questions are rejected here (400); only the user can fill them in the browser."] },
+  f3_wf: { kicker: "workflow",
+    paths: [J + "workflow/JobThreadService.java", J + "persistence/JobAnswers.java"],
+    one: "If the thread is running, the reply is an interjection. If it is not running and still in the application segment, <code>applyReply</code> validates answers and files, saves the answers as \"answers for this application\", updates the application state, and queues another run with <code>submitApply</code>.",
+    io: [["State", "<code>prep_state</code> returns to <code>PREPARING</code>"], ["Written to", "<code>runs/&lt;job&gt;.json</code>; answers are saved to this Job through <code>JobAnswers</code>"]],
+    points: ["All validation happens before anything is written: if any item is wrong, the whole reply is rejected and nothing is half-written.", "Change requests from the user before submit also go through here: <code>AWAITING_REVIEW</code> returns to <code>PREPARING</code>."],
+    verify: ["If nothing happens after a reply, check whether it is queued again (concurrency full)."] }
+}, "f3_loop");
+
+/* ---------- 4 Stop before submit ---------- */
+go("m4", "d4", [
+  N("f4_reflect", 3, 20,   "reflect sub-run", "delegate on friction", ["Optional"]),
+  N("f4_finish",  3, 240,  "finish", "ControlTools.finish", ["Ending.Finish"]),
+  N("f4_plug",    3, 460,  "Ending mapping", "ApplicationStatePlugin", ["ready"]),
+  N("f4_wf",      2, 640,  "settle", "JobThreadService", ["AWAITING_REVIEW"]),
+  N("f4_report",  5, 640,  "Final report", "FillReportWriter", ["writeFinal"]),
+  N("f4_tab",     4, 1010, "Keep filled page", "browser.leave", ["KEEP_CURRENT"]),
+  N("f4_rlog",    5, 20,   "Save lessons", "Site · company · general", ["remember"]),
+  N("f4_ui",      0, 880,  "Workspace review", "Report · Progress", ["Report + page"]),
+  N("f4_api",     1, 880,  "Report endpoint", "ApplicationController", ["Markdown"])
+], [
+  { from: "f4_reflect", to: "f4_finish" },
+  { from: "f4_reflect", to: "f4_rlog",   label: "read log · save lessons", fromSide: "bottom", toSide: "top" },
+  { from: "f4_finish",  to: "f4_plug" },
+  { from: "f4_plug",    to: "f4_wf",     label: "ready", fromSide: "top", toSide: "left" },
+  { from: "f4_wf",      to: "f4_report", label: "writeFinal", fromSide: "bottom", toSide: "top", fromShift: -40, toShift: -40 },
+  { from: "f4_wf",      to: "f4_tab",    label: "KEEP_CURRENT", fromSide: "bottom", toSide: "left", fromShift: 40 },
+  { from: "f4_wf",      to: "f4_ui",     label: "SSE status", dashed: true, fromSide: "top", toSide: "left" },
+  { from: "f4_ui",      to: "f4_api",    label: "GET report" },
+  { from: "f4_api",     to: "f4_report", label: "read md", fromSide: "bottom", toSide: "right" }
+], {
+  f4_reflect: { kicker: "Sub-run",
+    paths: [R + "modes/apply.md", R + "modes/reflect.md", J + "tools/ReflectTools.java"],
+    one: "When this run hit friction (the same control failed repeatedly, the agent took a detour, changed approach after being blocked, or found a new site pattern), the apply Mode hands off to reflect with <code>delegate</code> before <code>finish</code> or before the <code>ask_user</code> that stops before submit.",
+    io: [["Where the rule lives", "The \"retrospective (reflect)\" item in the body of <code>apply.md</code>; driven by the prompt, not enforced in code"], ["Tools", "The <code>reflect</code> tool set: <code>read_apply_record</code> reads this run's record (redacted before output), <code>remember</code> writes lessons"]],
+    points: ["Smooth runs do not hand off.", "reflect is a <code>needs-job: true</code> sub-run, recorded in <code>subruns/&lt;id&gt;.json</code>, with one <code>subrun</code> event at start and one at end."],
+    verify: ["Use <code>GET /api/jobs/{id}/subruns</code> to see whether reflect ran this time and what it changed."] },
+  f4_finish: { kicker: "Tool",
+    paths: [J + "tools/ControlTools.java", J + "tools/Ending.java"],
+    one: "When everything that can be filled is filled, saved and read back, and the page is stopped before the final submit, the model calls <code>finish</code>. The tool adds fields that are still not done in the application state to \"unresolved\", refreshes the draft once, writes one run-log entry, then ends the loop with <code>Ending.Finish</code>.",
+    io: [["Parameters", "<code>summary</code>, <code>unresolved</code>; <code>page_shows_submitted</code> when the model judges from the snapshot that the page already looks submitted (if omitted, keyword matching decides)"]],
+    points: ["Before calling it, check the latest snapshot to make sure there are no open dialogs or validation errors.", "If the page already looks submitted, the report to the Session says \"please confirm\", not \"please submit\"."],
+    verify: ["The last step in the workspace is <code>finish</code>, and its result contains the full summary."] },
+  f4_plug: { kicker: "Plugin",
+    paths: [J + "harness/plugins/ApplicationStatePlugin.java", J + "harness/plugins/EndingPlugin.java", J + "domain/AgentRun.java"],
+    one: "When the loop ends, <code>ApplicationStatePlugin</code> maps <code>Ending.Finish</code> to <code>AgentRun.ready(...)</code>, and the thread state becomes <code>ready</code>.",
+    io: [["Output", "<code>AgentRun</code> status = <code>ready</code>"]],
+    points: ["The ending style is set centrally by <code>EndingPlugin</code>: Modes with the <code>application-state</code> plugin use the <code>STATE</code> style."],
+    verify: ["If the state did not become ready, first check whether the loop ended because of a limit or an error."] },
+  f4_wf: { kicker: "workflow",
+    paths: [J + "workflow/JobThreadService.java"],
+    one: "<code>workApply</code> gets the result and calls <code>settle</code>: <code>ready</code> → finalize the report, set <code>prep_state: AWAITING_REVIEW</code>, clear the upload area; then tidy the browser, save, <code>retire</code> to release the next run, and finally report to the Session.",
+    io: [["State", "<code>prep_state: AWAITING_REVIEW</code> (actor agent)"], ["Events", "<code>activity</code> (empty) + <code>status: ready</code>; <code>changed</code> after the ledger write"], ["Report", "<code>reportToSession</code>: the originating Session conversation gets one message with the result and what the user needs to do"]],
+    points: ["<code>waiting_user</code> → <code>NEEDS_INPUT</code>, <code>failed</code> → <code>FAILED</code>, in the same <code>settle</code>.", "If the user already set the state before finish (submitted, not applying), it is not changed back."],
+    verify: ["Backend log keywords \"failed to update ledger on finish\" and \"application thread failed\"."] },
+  f4_report: { kicker: "Storage",
+    paths: [J + "persistence/FillReportWriter.java"],
+    one: "The final report is the same file as the draft, without the \"draft\" header: each field's value, source layer and confidence; Class C fields are marked only \"filled by user\" or with the placeholder status; the attachment list and unresolved issues.",
+    io: [["Written to", "<code>projects/&lt;p&gt;/jobs/&lt;id&gt;/fill-report.json</code> and <code>fill-report.md</code>"]],
+    points: ["If there is no draft, an empty final report is still written, so there is always a report to review."],
+    verify: ["A 404 from <code>GET /api/jobs/{jobId}/application/report</code> means there is no report yet."] },
+  f4_tab: { kicker: "Browser",
+    paths: [J + "tools/BrowserSession.java"],
+    one: "When stopping before submit, <code>browser.leave(job, KEEP_CURRENT)</code> keeps only the page in use (the filled form) and closes the other pages it opened; the user reviews and submits directly on this page.",
+    io: [["Compare", "When waiting for the user or on error it is <code>KEEP_ALL</code>: all pages are kept"]],
+    points: ["The MCP session and focus emulation are closed and reopened on the next run."],
+    verify: ["If the filled page is gone, check whether the user or another run closed it; application threads never close the user's pages."] },
+  f4_rlog: { kicker: "Storage",
+    paths: [J + "tools/ReflectTools.java", J + "memory/MemoryWriter.java", J + "persistence/RunLog.java"],
+    one: "reflect uses <code>read_apply_record</code> to read the redacted <code>run-log.jsonl</code>, the fill report and the decisions in the application state. When there was friction, it uses <code>remember</code> (<code>MemoryWriter</code>) to write site, company or general lessons, or a skill, and returns what it changed.",
+    io: [["Reads", "<code>projects/&lt;p&gt;/jobs/&lt;id&gt;/run-log.jsonl</code>, <code>fill-report.md</code>"]],
+    points: ["reflect decides which file to write based on the type of lesson; the boundaries are in <code>dev-limit.md</code>."],
+    verify: ["The detailed changes are in the reflect sub-run conversation."] },
+  f4_ui: { kicker: "User / frontend",
+    paths: [FE + "pages/job/Report.tsx", FE + "pages/job/Progress.tsx", FE + "chat/useLiveUpdates.ts"],
+    one: "On <code>status: ready</code> and <code>changed</code>, the workspace rereads and shows the fill report and progress; the user reviews each item against the page in Chrome.",
+    io: [["Push", "<code>/api/events?job=&lt;id&gt;</code>"], ["Endpoint", "<code>GET /api/jobs/{jobId}/application/report</code>"]],
+    points: ["To request changes, reply in the workspace (back to step 3); if everything is fine, go to Chrome and click submit yourself (step 5)."],
+    verify: ["If the report does not refresh, check whether the SSE connection dropped and reconnected (after <code>reset</code> the whole page is reread)."] },
+  f4_api: { kicker: "API",
+    paths: [J + "api/ApplicationController.java"],
+    one: "<code>ApplicationController.report</code> returns the raw Markdown of <code>fill-report.md</code> (draft or final).",
+    io: [["Output", "<code>text/markdown</code>; 404 when there is no application thread or no report yet"]],
+    verify: ["Compare it with <code>fill-report.md</code> on disk."] }
+}, "f4_reflect");
+
+/* ---------- 5 User submits by hand, follow-up ---------- */
+go("m5", "d5", [
+  N("f5_user",   0, 20,  "Submit in Chrome", "App never clicks it", ["By hand"]),
+  N("f5_btn",    0, 240, "Mark applied", "status.tsx button", ["markSubmitted"]),
+  N("f5_api",    1, 460, "Submitted API", "JobController", ["stop · closeTabs"]),
+  N("f5_loop",   3, 240, "apply Mode", "Reply: \"applied\"", ["Workspace chat"]),
+  N("f5_tool",   4, 460, "mark_submitted", "WorkbenchTools", ["Tool"]),
+  N("f5_ledger", 5, 680, "markSubmitted", "JobLedger", ["applied", "events"]),
+  N("f5_ui2",    0, 900, "Follow-up panel", "Followup.tsx", ["Send"]),
+  N("f5_api2",   1, 900, "Follow-up API", "FollowupController", ["202"]),
+  N("f5_wf",     2, 900, "JobThreadService", "reply → submitFollowup", ["followupOpen"]),
+  N("f5_fu",     3, 900, "followup Mode", "AgentLauncher.followup", ["No slot"]),
+  N("f5_fstore", 5, 900, "Follow-up record", "jobs/<id>/followup/", ["transcript.jsonl"])
+], [
+  { from: "f5_user", to: "f5_btn" },
+  { from: "f5_user", to: "f5_loop",   label: "says so in chat", fromSide: "bottom", toSide: "left" },
+  { from: "f5_btn",  to: "f5_api",    label: "REST", fromSide: "bottom", toSide: "left" },
+  { from: "f5_loop", to: "f5_tool",   label: "call tool", fromSide: "bottom", toSide: "left" },
+  { from: "f5_tool", to: "f5_ledger", label: "markSubmitted", fromSide: "bottom", toSide: "left" },
+  { from: "f5_api",  to: "f5_ledger", label: "markSubmitted", fromSide: "right", toSide: "top" },
+  { from: "f5_ui2",  to: "f5_api2",   label: "REST" },
+  { from: "f5_api2", to: "f5_wf",     label: "reply" },
+  { from: "f5_wf",   to: "f5_fu",     label: "phase applied" },
+  { from: "f5_fu",   to: "f5_fstore", label: "append" }
+], {
+  f5_user: { kicker: "User",
+    paths: [J + "harness/policies/SubmitGuard.java", J + "harness/policies/SubmitWords.java"],
+    one: "The final submit is always clicked by the user, in their own Chrome (the hard rule in <code>dev-limit.md</code>). The program blocks buttons with hard submit words, Enter in text boxes, <code>submit: true</code> and Space-key submits.",
+    points: ["Security verification is also completed by the user.", "After submitting, there are two ways to tell the system: tell the agent in the workspace, or click the button in the UI."],
+    verify: ["To stop applying, use \"More → Not applying\": <code>POST /api/jobs/{id}/outcome</code>; if not submitted yet, use <code>POST /api/jobs/{id}/not-submitted</code> (pause)."] },
+  f5_btn: { kicker: "Frontend",
+    paths: [FE + "status.tsx", FE + "api.ts"],
+    one: "The \"Mark as applied\" button on the Job status card calls <code>api.markSubmitted(jobId)</code>.",
+    io: [["Endpoint", "<code>POST /api/jobs/{id}/submitted</code>, body may include <code>note</code>"]],
+    verify: ["If clicking the button does nothing, check the returned <code>error</code>."] },
+  f5_api: { kicker: "API",
+    paths: [J + "api/JobController.java"],
+    one: "<code>JobController.submitted</code>: first asks any running application thread to stop (<code>threads.stop</code>), then calls <code>JobLedger.markSubmitted</code>, and finally closes this application's tabs (<code>closeTabs</code>).",
+    io: [["Output", "200 + <code>JobView</code>"]],
+    points: ["Any prep state is accepted (what the user states takes priority); a job already submitted is returned unchanged."],
+    verify: ["It calls the same method as the tool path, with the same result."] },
+  f5_loop: { kicker: "Agent loop",
+    paths: [R + "modes/apply.md", J + "workflow/JobThreadService.java"],
+    one: "The user replies \"I've submitted it\" in the workspace (via <code>POST /api/jobs/{jobId}/application/reply</code>), and the apply Mode model calls <code>mark_submitted</code>.",
+    points: ["The run does not end because of this tool: the model replies with one sentence and stops.", "If the run finds at the end that the job is already submitted (<code>appliedNow</code>), it also releases the kept page (<code>browser.release</code>)."],
+    verify: ["If the model did not call the tool, the UI button works too, with the same effect."] },
+  f5_tool: { kicker: "Tool",
+    paths: [J + "tools/WorkbenchTools.java", J + "tools/FollowupTools.java"],
+    one: "<code>mark_submitted</code> (name constant in <code>FollowupTools.SUBMITTED</code>, implemented in <code>WorkbenchTools.markSubmitted</code>) calls <code>JobLedger.markSubmitted</code>; the user's statement is the evidence.",
+    io: [["Parameters", "<code>note</code> (the user's own words, optional)"], ["Returns", "Marked as applied and the next check reminder date; if already recorded, says it was not recorded again"]],
+    points: ["Available only in the application segment (<code>workbench-fill</code> tool set)."],
+    verify: ["On failure the tool returns \"Failed: …\"; the common cause is a transition the state does not allow (<code>IllegalTransitionException</code>)."] },
+  f5_ledger: { kicker: "Storage",
+    paths: [J + "persistence/JobLedger.java", J + "domain/ApplicationStateMachine.java", J + "persistence/CheckCycles.java"],
+    one: "<code>JobLedger.markSubmitted</code>: if it is still a lead, <code>Convert</code> first, then <code>MarkApplied</code> (evidence <code>user-reported</code>), record <code>applied_at</code>, schedule the next check date, write events, and rewrite the tracker.",
+    io: [["State", "<code>phase: applied</code>"], ["Written to", "<code>job.md</code>, <code>events.jsonl</code> (<code>phase_changed</code>, preceded by <code>converted</code> when needed), <code>tracker/</code>"], ["Events", "<code>changed</code>"]],
+    points: ["Idempotent: if already applied or later, it returns unchanged, writes no files, records no event, and <code>applied_at</code> stays the same.", "The next check date uses the global or Project day count (default 4 days, <code>DEFAULT_CHECK_DAYS</code>)."],
+    verify: ["The transition appears in the event list in Job details (<code>GET /api/jobs/{id}</code>)."] },
+  f5_ui2: { kicker: "User / frontend",
+    paths: [FE + "pages/job/Followup.tsx", FE + "api.ts"],
+    one: "After submission, the workspace shows the follow-up segment: discuss assessments and interviews, record hiring rounds, write retrospectives.",
+    io: [["Endpoint", "<code>POST /api/jobs/{id}/followup/messages</code>"], ["Push", "The same <code>/api/events?job=&lt;id&gt;</code>"]],
+    verify: ["Follow-up segment state and errors: <code>GET /api/jobs/{id}/followup</code>."] },
+  f5_api2: { kicker: "API",
+    paths: [J + "api/FollowupController.java"],
+    one: "<code>FollowupController.send</code> uses the same <code>JobThreadService.reply</code> as replies in the application segment; which segment handles it depends only on the phase in <code>job.md</code>.",
+    io: [["Output", "202 + <code>FollowupView</code>"]],
+    points: ["Application-segment questions and upload slots are not used in the follow-up segment; sending them returns 409. Attachments are sent as usual."] },
+  f5_wf: { kicker: "workflow",
+    paths: [J + "workflow/JobThreadService.java", J + "domain/JobStatus.java"],
+    one: "<code>reply</code>: when not in the application segment (<code>JobStatus#applySegment</code> is false) and <code>followupOpen</code> is true, the message is appended to the follow-up conversation and <code>submitFollowup</code> starts a run right away.",
+    io: [["State", "<code>followup.md</code>: <code>running → idle</code>"], ["Events", "<code>status</code>; <code>followupFinished</code> when done"]],
+    points: ["The follow-up segment does not use the application segment's Worker slots.", "Jobs that ended during prep (not applying, submission failed, posting closed) have no follow-up segment; replies return 409.", "The <code>SegmentBoundary</code> in the design document does not exist in the code; the segment switch is this phase branch."],
+    verify: ["Follow-up errors are written to error in <code>followup.md</code> and shown in the workspace."] },
+  f5_fu: { kicker: "Agent loop",
+    paths: [J + "agents/AgentLauncher.java", R + "modes/followup.md"],
+    one: "<code>AgentLauncher.followup</code> runs the <code>followup</code> Mode: record status, record hiring rounds, write retrospectives; it can hand work to portal-check (status check) and interview-prep (interview preparation) sub-runs.",
+    io: [["Mode", "tools: <code>followup</code> <code>workbench-followup</code> <code>delegate</code> <code>skill-scripts</code>; plugins: <code>followup-context</code> <code>page-elision</code>"]],
+    points: ["<code>record_status</code>, <code>record_round</code>, <code>save_review</code> and <code>record_outcome</code> all belong to this segment."],
+    verify: ["Sub-run records are at <code>GET /api/jobs/{id}/subruns</code>."] },
+  f5_fstore: { kicker: "Storage",
+    paths: [J + "persistence/JobThreadStore.java", J + "persistence/StorageLayout.java"],
+    one: "The follow-up conversation and state are stored separately from the application segment, under this Job's directory.",
+    io: [["Directory", "<code>projects/&lt;p&gt;/jobs/&lt;id&gt;/followup/</code>"], ["Files", "<code>transcript.jsonl</code> (conversation), <code>followup.md</code> (state and errors), <code>attachments/</code>; round retrospectives are in <code>rounds/</code> in the Job directory"]],
+    verify: ["Attachments from each segment are readable from the other."] }
+}, "f5_user");
+
+/* ---------- 6 Status check ---------- */
+go("m6", "d6", [
+  N("f6_ui",    0, 20,   "Board check bar", "CheckBar.tsx", ["Batch"]),
+  N("f6_api",   1, 210,  "Status check API", "StatusCheckController", ["checkMany"]),
+  N("f6_wf",    2, 400,  "StatusCheckBatch", "queue → dispatchChecks", ["N / M"]),
+  N("f6_sub",   3, 600,  "portal-check", "JobThreadService", ["portalCheck", "Read-only"]),
+  N("f6_tool",  4, 800,  "Record result", "record_portal_check", ["FollowupTools"]),
+  N("f6_store", 5, 1000, "Result + proposal", "PortalLedger", ["job.md", "subruns"]),
+  N("f6_ev",    2, 800,  "statusChecks event", "RuntimeEvents", ["Global stream"]),
+  N("f6_attn",  0, 580,  "Portals to handle", "attention list", ["needs_login"], "risk"),
+  N("f6_show",  1, 580,  "Show portal page", "StatusCheckBatch.show", ["showForUser"]),
+  N("f6_appr",  0, 1000, "Approval list", "Approvals.tsx", ["approve · reject"]),
+  N("f6_api2",  1, 1000, "Proposal API", "status-proposals", ["JobLedger"])
+], [
+  { from: "f6_ui",   to: "f6_api",   label: "REST", fromSide: "bottom", toSide: "left" },
+  { from: "f6_api",  to: "f6_wf",    label: "checkMany", fromSide: "bottom", toSide: "left" },
+  { from: "f6_wf",   to: "f6_sub",   label: "one per job", fromSide: "bottom", toSide: "left" },
+  { from: "f6_sub",  to: "f6_tool",  label: "call tool", fromSide: "bottom", toSide: "left" },
+  { from: "f6_tool", to: "f6_store", label: "recordPortalCheck", fromSide: "bottom", toSide: "left" },
+  { from: "f6_wf",   to: "f6_ev",    label: "publish" },
+  { from: "f6_ev",   to: "f6_attn",  label: "SSE", dashed: true, fromSide: "top", toSide: "right", fromShift: -50 },
+  { from: "f6_ev",   to: "f6_appr",  label: "SSE", dashed: true, fromSide: "top", toSide: "left", fromShift: 40 },
+  { from: "f6_attn", to: "f6_show",  label: "click entry" },
+  { from: "f6_appr", to: "f6_api2",  label: "REST" },
+  { from: "f6_api2", to: "f6_store", label: "phase on approval" }
+], {
+  f6_ui: { kicker: "User / frontend",
+    paths: [FE + "dashboard/CheckBar.tsx", FE + "pages/job/Followup.tsx", FE + "api.ts"],
+    one: "The dashboard check bar checks only the jobs in the current filter (<code>startStatusChecks</code>); the workspace follow-up segment can check a single one (<code>checkStatus</code>).",
+    io: [["Endpoint", "Batch <code>POST /api/status-checks</code>; single <code>POST /api/jobs/{id}/followup/check</code> (202)"], ["Push", "<code>statusChecks</code> on the global <code>/api/events</code>; the check bar updates only from it, with no polling"]],
+    verify: ["Skipped jobs and the reasons are in the returned <code>skipped</code>."] },
+  f6_api: { kicker: "API",
+    paths: [J + "api/StatusCheckController.java", J + "api/FollowupController.java"],
+    one: "<code>StatusCheckController.start</code> → <code>StatusCheckBatch.checkMany</code>, returning the full current progress; <code>FollowupController.check</code> → <code>StatusCheckBatch.check</code>.",
+    io: [["Output", "<code>StatusChecks</code>: queued / running / done / total / found / skipped / pages opened / attention"]],
+    points: ["Stop: <code>POST /api/status-checks/stop</code>; without a body it stops the whole batch, with <code>jobIds</code> it stops only those.", "A single check returns 409 when the job is not submitted or already closed; also 409 when no main model is configured or the Session cannot be found (<code>checkReady</code>)."],
+    verify: ["Read progress at any time with <code>GET /api/status-checks</code>."] },
+  f6_wf: { kicker: "workflow",
+    paths: [J + "workflow/StatusCheckBatch.java", J + "workflow/RunTable.java"],
+    one: "<code>checkMany</code> queues the jobs that can be checked (missing, not submitted, closed or already-checking ones are skipped with a reason). <code>dispatchChecks</code> releases them with <code>RunTable.dispatch</code>: at most N at once and at most M per site (the same values as the application segment, counted separately).",
+    io: [["Events", "<code>publish</code> → <code>statusChecks</code>: started / checked / stopped / opened / finished"]],
+    points: ["After each check, <code>portal_check</code> is read back from <code>job.md</code>: found removes the job from the pending list; needs_login / not_found adds it to the pending list.", "When the whole batch ends, portals that need a login are opened by URL in the user's Chrome (<code>BrowserSession.openForUser</code>), and <code>opened</code> is emitted.", "Lock order: <code>StatusCheckBatch</code> first, then <code>JobThreadService</code>."],
+    verify: ["Status check errors (before the sub-run starts) are written to error in <code>followup.md</code> and the job goes to the pending list (<code>failed</code>)."] },
+  f6_sub: { kicker: "Sub-run",
+    paths: [J + "workflow/JobThreadService.java", J + "agents/AgentLauncher.java", R + "modes/portal-check.md"],
+    one: "<code>JobThreadService.portalCheck</code> uses <code>templates.task</code> of the <code>portal-check</code> Mode as the task and starts a sub-run through <code>AgentLauncher.subagent</code>; it returns only after the run finishes on the calling thread.",
+    io: [["Mode", "tools: <code>portal-check</code> <code>followup</code>; <code>needs-job: true</code>"], ["Tabs", "Its own <code>sub:&lt;id&gt;</code>, closed at the end"], ["Events", "<code>subrun</code> start / end"]],
+    points: ["Read-only, no login, cannot ask the user.", "The conversation is stored in <code>subruns/&lt;id&gt;.json</code> and does not go into the follow-up conversation."],
+    verify: ["If the result is wrong, read this sub-run's conversation to see what it saw on the portal."] },
+  f6_tool: { kicker: "Tool",
+    paths: [J + "tools/FollowupTools.java"],
+    one: "<code>record_portal_check</code> exists only in the <code>portal-check</code> tool set (not in the follow-up conversation) and passes the portal result to <code>JobLedger.recordPortalCheck</code>.",
+    io: [["Parameters", "result (found / needs_login / not_found), portal text, stage, URL, proposal"]],
+    verify: ["The raw tool result is in the sub-run conversation."] },
+  f6_store: { kicker: "Storage",
+    paths: [J + "persistence/PortalLedger.java", J + "persistence/JobLedger.java", J + "persistence/SubRunStore.java"],
+    one: "Writes <code>portal_check</code>. On found, updates <code>last_checked_at</code> and pushes <code>next_check_at</code> later; when the proposal differs from the current state, writes <code>status_proposal</code> for the user to approve. The phase is not changed.",
+    io: [["Written to", "<code>job.md</code>, <code>events.jsonl</code> (<code>status_checked</code>, actor agent), <code>subruns/&lt;id&gt;.json</code>"], ["After approval", "<code>approveProposal</code>: records a round per the proposal (<code>result_source=portal</code>), closes the job or changes the phase, and clears the proposal; <code>rejectProposal</code>: only clears the proposal"]],
+    points: ["On needs-login or not found, the old proposal and check dates are left unchanged."],
+    verify: ["The <code>portal</code> field and the event list in Job details."] },
+  f6_ev: { kicker: "Event",
+    paths: [J + "workflow/RuntimeEvents.java", J + "api/EventController.java", FE + "chat/eventStream.ts"],
+    one: "<code>StatusCheckBatch.publish</code> always includes the full current progress and is pushed only to the global stream through <code>RuntimeEvents.statusChecks</code>.",
+    io: [["payload", "<code>Update(kind, jobId, result, checks)</code>"]],
+    points: ["After each check, a <code>changed</code> for that Job is also emitted, and the dashboard and workspace reread."] },
+  f6_attn: { kicker: "User / frontend",
+    paths: [J + "workflow/StatusCheckBatch.java", FE + "dashboard/CheckBar.tsx"],
+    one: "Portals that need the user (<code>attention</code>: needs_login / not_found / failed) persist across batches and are listed under the dashboard check bar.",
+    io: [["Source", "<code>StatusChecks.attention</code>"]],
+    points: ["Removed automatically once found, or once it can no longer be checked (closed).", "After logging in, the user can recheck that one on its own."] },
+  f6_show: { kicker: "API",
+    paths: [J + "api/StatusCheckController.java", J + "tools/BrowserSession.java"],
+    one: "Click entry → <code>POST /api/status-checks/{jobId}/show</code> → <code>StatusCheckBatch.show</code> → <code>BrowserSession.showForUser</code>: switches the user's Chrome to that page, or opens a new page if it is not open (not owned by anyone).",
+    io: [["Output", "200 <code>{url}</code>; 404 if not in the pending list; 503 if the browser is disconnected or cannot switch"]],
+    verify: ["On 503, first click \"Reconnect\" at the top of the page."] },
+  f6_appr: { kicker: "User / frontend",
+    paths: [FE + "dashboard/Approvals.tsx", FE + "api.ts"],
+    one: "Applications with a <code>status_proposal</code> appear in the approval list; the user approves / rejects them one by one or in bulk.",
+    io: [["Endpoint", "<code>POST /api/status-proposals/approve</code>, <code>/reject</code>, body <code>{ jobIds }</code>"]] },
+  f6_api2: { kicker: "API",
+    paths: [J + "api/StatusCheckController.java", J + "workflow/StatusCheckBatch.java"],
+    one: "<code>StatusCheckController.approve / reject</code> calls <code>StatusCheckBatch.approve / reject</code> for each jobId, which goes to <code>JobLedger.approveProposal / rejectProposal</code> (actor user).",
+    io: [["Output", "Result for each Job"]],
+    verify: ["When there is no proposal, the ledger reports an error, and the result shows which one."] }
+}, "f6_ui");
+/* ==== PAGE DATA END ==== */
+</script>
+</body>
+</html>
