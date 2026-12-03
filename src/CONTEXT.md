@@ -6,7 +6,7 @@ Static Astro 7 site (`output: 'static'`, `trailingSlash: 'always'`, `inlineStyle
 
 - **Bilingual `[...locale]` routes (`src/pages/[...locale]/`):**
   - `localePaths()` emits `locale: undefined` (`en`, `<html lang="en">`) and `locale: 'zh'` (`zh`, `<html lang="zh-CN">`). Internal paths stay language-neutral (`/projects/<slug>/`) until rendered via `localePath(locale, path)`.
-  - Pages: `index.astro`, `projects/index.astro`, `projects/[slug].astro`, `fx-quant-trading-details/[spec].astro` (standalone 5-chapter FX technical specification portals + ZH funnel map, bundled with `specs/assets/*` and self-hosted `/vendor/katex/`), `job-apply-agent-details/[spec].astro` (standalone 5-page JobApply architecture suite, EN/ZH), `background.astro`, `resume.astro`, `plan-and-design.astro`.
+  - Pages: `index.astro`, `projects/index.astro`, `projects/[slug].astro`, `fx-quant-trading-details/[spec].astro` (standalone FX presentation suite: overview + 4 chapters, bundled with `specs/assets/*` and self-hosted `/vendor/katex/`), `job-apply-agent-details/[spec].astro` (standalone 5-page JobApply architecture suite, EN/ZH), `background.astro`, `resume.astro`, `plan-and-design.astro`.
 - **Root & build-time endpoints (`src/pages/`):**
   - `404.astro` and `zh/404.astro` (moved to `dist/zh/404.html` by `scripts/postbuild.mjs` so Cloudflare Workers static assets serve the nearest `404.html`).
   - `robots.txt.ts` (disallows indexing unless both `SITE_URL` and `SITE_INDEXING=true` are set in `src/lib/site-config.mjs`).

@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data &amp; Factors</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+/* Shared stylesheet for the presentation route (UI/presentation/*.html).
+ * Every chapter page links this file; keep page-specific rules to a minimum.
+ * Building blocks: header.top, nav.chapters, section.ch, .kpis/.kpi, .card (+ .r rule / .b risk),
+ * .math, pre.code + .src, .ex, .tbl-wrap/table, .walk, .callout, .seg, .years, .figs/figure (+ .toggle),
+ * .lightbox, details.appx, .facts, .layers/.layer, table.files, .pill, .cta, and .vcard (version cards).
+ */
+:root{
+  --bg:#FAF9F5; --surface:#FFFFFF; --ink:#17251F; --muted:#526159;
+  --border:#C5D0C8; --border-light:#DCE3DD; --soft:#F1F4F1;
+  --rule:#21634B; --rule-wash:#EDF3EE;      /* strategy rules */
+  --brake:#9A4A2E; --brake-wash:#F8ECE6;    /* risk gateway */
+  --slate:#2F4A60; --slate-wash:#EBF0F4;    /* inputs */
+  --ochre:#8A6A2E; --ochre-wash:#F6EFDF;
+  --neg:#A23B2A; --pos:#21634B;
+  --sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Semi Condensed","PingFang SC","Microsoft YaHei","Noto Sans SC","Inter",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 72px}
+@media(min-width:720px){.wrap{padding:28px 32px 80px}}
+a{color:var(--slate)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;padding-bottom:16px;border-bottom:2px solid var(--ink)}
+.top h1{margin:0;font-family:var(--cond);font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.top p{margin:6px 0 0;color:var(--muted);max-width:760px}
+.lang{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;color:var(--ink);background:var(--surface)}
+
+/* chapter nav */
+nav.chapters{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--border-light);scrollbar-width:none}
+nav.chapters a{flex:none;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+nav.chapters a:hover{color:var(--ink);border-color:var(--border)}
+nav.chapters a.on{color:#fff;background:var(--ink)}
+nav.chapters b{font-family:var(--mono);font-weight:500;margin-right:6px;opacity:.7}
+
+section.ch{padding:44px 0 8px;scroll-margin-top:56px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h2{font-family:var(--cond);font-size:clamp(24px,2.8vw,30px);line-height:1.2;margin:4px 0 8px}
+h3{font-family:var(--cond);font-size:21px;margin:0}
+.lead{color:var(--muted);max-width:820px;margin:0 0 22px}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
+.kpi{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:14px 16px}
+.kpi .v{font-family:var(--cond);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi.tier{border-top:3px solid var(--ink)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0 6px}
+@media(min-width:900px){.pipe{grid-template-columns:1.35fr 2.4fr 1.8fr 1fr;align-items:stretch}}
+.stage{border-radius:10px;padding:12px 14px;border:1px solid}
+.stage .t{font-size:11.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.stage.in{background:var(--slate-wash);border-color:#C9D5DF}.stage.in .t{color:var(--slate)}
+.stage.st{background:var(--rule-wash);border-color:#C3D8CB}.stage.st .t{color:var(--rule)}
+.stage.gw{background:var(--brake-wash);border-color:#E5C9BC}.stage.gw .t{color:var(--brake)}
+.stage.out{background:var(--ink);border-color:var(--ink);color:#fff}.stage.out .t{color:#C9D3CD}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.step{display:block;flex:1 1 120px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35}
+.step:hover{border-color:var(--ink)}
+.step b{display:block;font-size:13.5px}
+.step span{color:var(--muted);font-size:12px}
+.stage.in ul{margin:0;padding-left:16px;font-size:13px}
+.stage.in li{margin:2px 0}
+.stage.out .big{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1.25}
+.stage.out p{font-size:12.5px;color:#C9D3CD;margin:6px 0 0}
+.note{font-size:13px;color:var(--muted)}
+
+/* rule cards */
+.card{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;margin:0 0 18px;overflow:hidden;scroll-margin-top:64px}
+.card-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.tag{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;border-radius:5px;padding:2px 8px}
+.card.r .tag{background:var(--rule)} .card.b .tag{background:var(--brake)}
+.card .why{padding:6px 20px 0;margin:0;color:var(--muted);max-width:900px}
+.card .why strong{color:var(--ink)}
+.card-b{display:grid;grid-template-columns:1fr;gap:16px;padding:14px 20px 18px}
+@media(min-width:900px){.card-b{grid-template-columns:1.1fr 1fr}}
+.lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+.math{background:var(--soft);border-radius:8px;padding:6px 14px;overflow-x:auto}
+.math .katex-display{margin:8px 0}
+.params{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.params span{font-size:12.5px;background:var(--soft);border:1px solid var(--border-light);border-radius:5px;padding:2px 8px}
+.params span i{font-style:normal;font-family:var(--mono);color:var(--muted);margin-right:4px}
+pre.code{margin:0;background:#16201B;color:#DCE6DF;border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.3px;line-height:1.55;overflow-x:auto}
+pre.code .c{color:#7F948A} pre.code .k{color:#E7B76A}
+.src{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:6px}
+.ex{border-top:1px dashed var(--border);padding:10px 20px 14px;font-size:13.5px;background:#FCFCFA}
+.ex b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ochre);margin-right:8px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border-light);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--border-light);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td.wrap{white-space:normal;min-width:220px}
+.camp td,.camp th{padding:8px 10px;font-size:13px}
+.camp td.wrap{min-width:260px;max-width:340px}
+tr:last-child td{border-bottom:none}
+tr.hl td{background:var(--rule-wash);font-weight:600}
+td .d{display:block;font-size:11.5px;font-weight:500;color:var(--pos)}
+td .d.bad{color:var(--neg)}
+
+/* worked example */
+.walk td{vertical-align:top}
+.walk td:nth-child(2),.walk th:nth-child(2){text-align:left;white-space:normal;min-width:260px}
+.walk td:last-child{font-weight:700}
+.walk tr.grp td{background:var(--soft);font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left}
+.walk tr.grp.gw td{color:var(--brake)} .walk tr.grp.st td{color:var(--rule)} .walk tr.grp.in td{color:var(--slate)}
+.walk tr.final td{background:var(--ink);color:#fff}
+.callout{margin:16px 0 0;padding:14px 18px;border-left:4px solid var(--ochre);background:var(--ochre-wash);border-radius:0 8px 8px 0;font-size:14px}
+
+/* toggle */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:0 0 10px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* yearly bars */
+.years{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;align-items:end;height:220px;padding:28px 4px 0;border-bottom:1px solid var(--border)}
+.yr{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.yr .bar{background:var(--rule);border-radius:4px 4px 0 0;min-height:2px}
+.yr.neg .bar{background:var(--neg)}
+.yr .val{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ylabels{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;padding:6px 4px 0;font-size:11.5px;color:var(--muted);text-align:center}
+
+/* figures */
+.figs{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.figs.two{grid-template-columns:1fr 1fr}}
+figure{margin:0;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px}
+figure img{width:100%;height:auto;display:block;border-radius:6px;cursor:zoom-in}
+figcaption{font-size:13.5px;margin-top:8px}
+figcaption b{display:block;font-size:14.5px}
+figcaption span{color:var(--muted)}
+.lightbox{position:fixed;inset:0;background:rgba(10,16,13,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
+
+.sub-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:30px 0 10px}
+.sub-h h3{font-size:20px}
+
+details.appx{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;margin:0 0 12px}
+details.appx summary{cursor:pointer;padding:14px 18px;font-weight:600}
+details.appx .in{padding:0 18px 16px}
+
+/* home page */
+.facts{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 4px}
+@media(min-width:800px){.facts{grid-template-columns:repeat(3,1fr)}}
+.facts div{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px}
+.facts b{display:block;margin-bottom:2px}
+.facts span{color:var(--muted);font-size:14px}
+.layers{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.layers{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1080px){.layers{grid-template-columns:repeat(4,1fr)}}
+.layer{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-top:3px solid var(--rule);border-radius:10px;padding:16px 16px 14px}
+.layer:hover{border-color:var(--ink)}
+.layer .num{font-family:var(--cond);font-size:34px;font-weight:700;line-height:1;color:var(--rule)}
+.layer b{font-size:16.5px}
+.layer span:not(.num){color:var(--muted);font-size:14px;flex:1}
+.layer i{font-style:normal;font-weight:600;font-size:13.5px;color:var(--slate)}
+table.files td{white-space:normal;text-align:left;vertical-align:top}
+table.files th{text-align:left}
+table.files td:first-child{white-space:nowrap;font-weight:600}
+table.files code{font-size:.85em}
+.pill{display:inline-block;min-width:22px;text-align:center;font-family:var(--mono);font-size:11.5px;background:var(--ink);color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
+.muted{color:var(--muted)}
+.next-row{display:flex;flex-wrap:wrap;gap:12px}
+.cta{display:inline-block;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:8px;background:var(--ink);color:#fff}
+.cta.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+
+/* Version cards (chapter evolution: v1 → v2 → ...) */
+.vtrack{display:flex;flex-direction:column;gap:16px;margin:0 0 18px}
+.vcard{background:var(--surface);border:1px solid var(--border-light);border-left:4px solid var(--slate);border-radius:12px;overflow:hidden;scroll-margin-top:64px}
+.vcard.final{border-left-color:var(--rule)}
+.vcard.rejected{border-left-color:var(--neg)}
+.vcard-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.vcard-h .ver{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:var(--slate);border-radius:5px;padding:2px 8px}
+.vcard.final .ver{background:var(--rule)} .vcard.rejected .ver{background:var(--neg)}
+.vcard-h .metric{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.vcard-h .metric b{color:var(--ink)}
+.vcard-b{display:grid;grid-template-columns:1fr;gap:16px;padding:12px 20px 18px}
+@media(min-width:900px){.vcard-b{grid-template-columns:1fr 1.15fr}}
+.vsteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.vsteps li{padding-left:14px;border-left:2px solid var(--border-light)}
+.vsteps li b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.vsteps li.issue{border-left-color:var(--neg)} .vsteps li.fix{border-left-color:var(--rule)}
+.vcard figure{margin:0}
+.delta{font-family:var(--mono);font-size:13px;background:var(--soft);border-radius:6px;padding:6px 10px;display:inline-block}
+
+/* Figure with switchable views (e.g. Model structure / Output) */
+figure.views > .seg{margin-bottom:10px}
+figure.views > .vpane{display:none}
+figure.views > .vpane.on{display:block}
+figure.views .vsvg{background:#FFFFFF;border:1px solid var(--border-light);border-radius:6px;padding:8px}
+figure.views .vsvg svg{width:100%;height:auto;display:block}
+figure.views .vsvg svg text{font-family:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif}
+figure.views .vsvg svg text[font-family="JetBrains Mono"]{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+
+/* Unified Collapsible Left Sidebar for All SystemDesign Portals */
+.suite-shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns .2s ease;
+}
+body.suite-sb-collapsed .suite-shell {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+aside.suite-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-right: 1px solid #C5D0C8;
+  padding: 16px 14px 28px;
+  font-family: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  z-index: 40;
+  box-sizing: border-box;
+}
+body.suite-sb-collapsed aside.suite-sidebar {
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 0;
+  border-right-width: 0;
+}
+.suite-main {
+  min-width: 0;
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #DCE3DD;
+}
+.sb-brand {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #17251F;
+}
+.sb-close {
+  border: 1px solid #DCE3DD;
+  background: #F1F4F1;
+  color: #526159;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sb-close:hover { color: #17251F; border-color: #C5D0C8; }
+
+.sb-home-btn {
+  display: block;
+  text-decoration: none;
+  text-align: center;
+  background: #EDF3EE;
+  color: #21634B;
+  border: 1px solid #BBD0C4;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.sb-home-btn:hover { background: #21634B; color: #FFFFFF; }
+
+details.sb-class {
+  margin-bottom: 10px;
+  border: 1px solid #DCE3DD;
+  border-radius: 8px;
+  background: #FAF9F5;
+}
+details.sb-class > summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+}
+details.sb-class > summary::-webkit-details-marker { display: none; }
+details.sb-class > summary::after { content: "▾"; font-size: 11px; color: #526159; }
+details.sb-class:not([open]) > summary::after { content: "▸"; }
+details.sb-class.cls-showcase > summary { border-left: 3px solid #21634B; }
+details.sb-class.cls-dev > summary { border-left: 3px solid #2F4A60; }
+.sb-class-body { padding: 4px 6px 8px; }
+.sb-subtag {
+  display: block;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #526159;
+}
+
+.sb-group { margin-bottom: 8px; }
+.sb-tab-btn, .sb-tab-link {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  cursor: pointer;
+  display: block;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.sb-tab-btn:hover, .sb-tab-link:hover { background: #F1F4F1; }
+.sb-tab-btn.active, .sb-tab-link.active {
+  background: #EDF3EE;
+  color: #21634B;
+}
+
+.sb-links {
+  list-style: none;
+  margin: 2px 0 0 10px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid #DCE3DD;
+}
+.sb-links a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.2px;
+  color: #526159;
+  padding: 4px 8px;
+  border-radius: 5px;
+  line-height: 1.35;
+}
+.sb-links a:hover { color: #17251F; background: #F1F4F1; }
+.sb-links a.active {
+  color: #21634B;
+  background: #EDF3EE;
+  font-weight: 600;
+}
+
+.sb-section-lbl {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #526159;
+  margin: 12px 0 6px;
+  padding-left: 4px;
+}
+.sb-portals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sb-portals a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.4px;
+  color: #526159;
+  padding: 5px 8px;
+  border-radius: 6px;
+  margin-bottom: 2px;
+}
+.sb-portals a:hover { color: #17251F; background: #F1F4F1; }
+.sb-portals a.sb-portal-active {
+  background: #EDF3EE;
+  color: #21634B;
+  font-weight: 700;
+  border-left: 3px solid #21634B;
+}
+.sb-portals a.sb-map {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  color: #2F4A60;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Floating toggle button when sidebar is collapsed (and on sibling pages) */
+.suite-sb-fab {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 45;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #C5D0C8;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(6px);
+  color: #17251F;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(23, 37, 31, 0.10);
+}
+.suite-sb-fab:hover { border-color: #21634B; background: #EDF3EE; }
+body.suite-sb-collapsed .suite-sb-fab { display: inline-flex; }
+
+/* Hide legacy horizontal suite-nav bars on sibling pages so UI matches */
+nav.suite-nav, .map-top-nav {
+  display: none !important;
+}
+
+@media (max-width: 1080px) {
+  .suite-shell { grid-template-columns: 1fr; }
+  aside.suite-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 276px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.16);
+  }
+  body.suite-sb-collapsed .suite-shell { grid-template-columns: 1fr; }
+}
+
+/* Horizontal strip layout for .iter-grid / .iter-box across all Portals */
+.iter-grid {
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+.iter-box {
+  display: grid !important;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 6px 18px;
+  align-items: start;
+}
+.iter-box > .ib-title,
+.iter-box > h3,
+.iter-box > h4 {
+  grid-column: 1;
+  margin-bottom: 0 !important;
+}
+.iter-box > :not(.ib-title):not(h3):not(h4) {
+  grid-column: 2;
+}
+@media (max-width: 780px) {
+  .iter-box {
+    grid-template-columns: 1fr !important;
+  }
+  .iter-box > :not(.ib-title):not(h3):not(h4) {
+    grid-column: 1;
+  }
+}
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 860px) {
+  .chart-grid-2 { grid-template-columns: 1fr; }
+}
+details.iter-plot {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+details.iter-plot > summary {
+  padding: 6px 11px;
+  cursor: pointer;
+  font-size: 12.2px;
+  font-weight: 600;
+  color: #21634B;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+details.iter-plot > summary::-webkit-details-marker { display: none; }
+details.iter-plot > summary::after { content: "展开对应图 ▾"; color: #526159; font-size: 11.5px; }
+html[lang="en"] details.iter-plot > summary::after { content: "Show Chart ▾"; }
+details.iter-plot[open] > summary::after { content: "收起 ▴"; }
+html[lang="en"] details.iter-plot[open] > summary::after { content: "Hide ▴"; }
+details.iter-plot .iter-plot-body {
+  padding: 10px;
+  border-top: 1px solid #DCE3DD;
+}
+details.iter-plot .chart-figure { margin: 0; }
+
+/* Presentation route: chapter pager (injected by suite_sidebar.js) */
+.suite-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 48px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid #DCE3DD;
+}
+.suite-pager a {
+  display: block;
+  max-width: 48%;
+  text-decoration: none;
+  color: #17251F;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #DCE3DD;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.suite-pager a:hover { border-color: #17251F; }
+.suite-pager a small { display: block; font-weight: 500; font-size: 11.5px; color: #526159; text-transform: uppercase; letter-spacing: .05em; }
+.suite-pager .pg-next { text-align: right; margin-left: auto; }
+
+/* Portfolio integration: return bar (inlined into every FX spec page by stage-fx-specs.mjs). */
+.pf-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:9px 14px;margin-bottom:20px;background:#FFFFFF;border:1px solid #C5D0C8;border-radius:10px;font-size:13px}
+.pf-topbar-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pf-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;border:1px solid #C5D0C8;background:#FAF9F5;color:#17251F;text-decoration:none;font-weight:600;font-size:12.5px;line-height:1.35}
+.pf-btn:hover{border-color:#21634B;background:#EDF3EE}
+.pf-btn-primary{background:#21634B;border-color:#21634B;color:#FFFFFF}
+.pf-btn-primary:hover{background:#174937;border-color:#174937;color:#FFFFFF}
+.pf-badge{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:600;color:#526159;padding:4px 9px;background:#F1F4F1;border:1px solid #DCE3DD;border-radius:6px}
+</style>
+<style>
+  /* page-specific: factor views use ochre instead of the risk colour */
+  .stage.gw{background:var(--ochre-wash);border-color:#E3D3B0}.stage.gw .t{color:var(--ochre)}
+  @media(min-width:900px){.pipe{grid-template-columns:1.5fr 2.1fr 2.1fr 1.1fr}}
+  .card.v .tag{background:var(--ochre)} .card.k .tag{background:var(--slate)}
+  .track-h{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px}
+  .track-h h3{font-size:20px}
+  .views{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 18px}
+  @media(min-width:900px){.views{grid-template-columns:repeat(3,1fr)}}
+  .view{background:var(--surface);border:1px solid var(--border-light);border-top:3px solid var(--slate);border-radius:10px;padding:14px 16px}
+  .view.b{border-top-color:#7C93A6} .view.c{border-top-color:var(--ochre)}
+  .view .n{font-family:var(--cond);font-size:30px;font-weight:700;line-height:1}
+  .view .n small{font-size:14px;font-weight:600;color:var(--muted);margin-left:6px}
+  .view b{display:block;font-size:16px;margin:6px 0 2px}
+  .view p{margin:4px 0;font-size:14px;color:var(--muted)}
+  .view ul{margin:6px 0 0;padding-left:16px;font-size:13.5px}
+  .view .src{margin-top:8px}
+  svg.tl{width:100%;height:auto;display:block}
+  svg.tl text{font-family:var(--sans);fill:var(--ink)}
+  svg.tl .mut{fill:var(--muted)}
+  svg.tl .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="Portfolio navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/fx-quant-trading/">← FX Quant Trading Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Chapter 1 / 4</span></div></nav>
+
+<header class="top">
+  <div>
+    <div class="kicker">Layer 1–2 · Data &amp; Factors</div>
+    <h1>Every number enters the panel only after it was published: 58 factors in 3 views</h1>
+    <p>Raw market and macro data from 7 source groups is cleaned onto one 17:00 ET daily calendar and turned into 58 factors. Each value is stamped with its release date, so the models never see a number before the market did.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button type="button" class="lang" id="sidebarToggle" aria-expanded="false" style="cursor:pointer;font-family:inherit">☰ Menu</button>
+    <a class="lang" href="/zh/fx-quant-trading-details/data/">中文</a>
+  </div>
+</header>
+
+<nav class="chapters" id="chnav">
+  <a href="#overview"><b>0</b>Overview</a>
+  <a href="#cleaning"><b>1</b>Data cleaning</a>
+  <a href="#factors"><b>2</b>Factor versions</a>
+  <a href="#design"><b>3</b>Final design</a>
+  <a href="#results"><b>4</b>Results</a>
+  <a href="#appendix"><b>A</b>Appendix</a>
+</nav>
+
+<!-- ============ 0 OVERVIEW ============ -->
+<section class="ch" id="overview">
+  <div class="kicker">0 · Overview</div>
+  <h2>Flow: raw files → cleaned 17:00 ET panel → 3 factor views → models</h2>
+  <p class="lead">This layer produces the inputs for everything that follows. Two tracks of work: <a href="#cleaning">data cleaning</a> (3 steps) and <a href="#factors">factor design</a> (4 versions). The one rule both tracks enforce is the <a href="#d-rule">release-date rule</a>.</p>
+
+  <div class="pipe">
+    <div class="stage in">
+      <div class="t">Raw sources · 7 groups</div>
+      <ul>
+        <li><b>FX</b>: hourly bid/ask, 4 pairs</li>
+        <li><b>Rates</b>: policy, 2Y, 10Y for 5 economies</li>
+        <li><b>CPI</b>: 5 economies</li>
+        <li><b>Cross-asset</b>: S&amp;P 500, VIX, oil, gold, CFTC positioning, CME futures</li>
+        <li><b>Macro</b>: Philly Fed ADS vintages, ALFRED, OECD, Eurostat</li>
+      </ul>
+    </div>
+    <div class="stage st">
+      <div class="t">Data cleaning</div>
+      <div class="steps">
+        <a class="step" href="#c1"><b>Step 1 · Ingestion</b><span>One 17:00 ET clock</span></a>
+        <a class="step" href="#c2"><b>Step 2 · Schema audit</b><span>Parsers, dead series, bad bars</span></a>
+        <a class="step" href="#c3"><b>Step 3 · Anti-leakage</b><span>Quote gaps, release dates</span></a>
+      </div>
+      <p class="note" style="margin:8px 0 0">Output: 5,699 trading days × 4 pairs.</p>
+    </div>
+    <div class="stage gw">
+      <div class="t">Factor views</div>
+      <div class="steps">
+        <a class="step" href="#d-views"><b>A · Daily shocks</b><span>14 stationary series</span></a>
+        <a class="step" href="#d-views"><b>B · Carry &amp; technicals</b><span>32 levels and indicators</span></a>
+        <a class="step" href="#d-views"><b>C · Relative macro</b><span>12 base − quote spreads</span></a>
+      </div>
+    </div>
+    <div class="stage out">
+      <div class="t">To the models</div>
+      <div class="big">58 factors per pair per day</div>
+      <p>Standardized later, inside each walk-forward training fold only.</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi tier"><div class="v">5,699</div><div class="l">Trading days, 2005-01-03 → 2026-11-16, all stamped at 17:00 ET</div></div>
+    <div class="kpi tier"><div class="v">58</div><div class="l">Factors in 3 views (14 + 32 + 12)</div></div>
+    <div class="kpi"><div class="v">0</div><div class="l">Values used before their release date (checked on every macro column)</div></div>
+    <div class="kpi"><div class="v">0.080 → 0.170</div><div class="l">Long-horizon (t+60) forecast IC after adding the relative-macro view</div></div>
+  </div>
+</section>
+
+<!-- ============ 1 CLEANING ============ -->
+<section class="ch" id="cleaning">
+  <div class="kicker">1 · Data cleaning</div>
+  <h2>3 cleaning steps: right sources, readable files, no look-ahead</h2>
+  <p class="lead">Each step fixed what the previous one exposed. The evidence numbers come from the automated raw-data audit and the cleaning pipeline's own checks.</p>
+
+  <div class="vtrack">
+    <article class="vcard" id="c1">
+      <div class="vcard-h"><span class="ver">Step 1</span><h3>Free APIs dropped the fields we needed; we switched to source files on one 17:00 ET clock</h3><span class="metric"><b>5,699</b> aligned days</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Pulled 7 source groups and put every series on a single daily decision time: 17:00 New York, the usual FX day close.</li>
+          <li class="issue"><b>Problem</b>Convenience APIs were not fit for purpose: FRED FX is one noon fixing (no high/low, no bid/ask); yfinance FX volume is all zeros; FRED non-US rates are monthly, so daily carry stayed flat for a whole month; the ALFRED API silently returns at most 12 vintages per request.</li>
+          <li class="fix"><b>Fix → Step 2</b>Hourly bid/ask from Dukascopy (≈1.16 M bars) aggregated to a 17:00 ET close and spread; daily central-bank files (BoC, Japan MOF, RBA, ECB); US short rate bridged from Fed Funds to SOFR on 2018-04-03; ALFRED fetched in chunks of 12.</li>
+        </ul>
+        <div>
+          <div class="lbl">Result</div>
+          <div class="delta">8 hourly FX files: 0 missing cells · 0 OHLC violations</div>
+          <p class="note" style="margin-top:10px">The calendar is the set of days with a 17:00 ET FX close; on average 1.40 calendar days between rows (weekends and holidays, max 4).</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="vcard" id="c2">
+      <div class="vcard-h"><span class="ver">Step 2</span><h3>A schema audit found unreadable files, 3 discontinued CPI series and 20 broken price bars</h3><span class="metric"><b>20 → 0</b> bad bars</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Ran an automated audit over every raw file: dates, missing cells, OHLC geometry (high ≥ open/close ≥ low) and &gt;10σ return spikes.</li>
+          <li class="issue"><b>Problem</b>The Bank of Canada file parsed to 0 rows (metadata above the data header); Japan MOF yields use "-" for holidays (35,783 missing cells); FRED CPI for Japan, Australia and Canada stopped in 2021-06, 2023-07 and 2023-11; 20 bars broke OHLC geometry (14 CME futures, 4 gold, 1 VIX, 1 WTI).</li>
+          <li class="fix"><b>Fix → Step 3</b>Format-specific parsers (anchor on the "OBSERVATIONS" marker, "-" → missing); CPI switched to BIS series that run through 2026; broken bars clamped: high ← max(H, O, C), low ← min(L, O, C).</li>
+        </ul>
+        <div>
+          <div class="lbl">Result</div>
+          <div class="delta">OHLC violations 20 → 0 · CPI coverage for all 5 economies through 2026</div>
+          <p class="note" style="margin-top:10px">CME futures exist only from 2021-12 with many zero-volume days, so they stay optional columns and never shorten the 20-year sample.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="vcard final" id="c3">
+      <div class="vcard-h"><span class="ver">Step 3</span><h3>Anti-leakage pass: no return across a quote gap, no macro value before its release</h3><span class="metric"><b>0</b> fake spikes</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Computed daily returns and attached macro series to the calendar.</li>
+          <li class="issue"><b>Problem</b>USDJPY has no 17:00 ET bar on 195 days (3.42%); forward-filling them creates a fake multi-day jump when quotes resume. AUDUSD had 2 days with ask &lt; bid. The planned CPI lag (+30 days from the start of the reference month) makes CPI usable around month end, roughly two weeks before the real release; Australian CPI is quarterly but repeated on 3 monthly rows, which would leak it about 2 months early.</li>
+          <li class="fix"><b>Fix (final)</b>A return exists only if both t and t−1 have a real quote; crossed spreads set to missing; CPI release date = month end + 15 days (Australia: quarter end + 35 days), with a <code>days_since_release</code> column. General rule in <a href="#d-rule">3.2</a>.</li>
+        </ul>
+        <div>
+          <div class="lbl">Result</div>
+          <div class="delta">&gt;10σ daily spikes: 0 in all 4 pairs · crossed spreads: 0 · days since release ≥ 0 everywhere</div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 2 FACTORS ============ -->
+<section class="ch" id="factors">
+  <div class="kicker">2 · Factor versions</div>
+  <h2>4 factor versions: 42 → 58 factors, each change driven by a model diagnostic</h2>
+  <p class="lead">The factor set was not designed in one go. Each version below answers a problem that the forecast model (chapter 2) exposed. ICs are the t+60 pooled information coefficient over the 44-quarter walk-forward.</p>
+
+  <div class="vtrack">
+    <article class="vcard" id="v1">
+      <div class="vcard-h"><span class="ver">v1</span><h3>A first dual view of 42 factors; rolling z-scores wiped out the carry signal</h3><span class="metric"><b>42</b> factors</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>View A: 14 stationary daily series for the sequence model (returns, spreads, 1-day rate changes, real-time ADS). View B: 28 levels and technicals for tabular models. Rolling windows restart after any quote gap of 5+ days.</li>
+          <li class="issue"><b>Problem</b>The first model fed rate spreads as 252-day rolling z-scores. That removes the level: in 2024 the USDJPY 2-year spread averaged +4.05 points (long USD earns carry), yet its z-score was negative on 95% of days. Over the full sample, level and z-score correlate at only 0.03.</li>
+          <li class="fix"><b>Fix → v2</b>Split the inputs: fast daily shocks stay z-scored or differenced; slow carry and macro levels stay raw and are standardized only inside each training fold.</li>
+        </ul>
+        <figure><img src="assets/ch1_carry_erasure.png" alt="USDJPY 2-year spread level versus its 252-day z-score, 2016-2026"><figcaption><b>Same series, opposite message in 2024.</b><span>Top: raw spread. Bottom: 252-day z-score.</span></figcaption></figure>
+      </div>
+    </article>
+
+    <article class="vcard" id="v2">
+      <div class="vcard-h"><span class="ver">v2</span><h3>Fast/slow split kept carry, but slow inputs could not tell the 4 pairs' economies apart</h3><span class="metric">t+60 IC <b>0.0798</b></span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>10 fast daily shocks go to the LSTM; 12 slow raw levels (carry, real rates, curve slope, valuation, momentum, positioning) go to a direct slow head.</li>
+          <li class="issue"><b>Problem</b>The only macro level, US ADS, is identical for all 4 pairs, and the carry measures are 0.90–0.98 correlated with each other. Long-horizon IC was 0.0798. Adding 6 more price-momentum features <em>lowered</em> it to 0.0431: they duplicate View A and add noise.</li>
+          <li class="fix"><b>Fix → v3</b>Add real-economy information that differs by pair: base-country minus quote-country business-cycle spreads.</li>
+        </ul>
+        <div>
+          <div class="lbl">Evidence</div>
+          <div class="delta">12 slow levels: 0.0798 → + 6 momentum: 0.0431 ✗ (rejected)</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="vcard" id="v3">
+      <div class="vcard-h"><span class="ver">v3</span><h3>Relative macro (View C) doubled long-horizon IC; one month of missing US data broke it</h3><span class="metric">t+60 IC <b>0.1702</b></span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Built View C: 12 base − quote spreads of leading indicators, confidence, GDP, industrial production and unemployment for the 5 economies. US values come from real-time vintages; others are shifted by conservative publication lags (+45/60/75 days). Same model, plus 6 of these.</li>
+          <li class="issue"><b>Problem</b>The 6-month US unemployment change went missing for 20 days in May 2026 (the vintage lacks the October 2025 shutdown month). And pooling pairs with USD as base (USDJPY, USDCAD) and as quote (EURUSD, AUDUSD) made unsigned USD factors cancel: permuting the fast inputs changed t+3 IC by −0.0029, i.e. they added nothing.</li>
+          <li class="fix"><b>Fix → v4</b>Causal fallback inside the vintage, and USD factors signed by quote direction.</li>
+        </ul>
+        <div>
+          <div class="lbl">Evidence</div>
+          <div class="delta">t+60 IC 0.0798 → 0.1702 (95% CI +0.063 to +0.310, t = 4.51)</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="vcard final" id="v4">
+      <div class="vcard-h"><span class="ver">v4</span><h3>Final: as-of fallback closes the gap, polarity-aligned factors make USD signals add up</h3><span class="metric"><b>58</b> factors · <b>0%</b> missing</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>When a month is missing inside a vintage, use the latest earlier month in that same vintage, at most 35 days back (never a later vintage). Added 4 View B factors: USD momentum, CFTC positioning and its 20-day change, all multiplied by the pair's USD sign, plus a 5-day 2-year-spread change.</li>
+          <li class="issue"><b>Remaining limit</b>Non-US macro has no free real-time vintages, so it is revised data shifted by a conservative lag, not true first releases.</li>
+          <li class="fix"><b>Result</b>All 12 View C columns have 0.00% missing values after 2009 for every pair; the final dual-expert model on this pool reaches a t+60 IC of 0.1688.</li>
+        </ul>
+        <div>
+          <div class="lbl">Change</div>
+          <div class="delta">54 → 58 factors · View C missing 20 days → 0.00%</div>
+          <p class="note" style="margin-top:10px">Sign convention: <code>x_pair = usd_sign × x</code>, with usd_sign = +1 for USDJPY/USDCAD and −1 for EURUSD/AUDUSD, so a positive value always favours the base currency.</p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 3 DESIGN ============ -->
+<section class="ch" id="design">
+  <div class="kicker">3 · Final design</div>
+  <h2>3 views, 1 release-date rule, stationarity where the model needs it</h2>
+  <p class="lead">The views are kept separate on purpose: each model stage picks the columns it needs, and nothing is standardized until it is inside a training fold.</p>
+
+  <div class="sub-h" id="d-views"><h3>3.1 · The three factor views</h3></div>
+  <div class="views">
+    <div class="view">
+      <div class="n">14<small>View A · daily shocks</small></div>
+      <b>What moved today</b>
+      <p>Stationary daily series for the LSTM sequence encoder.</p>
+      <ul>
+        <li>FX return, intraday range volatility, volume z, bid/ask spread</li>
+        <li>1-day oil, gold, VIX, S&amp;P 500 moves</li>
+        <li>Real-time ADS level and change, 1-day 2Y-spread change</li>
+      </ul>
+      <div class="src">fx_lstm_panel.parquet · lstm_ads_pipeline.py</div>
+    </div>
+    <div class="view b">
+      <div class="n">32<small>View B · carry &amp; technicals</small></div>
+      <b>Where rates and prices stand</b>
+      <p>Raw levels and indicators for the slow branch and tabular benchmarks.</p>
+      <ul>
+        <li>9 macro: short, 2Y, 10Y and real-rate spreads, curve slope, CPI gap, PPP deviation</li>
+        <li>23 technical: 1–60 day momentum, RSI, Bollinger, volatility, commodities, VIX</li>
+        <li>USD factor and CFTC positioning, signed by pair</li>
+      </ul>
+      <div class="src">fx_factors_panel.parquet · factor_engineering.py</div>
+    </div>
+    <div class="view c">
+      <div class="n">12<small>View C · relative macro</small></div>
+      <b>Whose economy is stronger</b>
+      <p>Base-country minus quote-country business cycle, the main long-horizon driver.</p>
+      <ul>
+        <li>OECD leading indicator, business and consumer confidence (level, 3-month change)</li>
+        <li>GDP and industrial production growth (and change)</li>
+        <li>Unemployment level and 6-month change</li>
+      </ul>
+      <div class="src">fx_relative_macro.parquet · relative_macro_pipeline.py</div>
+    </div>
+  </div>
+
+  <article class="card k" id="d-rule">
+    <div class="card-h"><span class="tag">Rule</span><h3>3.2 · Release-date rule: a value is usable at day t only if it was published before t's 17:00 ET close</h3></div>
+    <p class="why">Every macro observation carries a release date r. For real-time sources (ADS vintages, ALFRED) r is the actual vintage date, which has no time of day, so the value is used from the <strong>next</strong> trading day. Series without vintages get r = reference-period end + a conservative lag. Between releases the last value is carried forward, never backward.</p>
+    <div style="padding:6px 20px 0">
+      <svg class="tl" viewBox="0 0 1000 300" role="img" aria-label="Timeline: a monthly macro value is published 45 days after month end and enters the panel on the first trading day after the release date">
+        <!-- lane 1: overview -->
+        <text x="20" y="24" font-size="13" class="mut mono">ONE RELEASE, FROM REFERENCE MONTH TO PANEL</text>
+        <line x1="40" y1="92" x2="960" y2="92" stroke="var(--border)" stroke-width="2"/>
+        <rect x="40" y="62" width="300" height="22" rx="4" fill="var(--slate-wash)" stroke="var(--slate)"/>
+        <text x="190" y="78" font-size="13" text-anchor="middle">reference month M</text>
+        <line x1="340" y1="56" x2="340" y2="100" stroke="var(--slate)" stroke-width="2"/>
+        <text x="340" y="118" font-size="12.5" text-anchor="middle" class="mut">period end</text>
+        <line x1="346" y1="73" x2="784" y2="73" stroke="var(--ochre)" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="565" y="64" font-size="13" text-anchor="middle" fill="var(--ochre)" style="fill:var(--ochre)">+ publication lag ℓ (e.g. 45 days for OECD surveys)</text>
+        <line x1="790" y1="56" x2="790" y2="100" stroke="var(--ochre)" stroke-width="3"/>
+        <text x="790" y="118" font-size="13" text-anchor="middle" font-weight="600">release date r</text>
+        <rect x="740" y="128" width="200" height="22" rx="4" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>
+        <line x1="760" y1="150" x2="150" y2="176" stroke="var(--muted)" stroke-dasharray="4 3"/>
+        <line x1="920" y1="150" x2="940" y2="176" stroke="var(--muted)" stroke-dasharray="4 3"/>
+        <!-- lane 2: zoom on decision days -->
+        <rect x="40" y="176" width="920" height="112" rx="8" fill="var(--soft)" stroke="var(--border-light)"/>
+        <text x="56" y="198" font-size="12" class="mut mono">DAILY DECISIONS AT 17:00 ET AROUND r</text>
+        <line x1="80" y1="246" x2="930" y2="246" stroke="var(--border)" stroke-width="2"/>
+        <g font-size="13" text-anchor="middle">
+          <line x1="150" y1="238" x2="150" y2="254" stroke="var(--muted)" stroke-width="2"/><text x="150" y="274" class="mut">t = r − 2</text>
+          <rect x="105" y="210" width="90" height="22" rx="11" fill="var(--surface)" stroke="var(--border)"/><text x="150" y="226" class="mut">old value</text>
+          <line x1="320" y1="238" x2="320" y2="254" stroke="var(--muted)" stroke-width="2"/><text x="320" y="274" class="mut">t = r − 1</text>
+          <rect x="275" y="210" width="90" height="22" rx="11" fill="var(--surface)" stroke="var(--border)"/><text x="320" y="226" class="mut">old value</text>
+          <line x1="490" y1="234" x2="490" y2="258" stroke="var(--ochre)" stroke-width="3"/><text x="490" y="274" font-weight="600">t = r</text>
+          <rect x="425" y="210" width="130" height="22" rx="11" fill="var(--surface)" stroke="var(--ochre)"/><text x="490" y="226">still old value</text>
+          <line x1="660" y1="238" x2="660" y2="254" stroke="var(--rule)" stroke-width="3"/><text x="660" y="274" font-weight="600" style="fill:var(--rule)">t = r + 1</text>
+          <rect x="600" y="210" width="120" height="22" rx="11" fill="var(--rule)"/><text x="660" y="226" style="fill:#fff">new value</text>
+          <line x1="830" y1="238" x2="830" y2="254" stroke="var(--rule)" stroke-width="2"/><text x="830" y="274" class="mut">t = r + 2</text>
+          <rect x="785" y="210" width="90" height="22" rx="11" fill="var(--rule-wash)" stroke="var(--rule)"/><text x="830" y="226" style="fill:var(--rule)">carried</text>
+        </g>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ochre)"/></marker></defs>
+      </svg>
+    </div>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$x_t = v_{k^*},\qquad k^* = \max\{\,k : r_k < t\,\},\qquad t = \text{trading day at 17:00 ET}$$
+        $$r_k = \begin{cases} \text{vintage date} & \text{ADS, ALFRED (US real-time)}\\ \text{period end} + \ell & \text{other macro},\ \ell \in \{15, 35, 45, 60, 75\}\ \text{days} \end{cases}$$</div>
+        <div class="params"><span><i>CPI</i>+15 d (AU +35 d)</span><span><i>surveys, unemployment</i>+45 d</span><span><i>industrial production</i>+60 d</span><span><i>GDP</i>+75 d</span><span><i>CFTC</i>Fri 15:30 ET</span></div>
+        <p class="note">CPI and CFTC use an estimated release time that already falls before the 17:00 ET close, so they may enter on the release day itself (r ≤ t).</p>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code"><span class="k">def</span> align_to_calendar(calendar, releases):
+    <span class="c">"""value at t = latest release with release_date &lt; t"""</span>
+    cal = pd.DataFrame({<span class="k">"as_of_date"</span>: calendar})
+    <span class="k">for</span> rel <span class="k">in</span> releases:
+        r = rel.dropna(subset=cols, how=<span class="k">"all"</span>)
+        cal = pd.merge_asof(
+            cal, r, left_on=<span class="k">"as_of_date"</span>,
+            right_on=<span class="k">"release_date"</span>,
+            direction=<span class="k">"backward"</span>,
+            allow_exact_matches=<span class="k">False</span>,  <span class="c"># strict &lt;</span>
+        )</pre>
+        <div class="src">data_cleaning/relative_macro_pipeline.py · align_to_calendar()</div>
+<pre class="code" style="margin-top:10px"><span class="c"># same vintage only, at most 35 days back</span>
+prior = s.loc[:target].dropna()
+<span class="k">if</span> <span class="k">not</span> prior.empty <span class="k">and</span> (target - prior.index[-<span class="k">1</span>]).days &lt;= <span class="k">35</span>:
+    <span class="k">return</span> float(prior.iloc[-<span class="k">1</span>])</pre>
+        <div class="src">data_cleaning/relative_macro_pipeline.py · _vintage_features()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Check</b>The pipeline asserts on output: release date strictly before as-of date on every View C row, 0 value changes on non-release days, and ADS vintage date &lt; as-of date on all 4,674 days with ADS data.</div>
+  </article>
+
+  <article class="card v" id="d-adf">
+    <div class="card-h"><span class="tag">Check</span><h3>3.3 · Stationarity: all 56 View A series pass the ADF test</h3></div>
+    <p class="why">The sequence model sees long windows of View A, so every series there must be stationary. We run an Augmented Dickey-Fuller test (constant, lags chosen by AIC) on each of the 14 features for each of the 4 pairs. Views B and C are <strong>levels by design</strong> (carry, macro spreads); they are not required to be stationary and are standardized inside each training fold.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Test</div>
+        <div class="math">$$\Delta y_t = \alpha + \gamma\, y_{t-1} + \sum_{i=1}^{p} \phi_i\, \Delta y_{t-i} + \varepsilon_t,\qquad H_0:\ \gamma = 0\ \text{(unit root)}$$</div>
+        <div class="params"><span><i>series</i>14 × 4 = 56</span><span><i>pass (p &lt; 0.05)</i>56 / 56</span><span><i>largest p</i>0.029 (PPP deviation)</span></div>
+      </div>
+      <div>
+        <div class="lbl">Result</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>View A group</th><th>Series</th><th>Max p</th></tr></thead>
+            <tbody>
+              <tr><td style="white-space:normal">Returns, oil, gold, VIX, S&amp;P 500, volume, ADS</td><td>32</td><td>&lt; 0.00001</td></tr>
+              <tr><td style="white-space:normal">Range volatility, spread, 1-day 2Y change</td><td>12</td><td>0.00002</td></tr>
+              <tr><td>2Y spread z, curve slope z</td><td>8</td><td>0.0015</td></tr>
+              <tr class="hl"><td>3-year PPP deviation z</td><td>4</td><td>0.029</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ============ 4 RESULTS ============ -->
+<section class="ch" id="results">
+  <div class="kicker">4 · Results</div>
+  <h2>Clean panel, zero look-ahead, and a factor set whose long-horizon IC doubled</h2>
+  <p class="lead">The table summarizes the factor versions; the two charts show why the evolution and the release-date rule matter.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Version</th><th>Pool (A + B + C)</th><th>What changed</th><th>t+60 IC</th><th style="text-align:left">Problem it solved</th></tr></thead>
+      <tbody>
+        <tr><td>v1</td><td>42 (14 + 28 + 0)</td><td>Dual view</td><td>—</td><td style="text-align:left;white-space:normal">Separate stationary shocks from slow levels</td></tr>
+        <tr><td>v2</td><td>42 (14 + 28 + 0)</td><td>Fast/slow split</td><td>0.0798</td><td style="text-align:left;white-space:normal">252-day z-scores erased carry</td></tr>
+        <tr><td>v3</td><td>54 (14 + 28 + 12)</td><td>+ relative macro</td><td>0.1702</td><td style="text-align:left;white-space:normal">No pair-specific macro information</td></tr>
+        <tr class="hl"><td>v4 (final)</td><td>58 (14 + 32 + 12)</td><td>Fallback + polarity</td><td>0.1688*</td><td style="text-align:left;white-space:normal">20-day data gap; USD signals cancelling across pairs</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">t+60 pooled IC, 44-quarter walk-forward (2016–2026). v1 fed a regression model with no comparable IC. *v4 is measured on the final 7-horizon dual-expert model, so it is not a like-for-like comparison with v3's 4-horizon model.</p>
+
+  <div class="figs" style="margin-top:16px">
+    <figure>
+      <img src="assets/ch1_factor_evolution.png" alt="Factor pool size by view for v1 to v4, and t+60 pooled IC for each version">
+      <figcaption><b>Adding relative macro, not more price features, is what lifted long-horizon IC.</b><span>Left: pool size by view. Right: t+60 pooled IC. The red bar is the rejected price-momentum add-on.</span></figcaption>
+    </figure>
+  </div>
+  <div class="figs" style="margin-top:16px">
+    <figure>
+      <img src="assets/ch1_ads_vintage.png" alt="ADS index in 2020: real-time vintages versus the most-current revised series">
+      <figcaption><b>The revised ADS series shows the COVID crash weeks before it was visible in real time.</b><span>Using the most-current file would have leaked this into the backtest. Over 2008–2026 the two series correlate at only 0.38 on the decision date, and disagree on the regime on 51.24% of days.</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">1,581</div><div class="l">ADS real-time vintages used (2008-12 → 2026-11), median lag 5 days</div></div>
+    <div class="kpi"><div class="v">0.00%</div><div class="l">Missing values in all 12 View C columns after 2009, every pair</div></div>
+    <div class="kpi"><div class="v">56 / 56</div><div class="l">View A series stationary (ADF p &lt; 0.05)</div></div>
+    <div class="kpi"><div class="v">0</div><div class="l">&gt;10σ daily return spikes after cleaning</div></div>
+  </div>
+
+  <div class="facts">
+    <div><b>Non-US macro is lag-shifted, not real-time</b><span>No free vintage history exists for OECD/Eurostat data, so these are revised values moved back by conservative lags (+45 to +75 days).</span></div>
+    <div><b>Euro-area proxies</b><span>The euro-area leading indicator uses OECD's Germany+France+Italy+Spain aggregate; unemployment uses Eurostat's current euro-area composition.</span></div>
+    <div><b>ADS starts in December 2008</b><span>Real-time ADS vintages begin 2008-12-05; the 1,025 trading days before that stay missing rather than being back-filled.</span></div>
+  </div>
+</section>
+
+<!-- ============ APPENDIX ============ -->
+<section class="ch" id="appendix">
+  <div class="kicker">A · Appendix</div>
+  <h2>Reference</h2>
+
+  <details class="appx">
+    <summary>Release dates by source</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table class="files">
+        <thead><tr><th>Source</th><th>Release date r</th><th>Usable from</th></tr></thead>
+        <tbody>
+          <tr><td>FX, rates, yields</td><td>Same-day close (FX 17:00 ET; bond closes earlier)</td><td>Same day</td></tr>
+          <tr><td>S&amp;P 500, VIX, oil, gold</td><td>Exchange close 14:30–16:00 ET</td><td>Same day</td></tr>
+          <tr><td>CPI (US, EU, JP, CA)</td><td>Month end + 15 days</td><td>r ≤ t</td></tr>
+          <tr><td>CPI (Australia, quarterly)</td><td>Quarter end + 35 days</td><td>r ≤ t</td></tr>
+          <tr><td>CFTC positioning</td><td>Tuesday snapshot + 3 days (Friday 15:30 ET)</td><td>r ≤ t</td></tr>
+          <tr><td>ADS (US)</td><td>Vintage date</td><td>r &lt; t (next trading day)</td></tr>
+          <tr><td>US unemployment, IP, GDP</td><td>ALFRED vintage date</td><td>r &lt; t</td></tr>
+          <tr><td>OECD leading indicator, confidence, non-US unemployment</td><td>Period end + 45 days</td><td>r &lt; t</td></tr>
+          <tr><td>Non-US industrial production</td><td>Month end + 60 days (Australia quarterly + 75)</td><td>r &lt; t</td></tr>
+          <tr><td>Non-US GDP</td><td>Quarter end + 75 days</td><td>r &lt; t</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>Factor names by view</summary>
+    <div class="in">
+      <p><b>View A (14):</b> <code>ads_level, ads_chg_1d, carry_2y_z_252d, d_carry_2y_1d, yc_slope_z_252d, ppp_dev_z_3y, ret_1d, rv_gk_1d, vol_z_20d, spread_bps, wti_ret_1d, gold_ret_1d, vix_chg_1d, spx_ret_1d</code></p>
+      <p><b>View B macro (9):</b> <code>carry_short_diff, carry_2y_diff, carry_10y_diff, d_carry_2y_5d, d_carry_2y_20d, real_rate_diff, yc_slope_diff, cpi_yoy_diff, ppp_dev_z_3y</code></p>
+      <p><b>View B technical (23):</b> <code>ret_1d, ret_5d, ret_20d, mom_60d, ma_cross_5_20, ma_cross_20_60, bb_pctb_20, rsi_14_norm, rv_gk_20d, vol_z_20d, spread_bps, wti_ret_5d, gold_ret_5d, gold_oil_chg_5d, vix_z_252d, vix_chg_5d, spx_ret_5d, usd_factor_20d, usd_factor_20d_pair, rel_mom_20d, cftc_net_z_52w, cftc_net_z_52w_pair, d_cftc_net_20d_pair</code></p>
+      <p><b>View C (12):</b> <code>rel_cli_level, rel_cli_chg_3m, rel_bci_level, rel_bci_chg_3m, rel_cci_level, rel_cci_chg_3m, rel_gdp_yoy, rel_gdp_yoy_chg_1q, rel_ip_yoy, rel_ip_yoy_chg_3m, rel_unemp_level, rel_unemp_chg_6m</code></p>
+      <p class="note">Added in v4: <code>d_carry_2y_5d, usd_factor_20d_pair, cftc_net_z_52w_pair, d_cftc_net_20d_pair</code>. The 6 View C columns used by the forecast model: <code>rel_cli_level, rel_cli_chg_3m, rel_bci_level, rel_cci_level, rel_gdp_yoy, rel_unemp_chg_6m</code>. Full catalog with formulas and coverage is in the system-design route.</p>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>Return rule across quote gaps</summary>
+    <div class="in">
+<pre class="code"><span class="c"># a 1-day return exists only when both t and t-1 have a real 17:00 ET quote</span>
+both_quoted = (wide[<span class="k">f"{p}_has_quote"</span>] == <span class="k">1</span>) &amp; (wide[<span class="k">f"{p}_has_quote"</span>].shift(<span class="k">1</span>) == <span class="k">1</span>)
+wide[<span class="k">f"{p}_log_ret_1d"</span>] = np.where(
+    both_quoted, np.log(wide[<span class="k">f"{p}_close"</span>] / wide[<span class="k">f"{p}_close"</span>].shift(<span class="k">1</span>)), np.nan)</pre>
+      <div class="src">data_cleaning/clean_pipeline.py · build_fx_spot()</div>
+    </div>
+  </details>
+</section>
+
+</div>
+
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<script>
+(function(){
+  // lightbox
+  var lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(function(im){
+    im.addEventListener('click',function(){ lbi.src = im.src; lbi.alt = im.alt; lb.classList.add('on'); });
+  });
+  lb.addEventListener('click',function(){ lb.classList.remove('on'); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') lb.classList.remove('on'); });
+
+  // chapter nav highlight
+  var links = Array.prototype.slice.call(document.querySelectorAll('#chnav a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function onScroll(){
+    var y = window.scrollY + 90, idx = 0;
+    secs.forEach(function(s,i){ if(s && s.offsetTop <= y) idx = i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // KaTeX
+  window.addEventListener('load', function(){
+    if (window.renderMathInElement) renderMathInElement(document.body, {
+      delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],
+      throwOnError:false
+    });
+  });
+})();
+</script>
+<script>
+/* Single source for headline backtest numbers shown on several pages.
+ * Usage: <span data-r="ret15">+667%</span> — the text inside is the fallback and is
+ * overwritten from FX_RESULTS on load. Update numbers HERE after re-running the backtest.
+ * Source: system/strategy.py + gateway/risk_gateway.py on dataset/predictions/step5|step6,
+ * dual-expert 50/50 forecasts, OOS 2016-01-04 → 2026-11-13, $10,000 start, net of costs.
+ */
+window.FX_RESULTS = {
+  ret15: "+667%", ret15_exact: "+667.23%", eq15: "$76,723", sharpe15: "0.96", mdd15: "−28.6%",
+  ret25: "+1,940%", ret25_exact: "+1,939.86%", eq25: "$203,986", sharpe25: "0.98", mdd25: "−40.5%",
+  sharpe_pair: "0.96 / 0.98",
+  years_pos: "10", years_total: "11",
+  // leverage multiplier L = 1, same rules and risk controls (avg gross exposure 0.22× equity)
+  base1x_ret: "+16.2%", base1x_cagr: "1.35%", base1x_mdd: "−2.44%", base1x_gross: "0.22×",
+  avg_lev15: "3.3×", avg_lev25: "5.3×",
+  mdd2425_15: "−20.7%", mdd2425_25: "−33.6%"
+};
+(function () {
+  function fill() {
+    document.querySelectorAll("[data-r]").forEach(function (el) {
+      var v = window.FX_RESULTS[el.getAttribute("data-r")];
+      if (v != null) el.textContent = v;
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fill);
+  else fill();
+})();
+
+</script>
+<script>
+/* Presentation sidebar + prev/next pager (portfolio build of the FX suite). */
+(function () {
+  "use strict";
+  const isEn = document.documentElement.lang === "en";
+  const t = (en, zh) => (isEn ? en : zh);
+  const base = (isEn ? "" : "/zh") + "/fx-quant-trading-details/";
+  const caseStudy = (isEn ? "" : "/zh") + "/projects/fx-quant-trading/";
+  const current = (window.location.pathname.match(/fx-quant-trading-details\/([a-z0-9_]+)/) || [])[1] || "overview";
+  const chapters = [
+    { slug: "overview", label: t("Home · Problem & system", "首页 · 问题与系统结构") },
+    { slug: "data", label: t("1 · Data & factors", "1 · 数据与因子") },
+    { slug: "model", label: t("2 · Forecast model", "2 · 预测模型") },
+    { slug: "state_risk", label: t("3 · Confidence & risk (Kalman · GARCH)", "3 · 可信度与风险（Kalman · GARCH）") },
+    { slug: "strategy", label: t("4 · Trading & risk control", "4 · 交易与风控") }
+  ];
+  const href = c => base + c.slug + "/";
+
+  const sidebarHtml = `
+    <div class="sb-head">
+      <span class="sb-brand">${t("FX Quant Trading", "外汇量化交易")}</span>
+      <button type="button" class="sb-close" id="suiteSbClose">${t("Hide ✕", "收起 ✕")}</button>
+    </div>
+    <a class="sb-home-btn" data-href="${caseStudy}">${t("← Case study", "← 返回项目页")}</a>
+    <div class="sb-section-lbl">${t("Chapters", "章节")}</div>
+    <ul class="sb-portals">
+      ${chapters.map(c => `<li><a data-href="${href(c)}" class="${c.slug === current ? "sb-portal-active" : ""}">${c.label}</a></li>`).join("")}
+    </ul>`;
+
+  function pagerHtml() {
+    const idx = chapters.findIndex(c => c.slug === current);
+    if (idx < 0) return "";
+    const prev = chapters[idx - 1];
+    const next = chapters[idx + 1];
+    return `<nav class="suite-pager" aria-label="${t("Chapter navigation", "章节导航")}">
+      ${prev ? `<a class="pg-prev" data-href="${href(prev)}"><small>${t("Previous", "上一章")}</small>← ${prev.label}</a>` : "<span></span>"}
+      ${next ? `<a class="pg-next" data-href="${href(next)}"><small>${t("Next", "下一章")}</small>${next.label} →</a>` : "<span></span>"}
+    </nav>`;
+  }
+
+  function mountSidebar() {
+    if (document.getElementById("suiteShell")) return;
+    const shell = document.createElement("div");
+    shell.className = "suite-shell";
+    shell.id = "suiteShell";
+    const aside = document.createElement("aside");
+    aside.className = "suite-sidebar";
+    aside.id = "suiteSidebar";
+    aside.innerHTML = sidebarHtml;
+    const main = document.createElement("div");
+    main.className = "suite-main";
+    while (document.body.firstChild) main.appendChild(document.body.firstChild);
+    const pager = pagerHtml();
+    if (pager) (main.querySelector(".wrap") || main).insertAdjacentHTML("beforeend", pager);
+
+    const inlineToggle = main.querySelector("#sidebarToggle");
+    let fab = null;
+    if (!inlineToggle) {
+      fab = document.createElement("button");
+      fab.type = "button";
+      fab.className = "suite-sb-fab";
+      fab.id = "suiteSbFab";
+      fab.textContent = t("☰ Menu", "☰ 导航");
+      document.body.appendChild(fab);
+    }
+    shell.appendChild(aside);
+    shell.appendChild(main);
+    document.body.appendChild(shell);
+    // links are built with data-href so the static link checker does not parse template strings
+    shell.querySelectorAll("a[data-href]").forEach(a => a.setAttribute("href", a.getAttribute("data-href")));
+
+    function setCollapsed(collapsed) {
+      document.body.classList.toggle("suite-sb-collapsed", collapsed);
+      if (inlineToggle) inlineToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+    const closeBtn = document.getElementById("suiteSbClose");
+    if (closeBtn) closeBtn.addEventListener("click", () => setCollapsed(true));
+    if (fab) fab.addEventListener("click", () => setCollapsed(false));
+    if (inlineToggle) inlineToggle.addEventListener("click", () => setCollapsed(!document.body.classList.contains("suite-sb-collapsed")));
+    setCollapsed(true);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSidebar);
+  else mountSidebar();
+})();
+
+</script>
+</body>
+</html>

@@ -25,10 +25,11 @@
 /zh/projects/info6105-methods/ /zh/projects/f1-bayesian/#foundations   301
 
 # FX quantitative trading specification suite root redirects.
-/fx-quant-trading-details      /fx-quant-trading-details/system_structure/     301
-/fx-quant-trading-details/     /fx-quant-trading-details/system_structure/     301
-/zh/fx-quant-trading-details   /zh/fx-quant-trading-details/system_structure/  301
-/zh/fx-quant-trading-details/  /zh/fx-quant-trading-details/system_structure/  301
+# FX quantitative trading specification suite root redirects.
+/fx-quant-trading-details      /fx-quant-trading-details/overview/     301
+/fx-quant-trading-details/     /fx-quant-trading-details/overview/     301
+/zh/fx-quant-trading-details   /zh/fx-quant-trading-details/overview/  301
+/zh/fx-quant-trading-details/  /zh/fx-quant-trading-details/overview/  301
 
 # JobApply architecture suite root redirects.
 /job-apply-agent-details      /job-apply-agent-details/overview/     301

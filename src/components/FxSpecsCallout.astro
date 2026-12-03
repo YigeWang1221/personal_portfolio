@@ -11,44 +11,44 @@ const zh = locale === 'zh';
 
 const chapters = [
   {
-    num: '01',
-    slug: 'system_structure',
-    label: zh ? '章节 1：系统架构总览' : 'Chapter 1: System Overview',
+    num: '00',
+    slug: 'overview',
+    label: zh ? '总览：问题与四层系统结构' : 'Overview: Problem & 4-Layer System',
     desc: zh
-      ? '从数据清洗、深度学习预测、波动率建模到仓位控制与结算的完整流程。'
-      : 'End-to-end flow from data cleaning and forecasting to volatility modeling, sizing, and settlement.',
+      ? '每天美东 17:00 对 4 个货币对决定方向与仓位；样本外结果与四层结构一览。'
+      : 'Daily 5:00 PM NY decisions on direction and size for 4 USD pairs; out-of-sample results and the 4-layer pipeline.',
+  },
+  {
+    num: '01',
+    slug: 'data',
+    label: zh ? '第 1 章：数据与因子' : 'Chapter 1: Data & Factors',
+    desc: zh
+      ? '外汇价格、利率和宏观数据，两轮防泄漏清洗，构建 3 组共 58 个因子。'
+      : 'FX prices, rates, and macro data, two leakage-audit passes, and 58 factors in 3 groups.',
   },
   {
     num: '02',
-    slug: 'data_and_factor_evolution',
-    label: zh ? '章节 2：数据清洗与 58 个因子' : 'Chapter 2: Data Cleaning & 58 Factors',
+    slug: 'model',
+    label: zh ? '第 2 章：预测模型' : 'Chapter 2: Forecast Model',
     desc: zh
-      ? '纽约 17:00 统一结算、美元计价转换，以及价格、利差与跨国商业周期因子的构建。'
-      : '5:00 PM NY settlement cutoff, USD denomination, and market, carry, and macro-cycle factor construction.',
+      ? 'Seq2seq LSTM 预测 7 个周期；长周期宏观模型与短周期行情模型各占 50%。'
+      : 'Seq2seq LSTM forecasting 7 horizons; a long-horizon macro expert and a short-horizon market expert at 50/50.',
   },
   {
     num: '03',
-    slug: 'alpha_model_evolution',
-    label: zh ? '章节 3：深度学习预测模型演进' : 'Chapter 3: Deep Learning Model Progression',
+    slug: 'state_risk',
+    label: zh ? '第 3 章：可信度与风险（Kalman · GARCH）' : 'Chapter 3: Confidence & Risk (Kalman · GARCH)',
     desc: zh
-      ? '从纯 LSTM 回归、双分支 Softmax 到 44-fold 双专家 LSTM Seq2Seq 的四轮迭代。'
-      : 'Four iterations from pure LSTM regression and two-branch Softmax to 44-fold dual-expert LSTM Seq2Seq.',
+      ? '自适应 Kalman 滤波把预测转换成信噪比；USD GARCH(1,1)-t 预测波动率和 VaR。'
+      : 'Adaptive Kalman filtering turns forecasts into signal-to-noise; USD GARCH(1,1)-t forecasts volatility and VaR.',
   },
   {
     num: '04',
-    slug: 'state_and_risk_evolution',
-    label: zh ? '章节 4：Adaptive Kalman 与 Student-t GARCH' : 'Chapter 4: Adaptive Kalman & Student-t GARCH',
+    slug: 'strategy',
+    label: zh ? '第 4 章：交易与风控' : 'Chapter 4: Trading & Risk Control',
     desc: zh
-      ? '预测信号自适应滤波去噪，以及五类 GARCH 模型在美元波动率与尾部风险上的对比。'
-      : 'Forecast signal denoising and walk-forward comparison of five GARCH volatility specifications.',
-  },
-  {
-    num: '05',
-    slug: 'trading_strategy_and_gateway',
-    label: zh ? '章节 5：仓位计算、Safety Gateway 与消融实验' : 'Chapter 5: Sizing, Safety Gateway & Ablations',
-    desc: zh
-      ? '波动率平价定仓、日风险与 60 日回撤限流，以及多策略消融与防数据泄漏验证。'
-      : 'Volatility-parity sizing, daily risk and 60-day drawdown throttling, and strategy ablation results.',
+      ? '4 条交易规则和 2 条风控把信号转成每日订单，没有需要训练的参数。'
+      : '4 trading rules and 2 risk controls turn signals into daily orders, with no trained parameters.',
   },
 ];
 ---
@@ -56,7 +56,7 @@ const chapters = [
 <aside class="fx-specs-callout" aria-labelledby="fx-specs-title">
   <div class="fx-specs-head">
     <h2 id="fx-specs-title">{zh ? '详细文档' : 'Detailed Documentation'}</h2>
-    <a class="button small fx-specs-cta" href={localePath(locale, '/fx-quant-trading-details/system_structure/')}>
+    <a class="button small fx-specs-cta" href={localePath(locale, '/fx-quant-trading-details/overview/')}>
       {zh ? 'More details' : 'More details'}<span aria-hidden="true"> →</span>
     </a>
   </div>

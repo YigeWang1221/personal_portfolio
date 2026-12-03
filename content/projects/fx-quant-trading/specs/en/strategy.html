@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading & Risk Control</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+/* Shared stylesheet for the presentation route (UI/presentation/*.html).
+ * Every chapter page links this file; keep page-specific rules to a minimum.
+ * Building blocks: header.top, nav.chapters, section.ch, .kpis/.kpi, .card (+ .r rule / .b risk),
+ * .math, pre.code + .src, .ex, .tbl-wrap/table, .walk, .callout, .seg, .years, .figs/figure (+ .toggle),
+ * .lightbox, details.appx, .facts, .layers/.layer, table.files, .pill, .cta, and .vcard (version cards).
+ */
+:root{
+  --bg:#FAF9F5; --surface:#FFFFFF; --ink:#17251F; --muted:#526159;
+  --border:#C5D0C8; --border-light:#DCE3DD; --soft:#F1F4F1;
+  --rule:#21634B; --rule-wash:#EDF3EE;      /* strategy rules */
+  --brake:#9A4A2E; --brake-wash:#F8ECE6;    /* risk gateway */
+  --slate:#2F4A60; --slate-wash:#EBF0F4;    /* inputs */
+  --ochre:#8A6A2E; --ochre-wash:#F6EFDF;
+  --neg:#A23B2A; --pos:#21634B;
+  --sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Semi Condensed","PingFang SC","Microsoft YaHei","Noto Sans SC","Inter",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 72px}
+@media(min-width:720px){.wrap{padding:28px 32px 80px}}
+a{color:var(--slate)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;padding-bottom:16px;border-bottom:2px solid var(--ink)}
+.top h1{margin:0;font-family:var(--cond);font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.top p{margin:6px 0 0;color:var(--muted);max-width:760px}
+.lang{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;color:var(--ink);background:var(--surface)}
+
+/* chapter nav */
+nav.chapters{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--border-light);scrollbar-width:none}
+nav.chapters a{flex:none;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+nav.chapters a:hover{color:var(--ink);border-color:var(--border)}
+nav.chapters a.on{color:#fff;background:var(--ink)}
+nav.chapters b{font-family:var(--mono);font-weight:500;margin-right:6px;opacity:.7}
+
+section.ch{padding:44px 0 8px;scroll-margin-top:56px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h2{font-family:var(--cond);font-size:clamp(24px,2.8vw,30px);line-height:1.2;margin:4px 0 8px}
+h3{font-family:var(--cond);font-size:21px;margin:0}
+.lead{color:var(--muted);max-width:820px;margin:0 0 22px}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
+.kpi{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:14px 16px}
+.kpi .v{font-family:var(--cond);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi.tier{border-top:3px solid var(--ink)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0 6px}
+@media(min-width:900px){.pipe{grid-template-columns:1.35fr 2.4fr 1.8fr 1fr;align-items:stretch}}
+.stage{border-radius:10px;padding:12px 14px;border:1px solid}
+.stage .t{font-size:11.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.stage.in{background:var(--slate-wash);border-color:#C9D5DF}.stage.in .t{color:var(--slate)}
+.stage.st{background:var(--rule-wash);border-color:#C3D8CB}.stage.st .t{color:var(--rule)}
+.stage.gw{background:var(--brake-wash);border-color:#E5C9BC}.stage.gw .t{color:var(--brake)}
+.stage.out{background:var(--ink);border-color:var(--ink);color:#fff}.stage.out .t{color:#C9D3CD}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.step{display:block;flex:1 1 120px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35}
+.step:hover{border-color:var(--ink)}
+.step b{display:block;font-size:13.5px}
+.step span{color:var(--muted);font-size:12px}
+.stage.in ul{margin:0;padding-left:16px;font-size:13px}
+.stage.in li{margin:2px 0}
+.stage.out .big{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1.25}
+.stage.out p{font-size:12.5px;color:#C9D3CD;margin:6px 0 0}
+.note{font-size:13px;color:var(--muted)}
+
+/* rule cards */
+.card{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;margin:0 0 18px;overflow:hidden;scroll-margin-top:64px}
+.card-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.tag{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;border-radius:5px;padding:2px 8px}
+.card.r .tag{background:var(--rule)} .card.b .tag{background:var(--brake)}
+.card .why{padding:6px 20px 0;margin:0;color:var(--muted);max-width:900px}
+.card .why strong{color:var(--ink)}
+.card-b{display:grid;grid-template-columns:1fr;gap:16px;padding:14px 20px 18px}
+@media(min-width:900px){.card-b{grid-template-columns:1.1fr 1fr}}
+.lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+.math{background:var(--soft);border-radius:8px;padding:6px 14px;overflow-x:auto}
+.math .katex-display{margin:8px 0}
+.params{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.params span{font-size:12.5px;background:var(--soft);border:1px solid var(--border-light);border-radius:5px;padding:2px 8px}
+.params span i{font-style:normal;font-family:var(--mono);color:var(--muted);margin-right:4px}
+pre.code{margin:0;background:#16201B;color:#DCE6DF;border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.3px;line-height:1.55;overflow-x:auto}
+pre.code .c{color:#7F948A} pre.code .k{color:#E7B76A}
+.src{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:6px}
+.ex{border-top:1px dashed var(--border);padding:10px 20px 14px;font-size:13.5px;background:#FCFCFA}
+.ex b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ochre);margin-right:8px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border-light);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--border-light);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td.wrap{white-space:normal;min-width:220px}
+.camp td,.camp th{padding:8px 10px;font-size:13px}
+.camp td.wrap{min-width:260px;max-width:340px}
+tr:last-child td{border-bottom:none}
+tr.hl td{background:var(--rule-wash);font-weight:600}
+td .d{display:block;font-size:11.5px;font-weight:500;color:var(--pos)}
+td .d.bad{color:var(--neg)}
+
+/* worked example */
+.walk td{vertical-align:top}
+.walk td:nth-child(2),.walk th:nth-child(2){text-align:left;white-space:normal;min-width:260px}
+.walk td:last-child{font-weight:700}
+.walk tr.grp td{background:var(--soft);font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left}
+.walk tr.grp.gw td{color:var(--brake)} .walk tr.grp.st td{color:var(--rule)} .walk tr.grp.in td{color:var(--slate)}
+.walk tr.final td{background:var(--ink);color:#fff}
+.callout{margin:16px 0 0;padding:14px 18px;border-left:4px solid var(--ochre);background:var(--ochre-wash);border-radius:0 8px 8px 0;font-size:14px}
+
+/* toggle */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:0 0 10px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* yearly bars */
+.years{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;align-items:end;height:220px;padding:28px 4px 0;border-bottom:1px solid var(--border)}
+.yr{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.yr .bar{background:var(--rule);border-radius:4px 4px 0 0;min-height:2px}
+.yr.neg .bar{background:var(--neg)}
+.yr .val{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ylabels{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;padding:6px 4px 0;font-size:11.5px;color:var(--muted);text-align:center}
+
+/* figures */
+.figs{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.figs.two{grid-template-columns:1fr 1fr}}
+figure{margin:0;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px}
+figure img{width:100%;height:auto;display:block;border-radius:6px;cursor:zoom-in}
+figcaption{font-size:13.5px;margin-top:8px}
+figcaption b{display:block;font-size:14.5px}
+figcaption span{color:var(--muted)}
+.lightbox{position:fixed;inset:0;background:rgba(10,16,13,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
+
+.sub-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:30px 0 10px}
+.sub-h h3{font-size:20px}
+
+details.appx{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;margin:0 0 12px}
+details.appx summary{cursor:pointer;padding:14px 18px;font-weight:600}
+details.appx .in{padding:0 18px 16px}
+
+/* home page */
+.facts{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 4px}
+@media(min-width:800px){.facts{grid-template-columns:repeat(3,1fr)}}
+.facts div{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px}
+.facts b{display:block;margin-bottom:2px}
+.facts span{color:var(--muted);font-size:14px}
+.layers{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.layers{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1080px){.layers{grid-template-columns:repeat(4,1fr)}}
+.layer{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-top:3px solid var(--rule);border-radius:10px;padding:16px 16px 14px}
+.layer:hover{border-color:var(--ink)}
+.layer .num{font-family:var(--cond);font-size:34px;font-weight:700;line-height:1;color:var(--rule)}
+.layer b{font-size:16.5px}
+.layer span:not(.num){color:var(--muted);font-size:14px;flex:1}
+.layer i{font-style:normal;font-weight:600;font-size:13.5px;color:var(--slate)}
+table.files td{white-space:normal;text-align:left;vertical-align:top}
+table.files th{text-align:left}
+table.files td:first-child{white-space:nowrap;font-weight:600}
+table.files code{font-size:.85em}
+.pill{display:inline-block;min-width:22px;text-align:center;font-family:var(--mono);font-size:11.5px;background:var(--ink);color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
+.muted{color:var(--muted)}
+.next-row{display:flex;flex-wrap:wrap;gap:12px}
+.cta{display:inline-block;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:8px;background:var(--ink);color:#fff}
+.cta.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+
+/* Version cards (chapter evolution: v1 → v2 → ...) */
+.vtrack{display:flex;flex-direction:column;gap:16px;margin:0 0 18px}
+.vcard{background:var(--surface);border:1px solid var(--border-light);border-left:4px solid var(--slate);border-radius:12px;overflow:hidden;scroll-margin-top:64px}
+.vcard.final{border-left-color:var(--rule)}
+.vcard.rejected{border-left-color:var(--neg)}
+.vcard-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.vcard-h .ver{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:var(--slate);border-radius:5px;padding:2px 8px}
+.vcard.final .ver{background:var(--rule)} .vcard.rejected .ver{background:var(--neg)}
+.vcard-h .metric{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.vcard-h .metric b{color:var(--ink)}
+.vcard-b{display:grid;grid-template-columns:1fr;gap:16px;padding:12px 20px 18px}
+@media(min-width:900px){.vcard-b{grid-template-columns:1fr 1.15fr}}
+.vsteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.vsteps li{padding-left:14px;border-left:2px solid var(--border-light)}
+.vsteps li b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.vsteps li.issue{border-left-color:var(--neg)} .vsteps li.fix{border-left-color:var(--rule)}
+.vcard figure{margin:0}
+.delta{font-family:var(--mono);font-size:13px;background:var(--soft);border-radius:6px;padding:6px 10px;display:inline-block}
+
+/* Figure with switchable views (e.g. Model structure / Output) */
+figure.views > .seg{margin-bottom:10px}
+figure.views > .vpane{display:none}
+figure.views > .vpane.on{display:block}
+figure.views .vsvg{background:#FFFFFF;border:1px solid var(--border-light);border-radius:6px;padding:8px}
+figure.views .vsvg svg{width:100%;height:auto;display:block}
+figure.views .vsvg svg text{font-family:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif}
+figure.views .vsvg svg text[font-family="JetBrains Mono"]{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+
+/* Unified Collapsible Left Sidebar for All SystemDesign Portals */
+.suite-shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns .2s ease;
+}
+body.suite-sb-collapsed .suite-shell {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+aside.suite-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-right: 1px solid #C5D0C8;
+  padding: 16px 14px 28px;
+  font-family: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  z-index: 40;
+  box-sizing: border-box;
+}
+body.suite-sb-collapsed aside.suite-sidebar {
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 0;
+  border-right-width: 0;
+}
+.suite-main {
+  min-width: 0;
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #DCE3DD;
+}
+.sb-brand {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #17251F;
+}
+.sb-close {
+  border: 1px solid #DCE3DD;
+  background: #F1F4F1;
+  color: #526159;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sb-close:hover { color: #17251F; border-color: #C5D0C8; }
+
+.sb-home-btn {
+  display: block;
+  text-decoration: none;
+  text-align: center;
+  background: #EDF3EE;
+  color: #21634B;
+  border: 1px solid #BBD0C4;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.sb-home-btn:hover { background: #21634B; color: #FFFFFF; }
+
+details.sb-class {
+  margin-bottom: 10px;
+  border: 1px solid #DCE3DD;
+  border-radius: 8px;
+  background: #FAF9F5;
+}
+details.sb-class > summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+}
+details.sb-class > summary::-webkit-details-marker { display: none; }
+details.sb-class > summary::after { content: "▾"; font-size: 11px; color: #526159; }
+details.sb-class:not([open]) > summary::after { content: "▸"; }
+details.sb-class.cls-showcase > summary { border-left: 3px solid #21634B; }
+details.sb-class.cls-dev > summary { border-left: 3px solid #2F4A60; }
+.sb-class-body { padding: 4px 6px 8px; }
+.sb-subtag {
+  display: block;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #526159;
+}
+
+.sb-group { margin-bottom: 8px; }
+.sb-tab-btn, .sb-tab-link {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  cursor: pointer;
+  display: block;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.sb-tab-btn:hover, .sb-tab-link:hover { background: #F1F4F1; }
+.sb-tab-btn.active, .sb-tab-link.active {
+  background: #EDF3EE;
+  color: #21634B;
+}
+
+.sb-links {
+  list-style: none;
+  margin: 2px 0 0 10px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid #DCE3DD;
+}
+.sb-links a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.2px;
+  color: #526159;
+  padding: 4px 8px;
+  border-radius: 5px;
+  line-height: 1.35;
+}
+.sb-links a:hover { color: #17251F; background: #F1F4F1; }
+.sb-links a.active {
+  color: #21634B;
+  background: #EDF3EE;
+  font-weight: 600;
+}
+
+.sb-section-lbl {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #526159;
+  margin: 12px 0 6px;
+  padding-left: 4px;
+}
+.sb-portals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sb-portals a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.4px;
+  color: #526159;
+  padding: 5px 8px;
+  border-radius: 6px;
+  margin-bottom: 2px;
+}
+.sb-portals a:hover { color: #17251F; background: #F1F4F1; }
+.sb-portals a.sb-portal-active {
+  background: #EDF3EE;
+  color: #21634B;
+  font-weight: 700;
+  border-left: 3px solid #21634B;
+}
+.sb-portals a.sb-map {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  color: #2F4A60;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Floating toggle button when sidebar is collapsed (and on sibling pages) */
+.suite-sb-fab {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 45;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #C5D0C8;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(6px);
+  color: #17251F;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(23, 37, 31, 0.10);
+}
+.suite-sb-fab:hover { border-color: #21634B; background: #EDF3EE; }
+body.suite-sb-collapsed .suite-sb-fab { display: inline-flex; }
+
+/* Hide legacy horizontal suite-nav bars on sibling pages so UI matches */
+nav.suite-nav, .map-top-nav {
+  display: none !important;
+}
+
+@media (max-width: 1080px) {
+  .suite-shell { grid-template-columns: 1fr; }
+  aside.suite-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 276px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.16);
+  }
+  body.suite-sb-collapsed .suite-shell { grid-template-columns: 1fr; }
+}
+
+/* Horizontal strip layout for .iter-grid / .iter-box across all Portals */
+.iter-grid {
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+.iter-box {
+  display: grid !important;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 6px 18px;
+  align-items: start;
+}
+.iter-box > .ib-title,
+.iter-box > h3,
+.iter-box > h4 {
+  grid-column: 1;
+  margin-bottom: 0 !important;
+}
+.iter-box > :not(.ib-title):not(h3):not(h4) {
+  grid-column: 2;
+}
+@media (max-width: 780px) {
+  .iter-box {
+    grid-template-columns: 1fr !important;
+  }
+  .iter-box > :not(.ib-title):not(h3):not(h4) {
+    grid-column: 1;
+  }
+}
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 860px) {
+  .chart-grid-2 { grid-template-columns: 1fr; }
+}
+details.iter-plot {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+details.iter-plot > summary {
+  padding: 6px 11px;
+  cursor: pointer;
+  font-size: 12.2px;
+  font-weight: 600;
+  color: #21634B;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+details.iter-plot > summary::-webkit-details-marker { display: none; }
+details.iter-plot > summary::after { content: "展开对应图 ▾"; color: #526159; font-size: 11.5px; }
+html[lang="en"] details.iter-plot > summary::after { content: "Show Chart ▾"; }
+details.iter-plot[open] > summary::after { content: "收起 ▴"; }
+html[lang="en"] details.iter-plot[open] > summary::after { content: "Hide ▴"; }
+details.iter-plot .iter-plot-body {
+  padding: 10px;
+  border-top: 1px solid #DCE3DD;
+}
+details.iter-plot .chart-figure { margin: 0; }
+
+/* Presentation route: chapter pager (injected by suite_sidebar.js) */
+.suite-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 48px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid #DCE3DD;
+}
+.suite-pager a {
+  display: block;
+  max-width: 48%;
+  text-decoration: none;
+  color: #17251F;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #DCE3DD;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.suite-pager a:hover { border-color: #17251F; }
+.suite-pager a small { display: block; font-weight: 500; font-size: 11.5px; color: #526159; text-transform: uppercase; letter-spacing: .05em; }
+.suite-pager .pg-next { text-align: right; margin-left: auto; }
+
+/* Portfolio integration: return bar (inlined into every FX spec page by stage-fx-specs.mjs). */
+.pf-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:9px 14px;margin-bottom:20px;background:#FFFFFF;border:1px solid #C5D0C8;border-radius:10px;font-size:13px}
+.pf-topbar-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pf-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;border:1px solid #C5D0C8;background:#FAF9F5;color:#17251F;text-decoration:none;font-weight:600;font-size:12.5px;line-height:1.35}
+.pf-btn:hover{border-color:#21634B;background:#EDF3EE}
+.pf-btn-primary{background:#21634B;border-color:#21634B;color:#FFFFFF}
+.pf-btn-primary:hover{background:#174937;border-color:#174937;color:#FFFFFF}
+.pf-badge{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:600;color:#526159;padding:4px 9px;background:#F1F4F1;border:1px solid #DCE3DD;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="Portfolio navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/fx-quant-trading/">← FX Quant Trading Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Chapter 4 / 4</span></div></nav>
+
+<header class="top">
+  <div>
+    <div class="kicker">Layer 4 · Trading &amp; Risk Control</div>
+    <h1>Prediction and orders: 4 trading rules, 2 risk controls</h1>
+    <p>Every day at 17:00 ET the system decides buy, hold or sell for each of 4 currency pairs, and how much. Nothing is trained at this layer: every step is a fixed rule applied to the previous day's model outputs.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button type="button" class="lang" id="sidebarToggle" aria-expanded="false" style="cursor:pointer;font-family:inherit">☰ Menu</button>
+    <a class="lang" href="/zh/fx-quant-trading-details/strategy/">中文</a>
+  </div>
+</header>
+
+<nav class="chapters" id="chnav">
+  <a href="#overview"><b>0</b>Overview</a>
+  <a href="#rules"><b>1</b>Trading rules</a>
+  <a href="#gateway"><b>2</b>Risk control</a>
+  <a href="#example"><b>3</b>Trade walkthrough</a>
+  <a href="#results"><b>4</b>Results</a>
+  <a href="#appendix"><b>A</b>Appendix</a>
+</nav>
+
+<!-- ============ 0 OVERVIEW ============ -->
+<section class="ch" id="overview">
+  <div class="kicker">0 · Overview</div>
+  <h2>Flow: signal → size → risk control → order</h2>
+  <p class="lead">The trading rules decide <em>direction and size</em>. Risk control runs separately and can only <em>reduce</em> a position; it never changes direction. Click any step to jump to its rule.</p>
+
+  <div class="pipe">
+    <div class="stage in">
+      <div class="t">Inputs (from yesterday)</div>
+      <ul>
+        <li><b>Kalman SNR</b>: forecast ÷ its uncertainty, at t+3 and t+10 days</li>
+        <li><b>GARCH σ</b>: tomorrow's expected volatility</li>
+        <li><b>GARCH z</b>: how surprising recent moves were</li>
+        <li><b>Carry</b>: interest-rate gap</li>
+      </ul>
+    </div>
+    <div class="stage st">
+      <div class="t">Trading rules · per pair</div>
+      <div class="steps">
+        <a class="step" href="#r1"><b>1 · Direction</b><span>Open only on strong signals</span></a>
+        <a class="step" href="#r2"><b>2 · Counter-trend damping</b><span>Cut size when price moves against us</span></a>
+        <a class="step" href="#r3"><b>3 · Size</b><span>Scale by volatility</span></a>
+        <a class="step" href="#r4"><b>4 · Rebalance threshold</b><span>Skip changes under 0.03</span></a>
+      </div>
+      <p class="note" style="margin:8px 0 0">Output: 1x weight per pair, then × leverage <i>L</i> (15x or 25x).</p>
+    </div>
+    <div class="stage gw">
+      <div class="t">Risk control · whole portfolio</div>
+      <div class="steps">
+        <a class="step" href="#b1"><b>A · VaR cap</b><span>Next-day 99% VaR under the cap</span></a>
+        <a class="step" href="#b2"><b>B · Drawdown control</b><span>Bigger drawdown, smaller size</span></a>
+        <a class="step" href="#b3"><b>C · Fast cut, slow recovery</b><span>Cut same day, restore over days</span></a>
+      </div>
+    </div>
+    <div class="stage out">
+      <div class="t">Order</div>
+      <div class="big">position = G × L × w</div>
+      <p>Settled daily, net of carry, 0.30%/yr financing and 1 bp per trade.</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi tier"><div class="v" data-r="ret15">+667%</div><div class="l">Total return, 15x · VaR cap 8%<br>$10,000 → <span data-r="eq15">$76,723</span></div></div>
+    <div class="kpi tier"><div class="v" data-r="ret25">+1,940%</div><div class="l">Total return, 25x · VaR cap 10%<br>$10,000 → <span data-r="eq25">$203,986</span></div></div>
+    <div class="kpi"><div class="v" data-r="sharpe_pair">0.96 / 0.98</div><div class="l">Sharpe ratio (15x / 25x)</div></div>
+    <div class="kpi"><div class="v">10 of 11</div><div class="l">Calendar years positive (2016–2026, out-of-sample)</div></div>
+  </div>
+</section>
+
+<!-- ============ 1 RULES ============ -->
+<section class="ch" id="rules">
+  <div class="kicker">1 · Trading rules</div>
+  <h2>4 trading rules: from forecast to position</h2>
+  <p class="lead">Each rule below shows the idea, the formula, the actual code, and its value on our example day (USDJPY, 13 Dec 2022, see <a href="#example">chapter 3</a>). Every input is lagged one day, so the system never uses information it would not have had.</p>
+
+  <article class="card r" id="r1">
+    <div class="card-h"><span class="tag">Rule 1</span><h3>Direction: trade only when both horizons agree strongly</h3></div>
+    <p class="why">Blend a fast (3-day) and a slower (10-day) forecast. If the blended signal is weaker than 1 standard error, stay flat. Above that, conviction grows smoothly and saturates at 1. A small carry tilt can add to conviction but <strong>can never flip the direction</strong>.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$\text{snr}_t = 0.35\,\text{SNR}^{(3)}_{t-1} + 0.65\,\text{SNR}^{(10)}_{t-1}$$
+        $$u_t = \operatorname{sgn}(\text{snr}_t)\,\tanh\!\Big(\tfrac{\max(|\text{snr}_t|-1,\;0)}{3.5}\Big) \;+\; 0.10\cdot\operatorname{clip}\!\big(\tfrac{\text{carry}_{t-1}}{4},\,-1,\,1\big)$$</div>
+        <div class="params"><span><i>fast weight</i>0.35</span><span><i>entry threshold</i>1.0</span><span><i>scale</i>3.5</span><span><i>carry tilt</i>±0.10</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">blended = <span class="k">0.35</span> * snr_fast_prev + <span class="k">0.65</span> * snr_anchor_prev
+mag   = np.maximum(np.abs(blended) - <span class="k">1.0</span>, <span class="k">0.0</span>)   <span class="c"># below threshold: no trade</span>
+u_sig = np.sign(blended) * np.tanh(mag / <span class="k">3.5</span>)
+
+<span class="c"># carry tilt only on an existing signal, never flips sign</span>
+tilt  = <span class="k">0.10</span> * np.clip(C_prev / <span class="k">4</span>, -<span class="k">1</span>, <span class="k">1</span>)
+u_raw = np.where(u_sig != <span class="k">0</span>, np.clip(u_sig + tilt, -<span class="k">1</span>, <span class="k">1</span>), <span class="k">0</span>)
+u = np.where(np.sign(u_raw) == np.sign(u_sig), u_raw, <span class="k">0</span>)</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>snr = 0.35·6.65 + 0.65·7.25 = 7.04 →tanh(6.04/3.5) = 0.94 → + carry 0.10 → <strong>u = 1.00 (full long conviction)</strong></div>
+  </article>
+
+  <article class="card r" id="r2">
+    <div class="card-h"><span class="tag">Rule 2</span><h3>Counter-trend damping: cut size when price keeps moving against the position</h3></div>
+    <p class="why">The model can be confidently wrong during a regime change. We track the average surprise of recent moves (GARCH residual z, 15-day half-life). If those moves run <strong>against</strong> our direction, the damping factor κ shrinks the position; at a 0.30σ disagreement it reaches zero.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$\bar z_{t} = \text{EWMA}_{\,h=15}\big(z_{t-1}\big),\qquad d_t = \operatorname{sgn}(u_t)\,\bar z_t$$
+        $$\kappa_t = \operatorname{clip}\!\Big(1 + \tfrac{\min(d_t + 0.05,\;0)}{0.25},\;0,\;1\Big)$$</div>
+        <div class="params"><span><i>half-life</i>15 d</span><span><i>grace</i>0.05</span><span><i>slope</i>0.25</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">z_bar = z_prev.ewm(halflife=<span class="k">15</span>).mean()      <span class="c"># recent surprise</span>
+d_align = np.sign(u) * z_bar                 <span class="c"># &lt; 0 → market disagrees</span>
+kappa = np.clip(<span class="k">1</span> + np.minimum(d_align + <span class="k">0.05</span>, <span class="k">0</span>) / <span class="k">0.25</span>,
+                <span class="k">0</span>, <span class="k">1</span>)
+u_damped = kappa * u</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>The yen had been rallying against our long: z̄ = −0.133 → κ = 1 + (−0.133 + 0.05)/0.25 = <strong>0.67 (cut the bet by a third)</strong></div>
+  </article>
+
+  <article class="card r" id="r3">
+    <div class="card-h"><span class="tag">Rule 3</span><h3>Size: give every pair the same risk budget</h3></div>
+    <p class="why">A calm pair and a volatile pair should not carry the same notional. Divide a fixed daily volatility target (1.8% a year) by GARCH's forecast of tomorrow's volatility, and cap any single pair at 45% of equity (1x).</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$w^{\text{raw}}_t = \operatorname{clip}\!\Big(\kappa_t\,u_t\cdot\frac{0.018/\sqrt{252}}{\hat\sigma^{\text{GARCH}}_{t-1}},\;-0.45,\;0.45\Big)$$</div>
+        <div class="params"><span><i>vol target</i>1.8% p.a.</span><span><i>pair cap</i>0.45</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">daily_target = <span class="k">0.018</span> / np.sqrt(<span class="k">252</span>)
+vol_scale = daily_target / np.maximum(sig_prev, <span class="k">1e-4</span>)
+w_raw = np.clip(u_damped * vol_scale, -<span class="k">0.45</span>, <span class="k">0.45</span>)</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>σ̂ = 0.89%/day → scale = 0.113% / 0.89% = 0.127 → w = 0.67 × 1.00 × 0.127 = <strong>0.0845</strong></div>
+  </article>
+
+  <article class="card r" id="r4">
+    <div class="card-h"><span class="tag">Rule 4</span><h3>Rebalance threshold: skip changes smaller than 0.03</h3></div>
+    <p class="why">Re-trading every small wiggle only pays spread. Keep yesterday's weight unless the new target differs by at least 0.03, or the signal has gone to zero (then exit immediately). As a result <strong>69% of days have no trade at all</strong> and the median position is held 29 days.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$w_t = \begin{cases} w^{\text{raw}}_t & \text{if } |w^{\text{raw}}_t - w_{t-1}| \ge 0.03 \text{ or } w^{\text{raw}}_t \approx 0\\ w_{t-1} & \text{otherwise}\end{cases}$$</div>
+        <div class="params"><span><i>threshold</i>0.03</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code"><span class="k">for</span> t <span class="k">in</span> range(T):
+    exit_cash = np.abs(w_raw[t]) &lt; <span class="k">1e-4</span>
+    rebal = exit_cash | (np.abs(w_raw[t] - w_prev) &gt;= <span class="k">0.03</span>)
+    w_prev = np.where(rebal, w_raw[t], w_prev)
+    pos_1x[t] = w_prev</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>Yesterday 0.0404 → today 0.0845: change 0.044 ≥ 0.03 → <strong>trade</strong>. × 15x leverage → proposed position 1.27× equity.</div>
+  </article>
+</section>
+
+<!-- ============ 2 GATEWAY ============ -->
+<section class="ch" id="gateway">
+  <div class="kicker">2 · Risk control</div>
+  <h2>2 risk controls act on the whole portfolio; the stricter one applies</h2>
+  <p class="lead">Risk control evaluates all 4 pairs as one portfolio and outputs one multiplier <i>G</i> between 0.35 and 1. It is independent of the strategy: it can only scale positions down, never pick a direction.</p>
+
+  <article class="card b" id="b1">
+    <div class="card-h"><span class="tag">Risk A</span><h3>VaR cap: tomorrow's 99% loss must stay below <i>D</i><sub>max</sub></h3></div>
+    <p class="why">Before trading, estimate the portfolio's 1-day 99% Value-at-Risk from GARCH volatilities and a rolling correlation matrix. Positions are signed in USD terms, so a long EURUSD and a long USDJPY partly <strong>offset</strong> instead of adding up. If the VaR exceeds the cap, scale down. In a macro stress regime the multiplier is also capped at 0.50.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$\text{VaR}^{99}_t = \sqrt{v_t^{\top} R_t\, v_t},\qquad v_{t,i} = L\,w_{t,i}\cdot \text{VaR}^{99}_{t-1,i}$$
+        $$g^{\text{var}}_t = \min\!\Big(1,\;\frac{D_{\max}}{\text{VaR}^{99}_t}\Big)\quad(\le 0.50 \text{ if stress})$$</div>
+        <div class="params"><span><i>D_max</i>8% (15x) · 10% (25x)</span><span><i>corr half-life</i>60 d</span><span><i>stress cap</i>0.50</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">v_t = pos[t] * var_prev[t]                  <span class="c"># signed, per pair</span>
+port_var99[t] = sqrt(v_t @ r_t @ v_t)       <span class="c"># with correlation</span>
+
+g_var = np.minimum(<span class="k">1.0</span>, d_max / port_var99)
+g_var = np.where(is_stress_prev,
+                 np.minimum(g_var, <span class="k">0.50</span>), g_var)</pre>
+        <div class="src">fx_models/alpha/tools/garch.py · compute_usd_portfolio_var() &nbsp;+&nbsp; gateway/risk_gateway.py</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>Portfolio VaR = 4.28% &lt; 8% and no stress regime → <strong>g<sub>var</sub> = 1.00 (no cut)</strong></div>
+  </article>
+
+  <article class="card b" id="b2">
+    <div class="card-h"><span class="tag">Risk B</span><h3>Drawdown control: the bigger the drawdown, the smaller the size</h3></div>
+    <p class="why">VaR is an estimate made before trading; drawdown control looks at realized losses: measure the loss from the 60-day equity peak. Below 2·D<sub>max</sub> (16%) nothing happens; between 16% and 32% size falls linearly to a floor of 0.35, so the system <strong>never fully stops</strong> and can recover.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$g^{\text{dd}}_t = \operatorname{clip}\!\Big(1 - 0.65\cdot\frac{\text{DD}^{60d}_t - 2D_{\max}}{2D_{\max}},\;0.35,\;1\Big)$$</div>
+        <div class="params"><span><i>window</i>60 d</span><span><i>soft / hard</i>2× / 4× D_max</span><span><i>floor</i>0.35</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">peak = max(eq_hist[t-<span class="k">60</span>:t])
+dd_t = max(<span class="k">0</span>, <span class="k">1</span> - eq_hist[t-<span class="k">1</span>] / peak)
+g_dd = np.clip(<span class="k">1</span> - (<span class="k">1</span> - <span class="k">0.35</span>) * (dd_t - dd_soft) / (dd_hard - dd_soft),
+               <span class="k">0.35</span>, <span class="k">1.0</span>)</pre>
+        <div class="src">gateway/risk_gateway.py · apply_safety_gateway()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>60-day drawdown = 21.9% → 1 − 0.65 × (21.9 − 16)/16 = <strong>g<sub>dd</sub> = 0.76</strong></div>
+  </article>
+
+  <article class="card b" id="b3">
+    <div class="card-h"><span class="tag">Risk C</span><h3>Fast cut, slow recovery: reduce the same day, restore over several days</h3></div>
+    <p class="why">Take the stricter of A and B, <i>g</i> = min(g<sub>var</sub>, g<sub>dd</sub>). If risk rises, apply it the same day. If risk falls, move only a third of the way back each day (about a week to fully recover), so one calm day does not snap leverage back up.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$G_t = \begin{cases} g_t & g_t < G_{t-1} \;\;\text{(cut now)}\\ 0.33\,g_t + 0.67\,G_{t-1} & \text{otherwise (recover)}\end{cases}$$
+        $$\text{position}_t = G_t\cdot L\cdot w_t$$</div>
+        <div class="params"><span><i>release α</i>0.33 (≈ 6 days)</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">g_raw = min(g_var[t], g_dd_t)
+g_t = g_raw <span class="k">if</span> g_raw &lt; g_prev \
+      <span class="k">else</span> <span class="k">0.33</span> * g_raw + <span class="k">0.67</span> * g_prev
+pos_approved[t] = g_t * leverage * pos_1x[t]</pre>
+        <div class="src">gateway/risk_gateway.py · apply_safety_gateway()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>g = 0.760 is above yesterday's G = 0.740, so release slowly: 0.33·0.760 + 0.67·0.740 = <strong>G = 0.747</strong></div>
+  </article>
+</section>
+
+<!-- ============ 3 EXAMPLE ============ -->
+<section class="ch" id="example">
+  <div class="kicker">3 · Trade walkthrough</div>
+  <h2>USDJPY on 13 Dec 2022: model says "strong long", system buys only 0.95×</h2>
+  <p class="lead">Real values from the backtest (15x leverage, D<sub>max</sub> = 8%). The model is very confident, but the yen has been moving against the trade and the portfolio is in a drawdown, so two separate safeguards reduce the position.</p>
+
+  <div class="tbl-wrap">
+    <table class="walk">
+      <thead><tr><th>Step</th><th>Calculation</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr class="grp in"><td colspan="3">Inputs · known at the 12 Dec close</td></tr>
+        <tr><td>Kalman SNR</td><td>t+3: 6.65 &nbsp;·&nbsp; t+10: 7.25</td><td>long</td></tr>
+        <tr><td>GARCH</td><td>σ̂ = 0.89%/day &nbsp;·&nbsp; recent surprise z̄ = −0.133</td><td></td></tr>
+        <tr><td>Carry</td><td>USD–JPY rate gap = 3.90%</td><td></td></tr>
+        <tr class="grp st"><td colspan="3">Trading rules</td></tr>
+        <tr><td>1 · Direction</td><td>snr = 7.04 → tanh(6.04/3.5) = 0.94, + carry tilt 0.10, capped</td><td>u = 1.00</td></tr>
+        <tr><td>2 · Counter-trend damping</td><td>d = −0.133 → 1 + (−0.083)/0.25</td><td>κ = 0.67</td></tr>
+        <tr><td>3 · Size</td><td>0.67 × 1.00 × (0.113% / 0.89%)</td><td>w = 0.0845</td></tr>
+        <tr><td>4 · Rebalance threshold</td><td>|0.0845 − 0.0404| = 0.044 ≥ 0.03 → trade</td><td>w = 0.0845</td></tr>
+        <tr><td>× Leverage</td><td>15 × 0.0845</td><td>1.27</td></tr>
+        <tr class="grp gw"><td colspan="3">Risk control</td></tr>
+        <tr><td>A · VaR cap</td><td>portfolio VaR 4.28% &lt; 8%</td><td>1.00</td></tr>
+        <tr><td>B · Drawdown control</td><td>60-day drawdown 21.9%, between 16% and 32%</td><td>0.76</td></tr>
+        <tr><td>C · Fast cut, slow recovery</td><td>0.76 &gt; yesterday's 0.74 → recover gradually</td><td>G = 0.747</td></tr>
+        <tr class="final"><td>Order</td><td>0.747 × 1.27</td><td>Long 0.95× equity</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout"><strong>Next day (14 Dec): the cut applies the same day.</strong> The drawdown deepens to 23.8%, so g<sub>dd</sub> = 0.685. That is below yesterday's 0.747, so G drops to 0.685 the same day, without the slow release. The surprise signal also worsens (κ = 0.38), and the position is cut from 0.95× to <strong>0.46×</strong>.</div>
+</section>
+
+<!-- ============ 4 RESULTS ============ -->
+<section class="ch" id="results">
+  <div class="kicker">4 · Results · final configuration · out-of-sample 2016-01 → 2026-11</div>
+  <h2>Final system: +667% at 15x, +1,940% at 25x, 10 of 11 years positive</h2>
+  <p class="lead">Everything below is the final configuration (dual-expert forecasts → 4 trading rules → 2 risk controls), net of carry, financing and trading costs, starting from $10,000.</p>
+
+  <!-- 4.1 -->
+  <div class="sub-h" id="res-perf"><h3>4.1 · Equity and returns</h3><span class="note">Click any chart to enlarge</span></div>
+  <div class="figs">
+    <figure>
+      <img src="assets/step7_exec_overview_15x_25x.png" alt="Portfolio equity, drawdown and leverage 2016–2026, 15x versus 25x">
+      <figcaption><b>Both tiers compound steadily; most growth comes from trending years (2018, 2021–22, 2024).</b><span>Top: equity on a log scale. Middle: drawdown from peak. Bottom: gross leverage and risk multiplier G (amber = risk control active).</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="sub-h"><h3 style="font-size:17px">Returns by year · 15x</h3><span class="note">2026* = to 13 Nov</span></div>
+  <div class="years" id="years"></div>
+  <div class="ylabels" id="ylabels"></div>
+
+  <div class="sub-h"><h3 style="font-size:17px">What each component adds</h3><span class="note">Same forecasts and costs; components switched on one at a time. Rules 3 and 4 are on in every row.</span></div>
+  <div class="seg" role="tablist" aria-label="Leverage tier">
+    <button class="on" data-tier="t15">15x · D<sub>max</sub> 8%</button>
+    <button data-tier="t25">25x · D<sub>max</sub> 10%</button>
+  </div>
+  <div class="tbl-wrap">
+    <table id="abl">
+      <thead><tr><th>Configuration</th><th>Avg leverage</th><th>Total return</th><th>Sharpe</th><th>Max drawdown</th><th>2020 drawdown</th><th>Calmar</th><th>Costs</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note">Avg leverage = average of Σ|position| across the 4 pairs, after all rules and risk controls. Note: at 25x, adding risk control lowers total return (+2,178% → +1,940%) but cuts the worst drawdown by about 9 points. Risk control is there to limit drawdowns, not to raise returns.</p>
+  <div class="figs" style="margin-top:12px">
+    <figure>
+      <img src="assets/spec_step7_ret_25x_10.png" alt="Compounded return of the 4 configurations at 25x, 10% VaR cap">
+      <figcaption><b>The full system (dark line) keeps most of the upside while flattening the deepest dips.</b><span>Cumulative return of the 4 configurations above, 25x · D<sub>max</sub> 10%.</span></figcaption>
+    </figure>
+  </div>
+
+  <!-- 4.2 -->
+  <div class="sub-h" id="res-lev"><h3>4.2 · Leverage and risk control</h3></div>
+  <div class="kpis" style="margin-top:0">
+    <div class="kpi"><div class="v">3.3× / 12.5×</div><div class="l">Average / peak gross leverage at 15x</div></div>
+    <div class="kpi"><div class="v">5.3× / 17.6×</div><div class="l">Average / peak gross leverage at 25x</div></div>
+    <div class="kpi"><div class="v">11% / 22%</div><div class="l">Days with risk control active (15x / 25x)</div></div>
+  </div>
+  <div class="figs two">
+    <figure>
+      <img src="assets/step7_exec_leverage_15x_25x.png" alt="Proposed versus executed gross leverage and risk multiplier, 15x and 25x">
+      <figcaption><b>The "15x / 25x" label is a ceiling: actual leverage averages 3–5×.</b><span>Top: proposed vs executed leverage. Middle: G (0.50 stress cap, 0.35 drawdown floor). Bottom: share of days per leverage bucket.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="assets/spec_step7_gw_25x.png" alt="Risk multiplier G over time at 25x">
+      <figcaption><b>G stays at 1.0 in calm markets and cuts in during risk bursts.</b><span>Risk multiplier at 25x · D<sub>max</sub> 10%: VaR cap active on 11% of days, drawdown control on 5%.</span></figcaption>
+    </figure>
+  </div>
+
+  <!-- 4.3 -->
+  <div class="sub-h" id="res-trades"><h3>4.3 · Where and when it traded</h3></div>
+  <div class="kpis" style="margin-top:0">
+    <div class="kpi"><div class="v">1,057</div><div class="l">Position changes in 10.9 years (≈ 94 a year, 4 pairs)</div></div>
+    <div class="kpi"><div class="v">69%</div><div class="l">Days with no trade at all</div></div>
+    <div class="kpi"><div class="v">130 · 57%</div><div class="l">Directional campaigns · win rate (74 W / 56 L)</div></div>
+    <div class="kpi"><div class="v">29 d</div><div class="l">Median holding period (mean 47 d)</div></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Pair</th><th>Trades</th><th>Campaigns</th><th>Win rate</th><th>Spot P&amp;L</th><th>Carry</th><th>Costs</th><th>Net 2016–26</th><th>Net 2024–26</th></tr></thead>
+      <tbody>
+        <tr><td>USDJPY</td><td>282</td><td>30</td><td>50.0%</td><td>+71.40%</td><td>+14.39%</td><td>−5.04%</td><td><b>+80.75%</b></td><td>+4.37%</td></tr>
+        <tr><td>EURUSD</td><td>274</td><td>36</td><td>52.8%</td><td>+48.20%</td><td>+7.63%</td><td>−4.28%</td><td><b>+51.55%</b></td><td>+3.68%</td></tr>
+        <tr><td>USDCAD</td><td>321</td><td>34</td><td>64.7%</td><td>+51.34%</td><td>+4.72%</td><td>−4.87%</td><td><b>+51.20%</b></td><td>+35.21%</td></tr>
+        <tr><td>AUDUSD</td><td>180</td><td>30</td><td>60.0%</td><td>+47.19%</td><td>+1.02%</td><td>−2.79%</td><td><b>+45.43%</b></td><td>+2.62%</td></tr>
+        <tr class="hl"><td>Portfolio (compounded)</td><td>1,057</td><td>130</td><td>56.9%</td><td>—</td><td>—</td><td>−16.98%</td><td>+667.23%</td><td>+49.35%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">15x · D<sub>max</sub> 8%. Pair columns are simple sums of daily P&amp;L contributions; the portfolio row is compounded. All four pairs contribute, so returns do not hinge on one currency.</p>
+
+  <figure class="toggle" style="margin-top:16px">
+    <div class="seg"><button class="on" data-src="assets/step7_exec_2y_usdjpy.png">USDJPY</button><button data-src="assets/step7_exec_2y_eurusd.png">EURUSD</button><button data-src="assets/step7_exec_2y_audusd.png">AUDUSD</button><button data-src="assets/step7_exec_2y_usdcad.png">USDCAD</button></div>
+    <img src="assets/step7_exec_2y_usdjpy.png" alt="2024–2026 execution trace for one pair: spot with entries, model SNR, executed weight">
+    <figcaption><b>Entries and exits on the price chart, 2024–2026.</b><span>Top: spot with ▲ open long, ▼ open short, × close. Middle: model signal vs the ±1 entry threshold (Rule 1). Bottom: executed size at 15x (solid) and 25x (dashed); amber = risk control active. EURUSD and AUDUSD are quoted in USD, so "short" there means long USD.</span></figcaption>
+  </figure>
+
+  <div class="sub-h"><h3 style="font-size:17px">Nine flagship campaigns</h3><span class="note">Spot entry → exit, average/peak size at 15x</span></div>
+  <div class="tbl-wrap">
+    <table class="camp">
+      <thead><tr><th>#</th><th>Pair · side</th><th>Window</th><th>Spot entry → exit</th><th>Move</th><th>Size 15x (avg / peak)</th><th>P&amp;L 15x / 25x</th><th style="text-align:left">Macro driver</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>USDJPY · Long</td><td>2021-04-27 → 2022-12-02<span class="d" style="color:var(--muted)">419 days</span></td><td>108.09 → 134.31</td><td>+24.26%</td><td>2.71× / 4.44×</td><td><b>+70.0%</b> / +117.2%</td><td class="wrap" style="text-align:left">Fed tightening vs BoJ yield-curve control</td></tr>
+        <tr><td>2</td><td>EURUSD · Long</td><td>2017-05-19 → 2018-02-06<span class="d" style="color:var(--muted)">187 days</span></td><td>1.1103 → 1.2377</td><td>+11.47%</td><td>2.13× / 3.82×</td><td><b>+26.5%</b> / +44.2%</td><td class="wrap" style="text-align:left">Synchronized eurozone recovery</td></tr>
+        <tr><td>3</td><td>AUDUSD · Short</td><td>2018-02-20 → 2018-12-20<span class="d" style="color:var(--muted)">218 days</span></td><td>0.7914 → 0.7109</td><td>−10.17%</td><td>1.92× / 3.08×</td><td><b>+23.8%</b> / +37.4%</td><td class="wrap" style="text-align:left">US–China tariffs, negative AUD–USD rate spread</td></tr>
+        <tr><td>4</td><td>EURUSD · Short</td><td>2021-09-27 → 2022-04-07<span class="d" style="color:var(--muted)">139 days</span></td><td>1.1720 → 1.0878</td><td>−7.18%</td><td>2.46× / 3.80×</td><td><b>+19.8%</b> / +28.6%</td><td class="wrap" style="text-align:left">Fed hawkish pivot, European energy shock</td></tr>
+        <tr><td>5</td><td>USDJPY · Long</td><td>2018-03-07 → 2018-11-15<span class="d" style="color:var(--muted)">182 days</span></td><td>106.13 → 113.63</td><td>+7.07%</td><td>2.73× / 4.43×</td><td><b>+19.5%</b> / +29.0%</td><td class="wrap" style="text-align:left">Widening US–JP rate spread plus carry</td></tr>
+        <tr><td>6</td><td>USDCAD · Long</td><td>2024-09-02 → 2024-11-15<span class="d" style="color:var(--muted)">55 days</span></td><td>1.3494 → 1.4089</td><td>+4.41%</td><td>2.53× / 4.21×</td><td><b>+8.6%</b> / +14.4%</td><td class="wrap" style="text-align:left">Bank of Canada cutting faster than the Fed</td></tr>
+        <tr><td>7</td><td>EURUSD · Short</td><td>2024-11-04 → 2025-02-11<span class="d" style="color:var(--muted)">71 days</span></td><td>1.0834 → 1.0361</td><td>−4.36%</td><td>2.10× / 3.56×</td><td><b>+8.3%</b> / +13.8%</td><td class="wrap" style="text-align:left">Exited before the spring-2025 EUR rally</td></tr>
+        <tr><td>8</td><td>USDCAD · Long</td><td>2026-04-15 → 2026-07-06<span class="d" style="color:var(--muted)">59 days</span></td><td>1.3767 → 1.4205</td><td>+3.18%</td><td>2.54× / 4.12×</td><td><b>+13.4%</b> / +22.3%</td><td class="wrap" style="text-align:left">North American yield and positioning impulse</td></tr>
+        <tr style="background:var(--brake-wash)"><td>9</td><td>USDJPY · Long → cash</td><td>2024-07-03 → 2024-07-31<span class="d" style="color:var(--muted)">21 days</span></td><td>161.45 → 149.98</td><td>−7.10%</td><td>avg 1.08×, cut to 0</td><td><b>−7.6%</b> (capped)</td><td class="wrap" style="text-align:left"><b>Defense:</b> exited before the 5 Aug yen-carry crash to 141.7; re-entered long on 18 Sep at 142.41</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <details class="appx" style="margin-top:14px">
+    <summary>Trade log: 10 recent USDJPY and EURUSD trades (2024–2026)</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>Pair</th><th>Side</th><th>Open</th><th>Close</th><th>Days</th><th>Peak size 15x / 25x</th><th>Risk control active?</th><th>Spot move</th></tr></thead>
+        <tbody>
+          <tr><td>USDJPY</td><td>Long</td><td>2024-01-03 @ 143.30</td><td>2024-03-07 @ 148.05</td><td>64</td><td>1.42× / 2.37×</td><td>No</td><td>+3.32%</td></tr>
+          <tr><td>USDJPY</td><td>Long</td><td>2024-07-03 @ 161.70</td><td>2024-08-01 @ 149.38</td><td>29</td><td>1.71× / 2.66×</td><td>Yes</td><td>−7.62%</td></tr>
+          <tr><td>USDJPY</td><td>Long</td><td>2024-09-18 @ 142.29</td><td>2024-11-06 @ 154.63</td><td>49</td><td>1.99× / 3.32×</td><td>No</td><td>+8.68%</td></tr>
+          <tr><td>USDJPY</td><td>Long</td><td>2025-05-09 @ 145.37</td><td>2025-07-11 @ 147.44</td><td>63</td><td>1.46× / 2.44×</td><td>No</td><td>+1.43%</td></tr>
+          <tr><td>USDJPY</td><td>Long</td><td>2026-01-13 @ 159.12</td><td>2026-09-08 @ 153.97</td><td>238</td><td>3.58× / 5.96×</td><td>Yes</td><td>−3.24%</td></tr>
+          <tr><td>USDJPY</td><td>Long</td><td>2026-09-15 @ 155.10</td><td>open (2026-11-13 @ 159.73)</td><td>59</td><td>2.92× / 4.87×</td><td>Yes</td><td>+2.99%</td></tr>
+          <tr><td>EURUSD</td><td>Short</td><td>2024-02-15 @ 1.0772</td><td>2024-06-11 @ 1.0741</td><td>117</td><td>3.31× / 5.31×</td><td>No</td><td>+0.29%</td></tr>
+          <tr><td>EURUSD</td><td>Short</td><td>2024-06-28 @ 1.0714</td><td>2024-08-21 @ 1.1150</td><td>54</td><td>2.96× / 4.87×</td><td>Yes</td><td>−4.07%</td></tr>
+          <tr><td>EURUSD</td><td>Short</td><td>2024-11-04 @ 1.0878</td><td>2025-02-12 @ 1.0383</td><td>100</td><td>3.11× / 5.18×</td><td>No</td><td>+4.55%</td></tr>
+          <tr><td>EURUSD</td><td>Short</td><td>2026-04-09 @ 1.1700</td><td>2026-07-21 @ 1.1398</td><td>103</td><td>1.61× / 2.68×</td><td>No</td><td>+2.58%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- 4.4 -->
+  <div class="sub-h" id="res-rules"><h3>4.4 · The rules in action</h3><span class="note">One chart per rule, on real out-of-sample episodes</span></div>
+  <div class="figs two">
+    <figure class="toggle">
+      <div class="seg"><button class="on" data-src="assets/step7_ep1_eurusd.png">EURUSD</button><button data-src="assets/step7_ep1_usdjpy.png">USDJPY</button></div>
+      <img src="assets/step7_ep1_eurusd.png" alt="2023–2024 spot versus 1x weight, single-signal baseline versus final strategy">
+      <figcaption><b>Rules 1 &amp; 4: smooth, stepped sizing and clean exits to cash in quiet markets.</b><span>2023–2024. The 10-day-only baseline vs the final strategy: the blend, entry threshold and rebalance threshold avoid churning when the signal is weak.</span></figcaption>
+    </figure>
+    <figure class="toggle">
+      <div class="seg"><button class="on" data-src="assets/step7_ep2_eurusd.png">EURUSD</button><button data-src="assets/step7_ep2_usdjpy.png">USDJPY</button></div>
+      <img src="assets/step7_ep2_eurusd.png" alt="2024–2025 reversal: spot versus 1x weight">
+      <figcaption><b>Rule 2: κ shrinks the position before the forecast itself flips.</b><span>2024Q4–2025H1 reversal. Damping is active on 27% of pair-days and cuts the 2024–25 drawdown at 15x from −27.6% to −20.7%.</span></figcaption>
+    </figure>
+  </div>
+  <figure class="toggle" style="margin-top:16px">
+    <div class="seg"><button class="on" data-src="assets/step7_exec_2020_usdjpy.png">USDJPY</button><button data-src="assets/step7_exec_2020_eurusd.png">EURUSD</button></div>
+    <img src="assets/step7_exec_2020_usdjpy.png" alt="Execution trace during COVID 2020">
+    <figcaption><b>Risk controls A–C: COVID 2020. Stress triggers the 0.50 cap, and the 15x drawdown is held to −4.2%.</b><span>Jan–Sep 2020. G drops to 0.50 the same day stress is flagged (late March), stays there through April, then releases gradually.</span></figcaption>
+  </figure>
+
+  <!-- 4.5 -->
+  <div class="sub-h" id="res-limits"><h3>4.5 · Limitations</h3></div>
+  <div class="facts">
+    <div><b>Returns depend on leverage</b><span>With the leverage multiplier at L = 1 the same system returns <span data-r="base1x_ret">+16.2%</span> in total (<span data-r="base1x_cagr">1.35%</span>/yr, max drawdown <span data-r="base1x_mdd">−2.44%</span>), using only <span data-r="base1x_gross">0.22×</span> of equity on average. The headline numbers come from scaling this up with FX margin.</span></div>
+    <div><b>Drawdowns still happen</b><span>10 of 11 years are positive, but the 2024–25 choppy market still produced drawdowns of <span data-r="mdd2425_15">−20.7%</span> at 15x and <span data-r="mdd2425_25">−33.6%</span> at 25x.</span></div>
+    <div><b>Execution assumptions</b><span>The backtest charges 0.30%/yr financing and 1 bp per trade. Around central-bank decisions and payroll releases, real fills can be worse; live trading would need limit orders.</span></div>
+  </div>
+</section>
+
+<!-- ============ APPENDIX ============ -->
+<section class="ch" id="appendix">
+  <div class="kicker">A · Appendix</div>
+  <h2>Reference</h2>
+
+  <details class="appx">
+    <summary>All parameters (StrategyConfig · GatewayConfig)</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>Parameter</th><th>Value</th><th>Used in</th></tr></thead>
+        <tbody>
+          <tr><td>fast_horizon / anchor_horizon</td><td>3 / 10 days</td><td>Rule 1</td></tr>
+          <tr><td>fast_weight</td><td>0.35</td><td>Rule 1</td></tr>
+          <tr><td>snr_deadband / snr_scale</td><td>1.0 / 3.5</td><td>Rule 1</td></tr>
+          <tr><td>carry_tilt</td><td>0.10</td><td>Rule 1</td></tr>
+          <tr><td>align_halflife / grace / slope</td><td>15 d / 0.05 / 0.25</td><td>Rule 2</td></tr>
+          <tr><td>target_pair_vol_ann</td><td>1.8%</td><td>Rule 3</td></tr>
+          <tr><td>max_pair_weight</td><td>0.45</td><td>Rule 3</td></tr>
+          <tr><td>rebalance_band</td><td>0.03</td><td>Rule 4</td></tr>
+          <tr><td>d_max</td><td>8% (15x) · 10% (25x)</td><td>Risk A, B</td></tr>
+          <tr><td>corr_halflife / corr_shrinkage</td><td>60 d / 0.05</td><td>Risk A</td></tr>
+          <tr><td>stress_cap</td><td>0.50</td><td>Risk A</td></tr>
+          <tr><td>dd_window / dd_soft_mult / dd_hard_mult / dd_floor</td><td>60 d / 2 / 4 / 0.35</td><td>Risk B</td></tr>
+          <tr><td>release_alpha</td><td>0.33</td><td>Risk C</td></tr>
+          <tr><td>financing_spread / cost</td><td>0.30% p.a. / 1 bp</td><td>Settlement</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>Daily settlement (P&amp;L)</summary>
+    <div class="in">
+      <div class="math">$$\text{PnL}_t = \underbrace{\textstyle\sum_i p_{t,i}\,r_{t,i}}_{\text{spot}} + \underbrace{\textstyle\sum_i p_{t,i}\,\tfrac{\text{carry}_{t-1,i}}{365}\Delta t}_{\text{carry}} - \underbrace{\textstyle\sum_i |p_{t,i}|\,\tfrac{0.30\%}{365}\Delta t}_{\text{financing}} - \underbrace{1\,\text{bp}\cdot\text{turnover}_t}_{\text{spread}}$$</div>
+      <p class="note">Positive position = long the base currency (e.g. long USD in USDJPY). Source: <code>system/strategy.py · settle_portfolio_pnl()</code>.</p>
+    </div>
+  </details>
+
+</section>
+
+</div>
+
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<script>
+(function(){
+  // ablation table
+  var T = {
+    t15: [
+      ["Baseline: 10-day signal only","723.6",0.803,-36.02,-14.88,0.574,21.44,4.77],
+      ["+ Rule 1 · 3-day + 10-day blend","713.9",0.891,-32.42,-12.93,0.633,17.62,3.88],
+      ["+ Rule 2 · counter-trend damping (κ)","649.3",0.946,-31.94,-4.22,0.615,17.06,3.34],
+      ["+ Risk control (full system)","667.2",0.964,-28.57,-4.22,0.697,16.98,3.30]
+    ],
+    t25: [
+      ["Baseline: 10-day signal only","1,923.9",0.803,-55.67,-23.75,0.552,35.74,7.95],
+      ["+ Rule 1 · 3-day + 10-day blend","2,177.8",0.891,-49.41,-20.77,0.650,29.36,6.47],
+      ["+ Rule 2 · counter-trend damping (κ)","2,054.5",0.946,-48.32,-6.97,0.651,28.43,5.56],
+      ["+ Risk control (full system)","1,939.9",0.976,-40.48,-6.97,0.761,27.56,5.25]
+    ]
+  };
+  var tb = document.querySelector('#abl tbody');
+  function delta(cur, prev, higherBetter, fmt){
+    if(prev==null) return '';
+    var d = cur - prev; if(Math.abs(d) < 1e-9) return '<span class="d" style="color:var(--muted)">±0</span>';
+    var good = higherBetter ? d > 0 : d < 0;
+    return '<span class="d'+(good?'':' bad')+'">'+(d>0?'+':'−')+fmt(Math.abs(d))+'</span>';
+  }
+  function render(k){
+    var rows = T[k], h = '';
+    rows.forEach(function(r,i){
+      var p = i ? rows[i-1] : null;
+      h += '<tr'+(i===rows.length-1?' class="hl"':'')+'><td>'+r[0]+'</td>'+
+        '<td>'+r[7].toFixed(2)+'×</td>'+
+        '<td>+'+r[1]+'%</td>'+
+        '<td>'+r[2].toFixed(2)+delta(r[2],p&&p[2],true,function(x){return x.toFixed(2)})+'</td>'+
+        '<td>'+r[3].toFixed(1)+'%'+delta(r[3],p&&p[3],true,function(x){return x.toFixed(1)+' pt'})+'</td>'+
+        '<td>'+r[4].toFixed(1)+'%'+delta(r[4],p&&p[4],true,function(x){return x.toFixed(1)+' pt'})+'</td>'+
+        '<td>'+r[5].toFixed(2)+delta(r[5],p&&p[5],true,function(x){return x.toFixed(2)})+'</td>'+
+        '<td>'+r[6].toFixed(1)+'%</td></tr>';
+    });
+    tb.innerHTML = h;
+  }
+  render('t15');
+  var tierBtns = document.querySelectorAll('button[data-tier]');
+  tierBtns.forEach(function(b){
+    b.addEventListener('click',function(){
+      tierBtns.forEach(function(x){x.classList.toggle('on',x===b)});
+      render(b.dataset.tier);
+    });
+  });
+  // per-figure pair switches
+  document.querySelectorAll('figure.toggle').forEach(function(fig){
+    var btns = fig.querySelectorAll('button[data-src]'), img = fig.querySelector('img');
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.classList.toggle('on',x===b)});
+        img.src = b.dataset.src;
+      });
+    });
+  });
+
+  // yearly bars (full system 15x @ 8%)
+  var Y = [[2016,4.6],[2017,-4.5],[2018,72.8],[2019,2.4],[2020,4.1],[2021,35.6],[2022,93.1],[2023,6.6],[2024,31.6],[2025,5.1],[2026,7.9]];
+  var max = 93.1, yb = '', yl = '';
+  Y.forEach(function(y){
+    var hgt = Math.max(Math.abs(y[1])/max*100, 1.5);
+    yb += '<div class="yr'+(y[1]<0?' neg':'')+'"><div class="bar" style="height:'+hgt+'%"></div>'+
+          '<div class="val" style="bottom:calc('+hgt+'% + 3px)">'+(y[1]>0?'+':'')+y[1]+'%</div></div>';
+    yl += '<div>'+(y[0]===2026?'2026*':y[0])+'</div>';
+  });
+  document.getElementById('years').innerHTML = yb;
+  document.getElementById('ylabels').innerHTML = yl;
+
+  // lightbox
+  var lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(function(im){
+    im.addEventListener('click',function(){ lbi.src = im.src; lbi.alt = im.alt; lb.classList.add('on'); });
+  });
+  lb.addEventListener('click',function(){ lb.classList.remove('on'); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') lb.classList.remove('on'); });
+
+  // chapter nav highlight
+  var links = Array.prototype.slice.call(document.querySelectorAll('#chnav a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function onScroll(){
+    var y = window.scrollY + 90, idx = 0;
+    secs.forEach(function(s,i){ if(s && s.offsetTop <= y) idx = i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // KaTeX
+  window.addEventListener('load', function(){
+    if (window.renderMathInElement) renderMathInElement(document.body, {
+      delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],
+      throwOnError:false
+    });
+  });
+})();
+</script>
+<script>
+/* Single source for headline backtest numbers shown on several pages.
+ * Usage: <span data-r="ret15">+667%</span> — the text inside is the fallback and is
+ * overwritten from FX_RESULTS on load. Update numbers HERE after re-running the backtest.
+ * Source: system/strategy.py + gateway/risk_gateway.py on dataset/predictions/step5|step6,
+ * dual-expert 50/50 forecasts, OOS 2016-01-04 → 2026-11-13, $10,000 start, net of costs.
+ */
+window.FX_RESULTS = {
+  ret15: "+667%", ret15_exact: "+667.23%", eq15: "$76,723", sharpe15: "0.96", mdd15: "−28.6%",
+  ret25: "+1,940%", ret25_exact: "+1,939.86%", eq25: "$203,986", sharpe25: "0.98", mdd25: "−40.5%",
+  sharpe_pair: "0.96 / 0.98",
+  years_pos: "10", years_total: "11",
+  // leverage multiplier L = 1, same rules and risk controls (avg gross exposure 0.22× equity)
+  base1x_ret: "+16.2%", base1x_cagr: "1.35%", base1x_mdd: "−2.44%", base1x_gross: "0.22×",
+  avg_lev15: "3.3×", avg_lev25: "5.3×",
+  mdd2425_15: "−20.7%", mdd2425_25: "−33.6%"
+};
+(function () {
+  function fill() {
+    document.querySelectorAll("[data-r]").forEach(function (el) {
+      var v = window.FX_RESULTS[el.getAttribute("data-r")];
+      if (v != null) el.textContent = v;
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fill);
+  else fill();
+})();
+
+</script>
+<script>
+/* Presentation sidebar + prev/next pager (portfolio build of the FX suite). */
+(function () {
+  "use strict";
+  const isEn = document.documentElement.lang === "en";
+  const t = (en, zh) => (isEn ? en : zh);
+  const base = (isEn ? "" : "/zh") + "/fx-quant-trading-details/";
+  const caseStudy = (isEn ? "" : "/zh") + "/projects/fx-quant-trading/";
+  const current = (window.location.pathname.match(/fx-quant-trading-details\/([a-z0-9_]+)/) || [])[1] || "overview";
+  const chapters = [
+    { slug: "overview", label: t("Home · Problem & system", "首页 · 问题与系统结构") },
+    { slug: "data", label: t("1 · Data & factors", "1 · 数据与因子") },
+    { slug: "model", label: t("2 · Forecast model", "2 · 预测模型") },
+    { slug: "state_risk", label: t("3 · Confidence & risk (Kalman · GARCH)", "3 · 可信度与风险（Kalman · GARCH）") },
+    { slug: "strategy", label: t("4 · Trading & risk control", "4 · 交易与风控") }
+  ];
+  const href = c => base + c.slug + "/";
+
+  const sidebarHtml = `
+    <div class="sb-head">
+      <span class="sb-brand">${t("FX Quant Trading", "外汇量化交易")}</span>
+      <button type="button" class="sb-close" id="suiteSbClose">${t("Hide ✕", "收起 ✕")}</button>
+    </div>
+    <a class="sb-home-btn" data-href="${caseStudy}">${t("← Case study", "← 返回项目页")}</a>
+    <div class="sb-section-lbl">${t("Chapters", "章节")}</div>
+    <ul class="sb-portals">
+      ${chapters.map(c => `<li><a data-href="${href(c)}" class="${c.slug === current ? "sb-portal-active" : ""}">${c.label}</a></li>`).join("")}
+    </ul>`;
+
+  function pagerHtml() {
+    const idx = chapters.findIndex(c => c.slug === current);
+    if (idx < 0) return "";
+    const prev = chapters[idx - 1];
+    const next = chapters[idx + 1];
+    return `<nav class="suite-pager" aria-label="${t("Chapter navigation", "章节导航")}">
+      ${prev ? `<a class="pg-prev" data-href="${href(prev)}"><small>${t("Previous", "上一章")}</small>← ${prev.label}</a>` : "<span></span>"}
+      ${next ? `<a class="pg-next" data-href="${href(next)}"><small>${t("Next", "下一章")}</small>${next.label} →</a>` : "<span></span>"}
+    </nav>`;
+  }
+
+  function mountSidebar() {
+    if (document.getElementById("suiteShell")) return;
+    const shell = document.createElement("div");
+    shell.className = "suite-shell";
+    shell.id = "suiteShell";
+    const aside = document.createElement("aside");
+    aside.className = "suite-sidebar";
+    aside.id = "suiteSidebar";
+    aside.innerHTML = sidebarHtml;
+    const main = document.createElement("div");
+    main.className = "suite-main";
+    while (document.body.firstChild) main.appendChild(document.body.firstChild);
+    const pager = pagerHtml();
+    if (pager) (main.querySelector(".wrap") || main).insertAdjacentHTML("beforeend", pager);
+
+    const inlineToggle = main.querySelector("#sidebarToggle");
+    let fab = null;
+    if (!inlineToggle) {
+      fab = document.createElement("button");
+      fab.type = "button";
+      fab.className = "suite-sb-fab";
+      fab.id = "suiteSbFab";
+      fab.textContent = t("☰ Menu", "☰ 导航");
+      document.body.appendChild(fab);
+    }
+    shell.appendChild(aside);
+    shell.appendChild(main);
+    document.body.appendChild(shell);
+    // links are built with data-href so the static link checker does not parse template strings
+    shell.querySelectorAll("a[data-href]").forEach(a => a.setAttribute("href", a.getAttribute("data-href")));
+
+    function setCollapsed(collapsed) {
+      document.body.classList.toggle("suite-sb-collapsed", collapsed);
+      if (inlineToggle) inlineToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+    const closeBtn = document.getElementById("suiteSbClose");
+    if (closeBtn) closeBtn.addEventListener("click", () => setCollapsed(true));
+    if (fab) fab.addEventListener("click", () => setCollapsed(false));
+    if (inlineToggle) inlineToggle.addEventListener("click", () => setCollapsed(!document.body.classList.contains("suite-sb-collapsed")));
+    setCollapsed(true);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSidebar);
+  else mountSidebar();
+})();
+
+</script>
+</body>
+</html>
