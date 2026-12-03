@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交易策略与风控</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+/* Shared stylesheet for the presentation route (UI/presentation/*.html).
+ * Every chapter page links this file; keep page-specific rules to a minimum.
+ * Building blocks: header.top, nav.chapters, section.ch, .kpis/.kpi, .card (+ .r rule / .b risk),
+ * .math, pre.code + .src, .ex, .tbl-wrap/table, .walk, .callout, .seg, .years, .figs/figure (+ .toggle),
+ * .lightbox, details.appx, .facts, .layers/.layer, table.files, .pill, .cta, and .vcard (version cards).
+ */
+:root{
+  --bg:#FAF9F5; --surface:#FFFFFF; --ink:#17251F; --muted:#526159;
+  --border:#C5D0C8; --border-light:#DCE3DD; --soft:#F1F4F1;
+  --rule:#21634B; --rule-wash:#EDF3EE;      /* strategy rules */
+  --brake:#9A4A2E; --brake-wash:#F8ECE6;    /* risk gateway */
+  --slate:#2F4A60; --slate-wash:#EBF0F4;    /* inputs */
+  --ochre:#8A6A2E; --ochre-wash:#F6EFDF;
+  --neg:#A23B2A; --pos:#21634B;
+  --sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Semi Condensed","PingFang SC","Microsoft YaHei","Noto Sans SC","Inter",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 72px}
+@media(min-width:720px){.wrap{padding:28px 32px 80px}}
+a{color:var(--slate)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;padding-bottom:16px;border-bottom:2px solid var(--ink)}
+.top h1{margin:0;font-family:var(--cond);font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.top p{margin:6px 0 0;color:var(--muted);max-width:760px}
+.lang{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;color:var(--ink);background:var(--surface)}
+
+/* chapter nav */
+nav.chapters{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--border-light);scrollbar-width:none}
+nav.chapters a{flex:none;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+nav.chapters a:hover{color:var(--ink);border-color:var(--border)}
+nav.chapters a.on{color:#fff;background:var(--ink)}
+nav.chapters b{font-family:var(--mono);font-weight:500;margin-right:6px;opacity:.7}
+
+section.ch{padding:44px 0 8px;scroll-margin-top:56px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h2{font-family:var(--cond);font-size:clamp(24px,2.8vw,30px);line-height:1.2;margin:4px 0 8px}
+h3{font-family:var(--cond);font-size:21px;margin:0}
+.lead{color:var(--muted);max-width:820px;margin:0 0 22px}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
+.kpi{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:14px 16px}
+.kpi .v{font-family:var(--cond);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi.tier{border-top:3px solid var(--ink)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0 6px}
+@media(min-width:900px){.pipe{grid-template-columns:1.35fr 2.4fr 1.8fr 1fr;align-items:stretch}}
+.stage{border-radius:10px;padding:12px 14px;border:1px solid}
+.stage .t{font-size:11.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.stage.in{background:var(--slate-wash);border-color:#C9D5DF}.stage.in .t{color:var(--slate)}
+.stage.st{background:var(--rule-wash);border-color:#C3D8CB}.stage.st .t{color:var(--rule)}
+.stage.gw{background:var(--brake-wash);border-color:#E5C9BC}.stage.gw .t{color:var(--brake)}
+.stage.out{background:var(--ink);border-color:var(--ink);color:#fff}.stage.out .t{color:#C9D3CD}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.step{display:block;flex:1 1 120px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35}
+.step:hover{border-color:var(--ink)}
+.step b{display:block;font-size:13.5px}
+.step span{color:var(--muted);font-size:12px}
+.stage.in ul{margin:0;padding-left:16px;font-size:13px}
+.stage.in li{margin:2px 0}
+.stage.out .big{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1.25}
+.stage.out p{font-size:12.5px;color:#C9D3CD;margin:6px 0 0}
+.note{font-size:13px;color:var(--muted)}
+
+/* rule cards */
+.card{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;margin:0 0 18px;overflow:hidden;scroll-margin-top:64px}
+.card-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.tag{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;border-radius:5px;padding:2px 8px}
+.card.r .tag{background:var(--rule)} .card.b .tag{background:var(--brake)}
+.card .why{padding:6px 20px 0;margin:0;color:var(--muted);max-width:900px}
+.card .why strong{color:var(--ink)}
+.card-b{display:grid;grid-template-columns:1fr;gap:16px;padding:14px 20px 18px}
+@media(min-width:900px){.card-b{grid-template-columns:1.1fr 1fr}}
+.lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+.math{background:var(--soft);border-radius:8px;padding:6px 14px;overflow-x:auto}
+.math .katex-display{margin:8px 0}
+.params{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.params span{font-size:12.5px;background:var(--soft);border:1px solid var(--border-light);border-radius:5px;padding:2px 8px}
+.params span i{font-style:normal;font-family:var(--mono);color:var(--muted);margin-right:4px}
+pre.code{margin:0;background:#16201B;color:#DCE6DF;border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.3px;line-height:1.55;overflow-x:auto}
+pre.code .c{color:#7F948A} pre.code .k{color:#E7B76A}
+.src{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:6px}
+.ex{border-top:1px dashed var(--border);padding:10px 20px 14px;font-size:13.5px;background:#FCFCFA}
+.ex b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ochre);margin-right:8px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border-light);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--border-light);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td.wrap{white-space:normal;min-width:220px}
+.camp td,.camp th{padding:8px 10px;font-size:13px}
+.camp td.wrap{min-width:260px;max-width:340px}
+tr:last-child td{border-bottom:none}
+tr.hl td{background:var(--rule-wash);font-weight:600}
+td .d{display:block;font-size:11.5px;font-weight:500;color:var(--pos)}
+td .d.bad{color:var(--neg)}
+
+/* worked example */
+.walk td{vertical-align:top}
+.walk td:nth-child(2),.walk th:nth-child(2){text-align:left;white-space:normal;min-width:260px}
+.walk td:last-child{font-weight:700}
+.walk tr.grp td{background:var(--soft);font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left}
+.walk tr.grp.gw td{color:var(--brake)} .walk tr.grp.st td{color:var(--rule)} .walk tr.grp.in td{color:var(--slate)}
+.walk tr.final td{background:var(--ink);color:#fff}
+.callout{margin:16px 0 0;padding:14px 18px;border-left:4px solid var(--ochre);background:var(--ochre-wash);border-radius:0 8px 8px 0;font-size:14px}
+
+/* toggle */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:0 0 10px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* yearly bars */
+.years{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;align-items:end;height:220px;padding:28px 4px 0;border-bottom:1px solid var(--border)}
+.yr{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.yr .bar{background:var(--rule);border-radius:4px 4px 0 0;min-height:2px}
+.yr.neg .bar{background:var(--neg)}
+.yr .val{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ylabels{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;padding:6px 4px 0;font-size:11.5px;color:var(--muted);text-align:center}
+
+/* figures */
+.figs{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.figs.two{grid-template-columns:1fr 1fr}}
+figure{margin:0;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px}
+figure img{width:100%;height:auto;display:block;border-radius:6px;cursor:zoom-in}
+figcaption{font-size:13.5px;margin-top:8px}
+figcaption b{display:block;font-size:14.5px}
+figcaption span{color:var(--muted)}
+.lightbox{position:fixed;inset:0;background:rgba(10,16,13,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
+
+.sub-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:30px 0 10px}
+.sub-h h3{font-size:20px}
+
+details.appx{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;margin:0 0 12px}
+details.appx summary{cursor:pointer;padding:14px 18px;font-weight:600}
+details.appx .in{padding:0 18px 16px}
+
+/* home page */
+.facts{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 4px}
+@media(min-width:800px){.facts{grid-template-columns:repeat(3,1fr)}}
+.facts div{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px}
+.facts b{display:block;margin-bottom:2px}
+.facts span{color:var(--muted);font-size:14px}
+.layers{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.layers{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1080px){.layers{grid-template-columns:repeat(4,1fr)}}
+.layer{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-top:3px solid var(--rule);border-radius:10px;padding:16px 16px 14px}
+.layer:hover{border-color:var(--ink)}
+.layer .num{font-family:var(--cond);font-size:34px;font-weight:700;line-height:1;color:var(--rule)}
+.layer b{font-size:16.5px}
+.layer span:not(.num){color:var(--muted);font-size:14px;flex:1}
+.layer i{font-style:normal;font-weight:600;font-size:13.5px;color:var(--slate)}
+table.files td{white-space:normal;text-align:left;vertical-align:top}
+table.files th{text-align:left}
+table.files td:first-child{white-space:nowrap;font-weight:600}
+table.files code{font-size:.85em}
+.pill{display:inline-block;min-width:22px;text-align:center;font-family:var(--mono);font-size:11.5px;background:var(--ink);color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
+.muted{color:var(--muted)}
+.next-row{display:flex;flex-wrap:wrap;gap:12px}
+.cta{display:inline-block;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:8px;background:var(--ink);color:#fff}
+.cta.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+
+/* Version cards (chapter evolution: v1 → v2 → ...) */
+.vtrack{display:flex;flex-direction:column;gap:16px;margin:0 0 18px}
+.vcard{background:var(--surface);border:1px solid var(--border-light);border-left:4px solid var(--slate);border-radius:12px;overflow:hidden;scroll-margin-top:64px}
+.vcard.final{border-left-color:var(--rule)}
+.vcard.rejected{border-left-color:var(--neg)}
+.vcard-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.vcard-h .ver{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:var(--slate);border-radius:5px;padding:2px 8px}
+.vcard.final .ver{background:var(--rule)} .vcard.rejected .ver{background:var(--neg)}
+.vcard-h .metric{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.vcard-h .metric b{color:var(--ink)}
+.vcard-b{display:grid;grid-template-columns:1fr;gap:16px;padding:12px 20px 18px}
+@media(min-width:900px){.vcard-b{grid-template-columns:1fr 1.15fr}}
+.vsteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.vsteps li{padding-left:14px;border-left:2px solid var(--border-light)}
+.vsteps li b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.vsteps li.issue{border-left-color:var(--neg)} .vsteps li.fix{border-left-color:var(--rule)}
+.vcard figure{margin:0}
+.delta{font-family:var(--mono);font-size:13px;background:var(--soft);border-radius:6px;padding:6px 10px;display:inline-block}
+
+/* Figure with switchable views (e.g. Model structure / Output) */
+figure.views > .seg{margin-bottom:10px}
+figure.views > .vpane{display:none}
+figure.views > .vpane.on{display:block}
+figure.views .vsvg{background:#FFFFFF;border:1px solid var(--border-light);border-radius:6px;padding:8px}
+figure.views .vsvg svg{width:100%;height:auto;display:block}
+figure.views .vsvg svg text{font-family:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif}
+figure.views .vsvg svg text[font-family="JetBrains Mono"]{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+
+/* Unified Collapsible Left Sidebar for All SystemDesign Portals */
+.suite-shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns .2s ease;
+}
+body.suite-sb-collapsed .suite-shell {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+aside.suite-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-right: 1px solid #C5D0C8;
+  padding: 16px 14px 28px;
+  font-family: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  z-index: 40;
+  box-sizing: border-box;
+}
+body.suite-sb-collapsed aside.suite-sidebar {
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 0;
+  border-right-width: 0;
+}
+.suite-main {
+  min-width: 0;
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #DCE3DD;
+}
+.sb-brand {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #17251F;
+}
+.sb-close {
+  border: 1px solid #DCE3DD;
+  background: #F1F4F1;
+  color: #526159;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sb-close:hover { color: #17251F; border-color: #C5D0C8; }
+
+.sb-home-btn {
+  display: block;
+  text-decoration: none;
+  text-align: center;
+  background: #EDF3EE;
+  color: #21634B;
+  border: 1px solid #BBD0C4;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.sb-home-btn:hover { background: #21634B; color: #FFFFFF; }
+
+details.sb-class {
+  margin-bottom: 10px;
+  border: 1px solid #DCE3DD;
+  border-radius: 8px;
+  background: #FAF9F5;
+}
+details.sb-class > summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+}
+details.sb-class > summary::-webkit-details-marker { display: none; }
+details.sb-class > summary::after { content: "▾"; font-size: 11px; color: #526159; }
+details.sb-class:not([open]) > summary::after { content: "▸"; }
+details.sb-class.cls-showcase > summary { border-left: 3px solid #21634B; }
+details.sb-class.cls-dev > summary { border-left: 3px solid #2F4A60; }
+.sb-class-body { padding: 4px 6px 8px; }
+.sb-subtag {
+  display: block;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #526159;
+}
+
+.sb-group { margin-bottom: 8px; }
+.sb-tab-btn, .sb-tab-link {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  cursor: pointer;
+  display: block;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.sb-tab-btn:hover, .sb-tab-link:hover { background: #F1F4F1; }
+.sb-tab-btn.active, .sb-tab-link.active {
+  background: #EDF3EE;
+  color: #21634B;
+}
+
+.sb-links {
+  list-style: none;
+  margin: 2px 0 0 10px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid #DCE3DD;
+}
+.sb-links a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.2px;
+  color: #526159;
+  padding: 4px 8px;
+  border-radius: 5px;
+  line-height: 1.35;
+}
+.sb-links a:hover { color: #17251F; background: #F1F4F1; }
+.sb-links a.active {
+  color: #21634B;
+  background: #EDF3EE;
+  font-weight: 600;
+}
+
+.sb-section-lbl {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #526159;
+  margin: 12px 0 6px;
+  padding-left: 4px;
+}
+.sb-portals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sb-portals a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.4px;
+  color: #526159;
+  padding: 5px 8px;
+  border-radius: 6px;
+  margin-bottom: 2px;
+}
+.sb-portals a:hover { color: #17251F; background: #F1F4F1; }
+.sb-portals a.sb-portal-active {
+  background: #EDF3EE;
+  color: #21634B;
+  font-weight: 700;
+  border-left: 3px solid #21634B;
+}
+.sb-portals a.sb-map {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  color: #2F4A60;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Floating toggle button when sidebar is collapsed (and on sibling pages) */
+.suite-sb-fab {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 45;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #C5D0C8;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(6px);
+  color: #17251F;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(23, 37, 31, 0.10);
+}
+.suite-sb-fab:hover { border-color: #21634B; background: #EDF3EE; }
+body.suite-sb-collapsed .suite-sb-fab { display: inline-flex; }
+
+/* Hide legacy horizontal suite-nav bars on sibling pages so UI matches */
+nav.suite-nav, .map-top-nav {
+  display: none !important;
+}
+
+@media (max-width: 1080px) {
+  .suite-shell { grid-template-columns: 1fr; }
+  aside.suite-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 276px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.16);
+  }
+  body.suite-sb-collapsed .suite-shell { grid-template-columns: 1fr; }
+}
+
+/* Horizontal strip layout for .iter-grid / .iter-box across all Portals */
+.iter-grid {
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+.iter-box {
+  display: grid !important;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 6px 18px;
+  align-items: start;
+}
+.iter-box > .ib-title,
+.iter-box > h3,
+.iter-box > h4 {
+  grid-column: 1;
+  margin-bottom: 0 !important;
+}
+.iter-box > :not(.ib-title):not(h3):not(h4) {
+  grid-column: 2;
+}
+@media (max-width: 780px) {
+  .iter-box {
+    grid-template-columns: 1fr !important;
+  }
+  .iter-box > :not(.ib-title):not(h3):not(h4) {
+    grid-column: 1;
+  }
+}
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 860px) {
+  .chart-grid-2 { grid-template-columns: 1fr; }
+}
+details.iter-plot {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+details.iter-plot > summary {
+  padding: 6px 11px;
+  cursor: pointer;
+  font-size: 12.2px;
+  font-weight: 600;
+  color: #21634B;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+details.iter-plot > summary::-webkit-details-marker { display: none; }
+details.iter-plot > summary::after { content: "展开对应图 ▾"; color: #526159; font-size: 11.5px; }
+html[lang="en"] details.iter-plot > summary::after { content: "Show Chart ▾"; }
+details.iter-plot[open] > summary::after { content: "收起 ▴"; }
+html[lang="en"] details.iter-plot[open] > summary::after { content: "Hide ▴"; }
+details.iter-plot .iter-plot-body {
+  padding: 10px;
+  border-top: 1px solid #DCE3DD;
+}
+details.iter-plot .chart-figure { margin: 0; }
+
+/* Presentation route: chapter pager (injected by suite_sidebar.js) */
+.suite-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 48px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid #DCE3DD;
+}
+.suite-pager a {
+  display: block;
+  max-width: 48%;
+  text-decoration: none;
+  color: #17251F;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #DCE3DD;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.suite-pager a:hover { border-color: #17251F; }
+.suite-pager a small { display: block; font-weight: 500; font-size: 11.5px; color: #526159; text-transform: uppercase; letter-spacing: .05em; }
+.suite-pager .pg-next { text-align: right; margin-left: auto; }
+
+/* Portfolio integration: return bar (inlined into every FX spec page by stage-fx-specs.mjs). */
+.pf-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:9px 14px;margin-bottom:20px;background:#FFFFFF;border:1px solid #C5D0C8;border-radius:10px;font-size:13px}
+.pf-topbar-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pf-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;border:1px solid #C5D0C8;background:#FAF9F5;color:#17251F;text-decoration:none;font-weight:600;font-size:12.5px;line-height:1.35}
+.pf-btn:hover{border-color:#21634B;background:#EDF3EE}
+.pf-btn-primary{background:#21634B;border-color:#21634B;color:#FFFFFF}
+.pf-btn-primary:hover{background:#174937;border-color:#174937;color:#FFFFFF}
+.pf-badge{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:600;color:#526159;padding:4px 9px;background:#F1F4F1;border:1px solid #DCE3DD;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="作品集导航"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/zh/projects/fx-quant-trading/">← 外汇量化交易项目页</a><a class="pf-btn" href="/zh/">作品集首页</a></div><div class="pf-topbar-group"><span class="pf-badge">第 4 章 / 4</span></div></nav>
+
+<header class="top">
+  <div>
+    <div class="kicker">Layer 4 · 交易策略与风控</div>
+    <h1>预测与下单：4 条交易规则，2 条风控</h1>
+    <p>每天美东 17:00，系统根据模型预测给 4 个货币对分别决定买入、持有或卖出，以及仓位大小。这一层没有任何需要训练的参数，全部是固定规则，输入都是前一天的模型输出。</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button type="button" class="lang" id="sidebarToggle" aria-expanded="false" style="cursor:pointer;font-family:inherit">☰ 导航</button>
+    <a class="lang" href="/fx-quant-trading-details/strategy/">English</a>
+  </div>
+</header>
+
+<nav class="chapters" id="chnav">
+  <a href="#overview"><b>0</b>总览</a>
+  <a href="#rules"><b>1</b>交易规则</a>
+  <a href="#gateway"><b>2</b>风控</a>
+  <a href="#example"><b>3</b>交易</a>
+  <a href="#results"><b>4</b>结果</a>
+  <a href="#appendix"><b>A</b>附录</a>
+</nav>
+
+<!-- ============ 0 OVERVIEW ============ -->
+<section class="ch" id="overview">
+  <div class="kicker">0 · 总览</div>
+  <h2>流程：信号 → 仓位 → 风控 → 下单</h2>
+  <p class="lead">交易规则决定<em>方向和仓位</em>；风控独立运行，只能<em>降低</em>仓位，不会改变方向。点击任一步骤可跳转到对应规则。</p>
+
+  <div class="pipe">
+    <div class="stage in">
+      <div class="t">输入（前一天的模型输出）</div>
+      <ul>
+        <li><b>Kalman SNR</b>：预测收益 ÷ 预测误差，t+3 和 t+10 两个周期</li>
+        <li><b>GARCH σ</b>：次日波动率预测</li>
+        <li><b>GARCH z</b>：实际走势偏离预期的程度</li>
+        <li><b>Carry</b>：两国利差</li>
+      </ul>
+    </div>
+    <div class="stage st">
+      <div class="t">交易规则 · 每个货币对</div>
+      <div class="steps">
+        <a class="step" href="#r1"><b>1 · 方向</b><span>信号够强才开仓</span></a>
+        <a class="step" href="#r2"><b>2 · 逆势降仓</b><span>走势与持仓相反时减仓</span></a>
+        <a class="step" href="#r3"><b>3 · 仓位</b><span>按波动率分配</span></a>
+        <a class="step" href="#r4"><b>4 · 调仓阈值</b><span>变动小于 0.03 不调仓</span></a>
+      </div>
+      <p class="note" style="margin:8px 0 0">输出：每个货币对的 1x 仓位，再乘以杠杆 <i>L</i>（15x 或 25x）。</p>
+    </div>
+    <div class="stage gw">
+      <div class="t">风控 · 整个组合</div>
+      <div class="steps">
+        <a class="step" href="#b1"><b>A · VaR 上限</b><span>次日 99% VaR 不超过上限</span></a>
+        <a class="step" href="#b2"><b>B · 回撤控制</b><span>回撤越大仓位越小</span></a>
+        <a class="step" href="#b3"><b>C · 快降慢升</b><span>降仓当天生效，恢复分几天</span></a>
+      </div>
+    </div>
+    <div class="stage out">
+      <div class="t">下单</div>
+      <div class="big">仓位 = G × L × w</div>
+      <p>每日结算，计入利差收益、年化 0.30% 融资成本和每笔 1 bp 交易成本。</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi tier"><div class="v" data-r="ret15">+667%</div><div class="l">总收益，15x · VaR 上限 8%<br>$10,000 → <span data-r="eq15">$76,723</span></div></div>
+    <div class="kpi tier"><div class="v" data-r="ret25">+1,940%</div><div class="l">总收益，25x · VaR 上限 10%<br>$10,000 → <span data-r="eq25">$203,986</span></div></div>
+    <div class="kpi"><div class="v" data-r="sharpe_pair">0.96 / 0.98</div><div class="l">Sharpe 比率（15x / 25x）</div></div>
+    <div class="kpi"><div class="v">11 年中 10 年</div><div class="l">年度正收益（2016–2026，样本外）</div></div>
+  </div>
+</section>
+
+<!-- ============ 1 RULES ============ -->
+<section class="ch" id="rules">
+  <div class="kicker">1 · 交易规则</div>
+  <h2>4 条交易规则：从预测到仓位</h2>
+  <p class="lead">每条规则依次给出思路、公式、代码和算例，算例统一取 2022-12-13 的 USDJPY（完整过程见<a href="#example">第 3 节</a>）。所有输入均滞后一天，不使用当天之后的信息。</p>
+
+  <article class="card r" id="r1">
+    <div class="card-h"><span class="tag">规则 1</span><h3>方向：短期和中期信号足够强才开仓</h3></div>
+    <p class="why">将 3 日和 10 日两个预测按 0.35 / 0.65 加权。加权后的信号小于 1 时不开仓；大于 1 后信号强度平滑上升，最大为 1。利差可以小幅放大信号，但<strong>不会改变方向</strong>。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$\text{snr}_t = 0.35\,\text{SNR}^{(3)}_{t-1} + 0.65\,\text{SNR}^{(10)}_{t-1}$$
+        $$u_t = \operatorname{sgn}(\text{snr}_t)\,\tanh\!\Big(\tfrac{\max(|\text{snr}_t|-1,\;0)}{3.5}\Big) \;+\; 0.10\cdot\operatorname{clip}\!\big(\tfrac{\text{carry}_{t-1}}{4},\,-1,\,1\big)$$</div>
+        <div class="params"><span><i>3 日权重</i>0.35</span><span><i>开仓阈值</i>1.0</span><span><i>缩放</i>3.5</span><span><i>利差调整</i>±0.10</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code">blended = <span class="k">0.35</span> * snr_fast_prev + <span class="k">0.65</span> * snr_anchor_prev
+mag   = np.maximum(np.abs(blended) - <span class="k">1.0</span>, <span class="k">0.0</span>)   <span class="c"># 低于阈值不开仓</span>
+u_sig = np.sign(blended) * np.tanh(mag / <span class="k">3.5</span>)
+
+<span class="c"># 利差只在有信号时叠加，且不改变方向</span>
+tilt  = <span class="k">0.10</span> * np.clip(C_prev / <span class="k">4</span>, -<span class="k">1</span>, <span class="k">1</span>)
+u_raw = np.where(u_sig != <span class="k">0</span>, np.clip(u_sig + tilt, -<span class="k">1</span>, <span class="k">1</span>), <span class="k">0</span>)
+u = np.where(np.sign(u_raw) == np.sign(u_sig), u_raw, <span class="k">0</span>)</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>snr = 0.35·6.65 + 0.65·7.25 = 7.04 → tanh(6.04/3.5) = 0.94 → + 利差 0.10 → <strong>u = 1.00（信号强度满格，做多）</strong></div>
+  </article>
+
+  <article class="card r" id="r2">
+    <div class="card-h"><span class="tag">规则 2</span><h3>逆势降仓：走势持续与持仓相反时减仓</h3></div>
+    <p class="why">行情切换时，模型信号可能仍然很强但方向已经错了。我们用 GARCH 标准化残差 z 的 15 日指数平均衡量近期实际走势。走势持续<strong>与持仓方向相反</strong>时，衰减系数 κ 降低仓位；反向偏离达到 0.30σ 时 κ 降为 0，直接空仓。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$\bar z_{t} = \text{EWMA}_{\,h=15}\big(z_{t-1}\big),\qquad d_t = \operatorname{sgn}(u_t)\,\bar z_t$$
+        $$\kappa_t = \operatorname{clip}\!\Big(1 + \tfrac{\min(d_t + 0.05,\;0)}{0.25},\;0,\;1\Big)$$</div>
+        <div class="params"><span><i>半衰期</i>15 天</span><span><i>容忍区间</i>0.05</span><span><i>斜率</i>0.25</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code">z_bar = z_prev.ewm(halflife=<span class="k">15</span>).mean()      <span class="c"># 近期走势偏离</span>
+d_align = np.sign(u) * z_bar                 <span class="c"># &lt; 0 → 走势与持仓相反</span>
+kappa = np.clip(<span class="k">1</span> + np.minimum(d_align + <span class="k">0.05</span>, <span class="k">0</span>) / <span class="k">0.25</span>,
+                <span class="k">0</span>, <span class="k">1</span>)
+u_damped = kappa * u</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>日元持续走强，与多单方向相反：z̄ = −0.133 → κ = 1 + (−0.133 + 0.05)/0.25 = <strong>0.67（仓位减少三分之一）</strong></div>
+  </article>
+
+  <article class="card r" id="r3">
+    <div class="card-h"><span class="tag">规则 3</span><h3>仓位：按波动率分配，每个货币对风险相同</h3></div>
+    <p class="why">波动小的货币对可以多持仓，波动大的少持仓。仓位 = 年化 1.8% 的目标波动率 ÷ GARCH 预测的次日波动率，单个货币对不超过权益的 45%（1x）。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$w^{\text{raw}}_t = \operatorname{clip}\!\Big(\kappa_t\,u_t\cdot\frac{0.018/\sqrt{252}}{\hat\sigma^{\text{GARCH}}_{t-1}},\;-0.45,\;0.45\Big)$$</div>
+        <div class="params"><span><i>波动率目标</i>年化 1.8%</span><span><i>单币对上限</i>0.45</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code">daily_target = <span class="k">0.018</span> / np.sqrt(<span class="k">252</span>)
+vol_scale = daily_target / np.maximum(sig_prev, <span class="k">1e-4</span>)
+w_raw = np.clip(u_damped * vol_scale, -<span class="k">0.45</span>, <span class="k">0.45</span>)</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>σ̂ = 0.89%/天 → 波动率系数 = 0.113% / 0.89% = 0.127 → w = 0.67 × 1.00 × 0.127 = <strong>0.0845</strong></div>
+  </article>
+
+  <article class="card r" id="r4">
+    <div class="card-h"><span class="tag">规则 4</span><h3>调仓阈值：仓位变动小于 0.03 不调仓</h3></div>
+    <p class="why">频繁的小幅调仓只会增加交易成本。新目标仓位与当前仓位相差不到 0.03 时维持不动；信号归零时立即平仓。因此<strong>69% 的交易日没有任何交易</strong>，持仓时间中位数 29 天。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$w_t = \begin{cases} w^{\text{raw}}_t & |w^{\text{raw}}_t - w_{t-1}| \ge 0.03 \;\text{或}\; w^{\text{raw}}_t \approx 0\\ w_{t-1} & \text{其他情况}\end{cases}$$</div>
+        <div class="params"><span><i>调仓阈值</i>0.03</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code"><span class="k">for</span> t <span class="k">in</span> range(T):
+    exit_cash = np.abs(w_raw[t]) &lt; <span class="k">1e-4</span>
+    rebal = exit_cash | (np.abs(w_raw[t] - w_prev) &gt;= <span class="k">0.03</span>)
+    w_prev = np.where(rebal, w_raw[t], w_prev)
+    pos_1x[t] = w_prev</pre>
+        <div class="src">system/strategy.py · build_proposed_positions()</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>昨天 0.0404 → 今天 0.0845：变动 0.044 ≥ 0.03 → <strong>调仓</strong>。× 15 倍杠杆 → 目标仓位为权益的 1.27 倍。</div>
+  </article>
+</section>
+
+<!-- ============ 2 GATEWAY ============ -->
+<section class="ch" id="gateway">
+  <div class="kicker">2 · 风控</div>
+  <h2>2 条风控：作用于整个组合，取更严格的一条</h2>
+  <p class="lead">风控把 4 个货币对作为一个组合评估，输出 0.35 到 1 之间的仓位系数 <i>G</i>。风控独立于交易规则，只能按比例降低仓位，不决定方向。</p>
+
+  <article class="card b" id="b1">
+    <div class="card-h"><span class="tag">风控 A</span><h3>VaR 上限：次日 99% VaR 不超过 <i>D</i><sub>max</sub></h3></div>
+    <p class="why">下单前，用 GARCH 波动率和滚动相关矩阵计算组合的 1 日 99% VaR。仓位按美元方向计正负号，所以做多 EURUSD 和做多 USDJPY 会部分<strong>对冲</strong>，而不是直接相加。VaR 超过上限时按比例降仓；宏观压力期仓位系数最高 0.50。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$\text{VaR}^{99}_t = \sqrt{v_t^{\top} R_t\, v_t},\qquad v_{t,i} = L\,w_{t,i}\cdot \text{VaR}^{99}_{t-1,i}$$
+        $$g^{\text{var}}_t = \min\!\Big(1,\;\frac{D_{\max}}{\text{VaR}^{99}_t}\Big)\quad(\text{压力期} \le 0.50)$$</div>
+        <div class="params"><span><i>D_max</i>8%（15x）· 10%（25x）</span><span><i>相关性半衰期</i>60 天</span><span><i>压力期上限</i>0.50</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code">v_t = pos[t] * var_prev[t]                  <span class="c"># 逐币对，带符号</span>
+port_var99[t] = sqrt(v_t @ r_t @ v_t)       <span class="c"># 计入相关性</span>
+
+g_var = np.minimum(<span class="k">1.0</span>, d_max / port_var99)
+g_var = np.where(is_stress_prev,
+                 np.minimum(g_var, <span class="k">0.50</span>), g_var)</pre>
+        <div class="src">fx_models/alpha/tools/garch.py · compute_usd_portfolio_var() &nbsp;+&nbsp; gateway/risk_gateway.py</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>组合 VaR = 4.28% &lt; 8%，且不在压力期 → <strong>g<sub>var</sub> = 1.00（不降仓）</strong></div>
+  </article>
+
+  <article class="card b" id="b2">
+    <div class="card-h"><span class="tag">风控 B</span><h3>回撤控制：回撤越大，仓位越小</h3></div>
+    <p class="why">VaR 是事前估计，回撤控制看的是已实现亏损：计算权益相对过去 60 日高点的回撤。回撤小于 2·D<sub>max</sub>（16%）时不触发；在 16% 到 32% 之间，仓位系数线性降到下限 0.35，<strong>不会完全停止交易</strong>，保留回本的能力。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$g^{\text{dd}}_t = \operatorname{clip}\!\Big(1 - 0.65\cdot\frac{\text{DD}^{60d}_t - 2D_{\max}}{2D_{\max}},\;0.35,\;1\Big)$$</div>
+        <div class="params"><span><i>窗口</i>60 天</span><span><i>软 / 硬阈值</i>2× / 4× D_max</span><span><i>下限</i>0.35</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code">peak = max(eq_hist[t-<span class="k">60</span>:t])
+dd_t = max(<span class="k">0</span>, <span class="k">1</span> - eq_hist[t-<span class="k">1</span>] / peak)
+g_dd = np.clip(<span class="k">1</span> - (<span class="k">1</span> - <span class="k">0.35</span>) * (dd_t - dd_soft) / (dd_hard - dd_soft),
+               <span class="k">0.35</span>, <span class="k">1.0</span>)</pre>
+        <div class="src">gateway/risk_gateway.py · apply_safety_gateway()</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>60 日回撤 = 21.9% → 1 − 0.65 × (21.9 − 16)/16 = <strong>g<sub>dd</sub> = 0.76</strong></div>
+  </article>
+
+  <article class="card b" id="b3">
+    <div class="card-h"><span class="tag">风控 C</span><h3>快降慢升：降仓当天生效，恢复分几天完成</h3></div>
+    <p class="why">取 A、B 中更严格的一个，<i>g</i> = min(g<sub>var</sub>, g<sub>dd</sub>)。需要降仓时当天执行；可以加仓时每天只恢复差距的三分之一（约一周恢复完），避免行情刚平稳一天就把杠杆加回去。</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">公式</div>
+        <div class="math">$$G_t = \begin{cases} g_t & g_t < G_{t-1} \;\;\text{（当天降仓）}\\ 0.33\,g_t + 0.67\,G_{t-1} & \text{其他（逐步恢复）}\end{cases}$$
+        $$\text{仓位}_t = G_t\cdot L\cdot w_t$$</div>
+        <div class="params"><span><i>恢复系数 α</i>0.33（约 6 天）</span></div>
+      </div>
+      <div>
+        <div class="lbl">代码</div>
+<pre class="code">g_raw = min(g_var[t], g_dd_t)
+g_t = g_raw <span class="k">if</span> g_raw &lt; g_prev \
+      <span class="k">else</span> <span class="k">0.33</span> * g_raw + <span class="k">0.67</span> * g_prev
+pos_approved[t] = g_t * leverage * pos_1x[t]</pre>
+        <div class="src">gateway/risk_gateway.py · apply_safety_gateway()</div>
+      </div>
+    </div>
+    <div class="ex"><b>算例</b>g = 0.760 高于昨天的 G = 0.740，属于恢复，按 1/3 逐步上调：0.33·0.760 + 0.67·0.740 = <strong>G = 0.747</strong></div>
+  </article>
+</section>
+
+<!-- ============ 3 EXAMPLE ============ -->
+<section class="ch" id="example">
+  <div class="kicker">3 · 交易</div>
+  <h2>2022-12-13 USDJPY：模型强烈看多，实际只做多 0.95 倍</h2>
+  <p class="lead">回测中的真实数据（15 倍杠杆，D<sub>max</sub> = 8%）。模型信号很强，但日元持续逆向走强，组合也处于回撤中，逆势降仓和回撤控制分别降低了仓位。</p>
+
+  <div class="tbl-wrap">
+    <table class="walk">
+      <thead><tr><th>步骤</th><th>计算</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="grp in"><td colspan="3">输入 · 12 月 12 日收盘时已知</td></tr>
+        <tr><td>Kalman SNR</td><td>t+3：6.65 &nbsp;·&nbsp; t+10：7.25</td><td>做多</td></tr>
+        <tr><td>GARCH</td><td>σ̂ = 0.89%/天 &nbsp;·&nbsp; 近期走势偏离 z̄ = −0.133</td><td></td></tr>
+        <tr><td>Carry</td><td>美日利差 = 3.90%</td><td></td></tr>
+        <tr class="grp st"><td colspan="3">交易规则</td></tr>
+        <tr><td>1 · 方向</td><td>snr = 7.04 → tanh(6.04/3.5) = 0.94，+ 利差 0.10，封顶</td><td>u = 1.00</td></tr>
+        <tr><td>2 · 逆势降仓</td><td>d = −0.133 → 1 + (−0.083)/0.25</td><td>κ = 0.67</td></tr>
+        <tr><td>3 · 仓位</td><td>0.67 × 1.00 × (0.113% / 0.89%)</td><td>w = 0.0845</td></tr>
+        <tr><td>4 · 调仓阈值</td><td>|0.0845 − 0.0404| = 0.044 ≥ 0.03 → 调仓</td><td>w = 0.0845</td></tr>
+        <tr><td>× 杠杆</td><td>15 × 0.0845</td><td>1.27</td></tr>
+        <tr class="grp gw"><td colspan="3">风控</td></tr>
+        <tr><td>A · VaR 上限</td><td>组合 VaR 4.28% &lt; 8%</td><td>1.00</td></tr>
+        <tr><td>B · 回撤控制</td><td>60 日回撤 21.9%，处于 16% 到 32% 之间</td><td>0.76</td></tr>
+        <tr><td>C · 快降慢升</td><td>0.76 &gt; 昨天的 0.74 → 逐步恢复</td><td>G = 0.747</td></tr>
+        <tr class="final"><td>下单</td><td>0.747 × 1.27</td><td>做多，权益的 0.95 倍</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout"><strong>次日（12 月 14 日）：降仓当天生效。</strong>回撤扩大到 23.8%，g<sub>dd</sub> = 0.685，低于前一天的 0.747，G 当天直接降到 0.685。同时走势偏离进一步扩大（κ = 0.38），仓位从 0.95 倍降到 <strong>0.46 倍</strong>。</div>
+</section>
+
+<!-- ============ 4 RESULTS ============ -->
+<section class="ch" id="results">
+  <div class="kicker">4 · 结果 · 最终配置 · 样本外 2016-01 → 2026-11</div>
+  <h2>最终系统：15x 收益 +667%，25x 收益 +1,940%，11 年中 10 年正收益</h2>
+  <p class="lead">以下均为最终配置（双专家预测 → 4 条交易规则 → 2 条风控）的回测结果，已计入利差、融资和交易成本，初始资金 $10,000。</p>
+
+  <!-- 4.1 -->
+  <div class="sub-h" id="res-perf"><h3>4.1 · 权益与收益</h3><span class="note">点击图表可放大</span></div>
+  <div class="figs">
+    <figure>
+      <img src="assets/step7_exec_overview_15x_25x.png" alt="2016–2026 组合权益、回撤与杠杆，15x 与 25x 对比">
+      <figcaption><b>两档杠杆都稳定增长，收益主要来自趋势行情年份（2018、2021–22、2024）。</b><span>上：权益（对数坐标）。中：回撤。下：总杠杆和风控系数 G（琥珀色 = 风控触发）。</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="sub-h"><h3 style="font-size:17px">逐年收益 · 15x</h3><span class="note">2026* = 截至 11 月 13 日</span></div>
+  <div class="years" id="years"></div>
+  <div class="ylabels" id="ylabels"></div>
+
+  <div class="sub-h"><h3 style="font-size:17px">各模块贡献（消融对比）</h3><span class="note">预测和成本相同，逐个加入模块。规则 3、4 在每一行都启用。</span></div>
+  <div class="seg" role="tablist" aria-label="杠杆档位">
+    <button class="on" data-tier="t15">15x · D<sub>max</sub> 8%</button>
+    <button data-tier="t25">25x · D<sub>max</sub> 10%</button>
+  </div>
+  <div class="tbl-wrap">
+    <table id="abl">
+      <thead><tr><th>配置</th><th>平均杠杆</th><th>总收益</th><th>Sharpe</th><th>最大回撤</th><th>2020 回撤</th><th>Calmar</th><th>成本</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note">平均杠杆 = 经过全部规则和风控后，4 个货币对仓位绝对值之和的日均值。注意：25x 档加入风控后总收益下降（+2,178% → +1,940%），但最大回撤减少约 9 个百分点。风控的作用是控制回撤，不是提高收益。</p>
+  <div class="figs" style="margin-top:12px">
+    <figure>
+      <img src="assets/spec_step7_ret_25x_10.png" alt="25x、VaR 上限 10% 下 4 种配置的累计收益">
+      <figcaption><b>完整系统（深色线）保留了大部分收益，同时明显减小了最大回撤。</b><span>上表 4 种配置的累计收益，25x · D<sub>max</sub> 10%。</span></figcaption>
+    </figure>
+  </div>
+
+  <!-- 4.2 -->
+  <div class="sub-h" id="res-lev"><h3>4.2 · 杠杆与风控</h3></div>
+  <div class="kpis" style="margin-top:0">
+    <div class="kpi"><div class="v">3.3× / 12.5×</div><div class="l">15x 档的平均 / 峰值总杠杆</div></div>
+    <div class="kpi"><div class="v">5.3× / 17.6×</div><div class="l">25x 档的平均 / 峰值总杠杆</div></div>
+    <div class="kpi"><div class="v">11% / 22%</div><div class="l">风控触发天数占比（15x / 25x）</div></div>
+  </div>
+  <div class="figs two">
+    <figure>
+      <img src="assets/step7_exec_leverage_15x_25x.png" alt="15x 与 25x 的建议杠杆、实际杠杆和风控乘数">
+      <figcaption><b>15x / 25x 是杠杆上限，实际平均杠杆只有 3–5 倍。</b><span>上：目标杠杆与实际杠杆。中：G（压力期上限 0.50，回撤下限 0.35）。下：各杠杆区间的天数占比。</span></figcaption>
+    </figure>
+    <figure>
+      <img src="assets/spec_step7_gw_25x.png" alt="25x 下风控乘数 G 随时间变化">
+      <figcaption><b>平稳行情中 G 保持 1.0，只在风险集中的时段触发。</b><span>25x · D<sub>max</sub> 10% 下的风控系数：VaR 上限触发 11% 的交易日，回撤控制触发 5%。</span></figcaption>
+    </figure>
+  </div>
+
+  <!-- 4.3 -->
+  <div class="sub-h" id="res-trades"><h3>4.3 · 交易分布</h3></div>
+  <div class="kpis" style="margin-top:0">
+    <div class="kpi"><div class="v">1,057</div><div class="l">10.9 年调仓次数（4 个货币对合计，约每年 94 次）</div></div>
+    <div class="kpi"><div class="v">69%</div><div class="l">无交易的天数占比</div></div>
+    <div class="kpi"><div class="v">130 · 57%</div><div class="l">完整持仓次数 · 胜率（74 胜 / 56 负）</div></div>
+    <div class="kpi"><div class="v">29 天</div><div class="l">持仓时间中位数（均值 47 天）</div></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>货币对</th><th>调仓次数</th><th>持仓次数</th><th>胜率</th><th>价差收益</th><th>利差收益</th><th>成本</th><th>净收益 2016–26</th><th>净收益 2024–26</th></tr></thead>
+      <tbody>
+        <tr><td>USDJPY</td><td>282</td><td>30</td><td>50.0%</td><td>+71.40%</td><td>+14.39%</td><td>−5.04%</td><td><b>+80.75%</b></td><td>+4.37%</td></tr>
+        <tr><td>EURUSD</td><td>274</td><td>36</td><td>52.8%</td><td>+48.20%</td><td>+7.63%</td><td>−4.28%</td><td><b>+51.55%</b></td><td>+3.68%</td></tr>
+        <tr><td>USDCAD</td><td>321</td><td>34</td><td>64.7%</td><td>+51.34%</td><td>+4.72%</td><td>−4.87%</td><td><b>+51.20%</b></td><td>+35.21%</td></tr>
+        <tr><td>AUDUSD</td><td>180</td><td>30</td><td>60.0%</td><td>+47.19%</td><td>+1.02%</td><td>−2.79%</td><td><b>+45.43%</b></td><td>+2.62%</td></tr>
+        <tr class="hl"><td>组合（复利）</td><td>1,057</td><td>130</td><td>56.9%</td><td>—</td><td>—</td><td>−16.98%</td><td>+667.23%</td><td>+49.35%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">15x · D<sub>max</sub> 8%。各货币对为每日盈亏的简单加总，组合为复利结果。4 个货币对均为正贡献，收益不依赖单一货币。</p>
+
+  <figure class="toggle" style="margin-top:16px">
+    <div class="seg"><button class="on" data-src="assets/step7_exec_2y_usdjpy.png">USDJPY</button><button data-src="assets/step7_exec_2y_eurusd.png">EURUSD</button><button data-src="assets/step7_exec_2y_audusd.png">AUDUSD</button><button data-src="assets/step7_exec_2y_usdcad.png">USDCAD</button></div>
+    <img src="assets/step7_exec_2y_usdjpy.png" alt="2024–2026 单个货币对的执行轨迹：价格与开平仓点、模型信号、实际仓位">
+    <figcaption><b>2024–2026 年开仓与平仓位置。</b><span>上：价格，▲ 开多、▼ 开空、× 平仓。中：模型信号与 ±1 开仓阈值（规则 1）。下：15x（实线）和 25x（虚线）的实际仓位；琥珀色 = 风控触发。EURUSD 和 AUDUSD 以美元报价，所以这两个货币对的"做空"等于做多美元。</span></figcaption>
+  </figure>
+
+  <div class="sub-h"><h3 style="font-size:17px">9 笔代表性交易</h3><span class="note">入场 → 出场价位，15x 下的平均 / 峰值仓位</span></div>
+  <div class="tbl-wrap">
+    <table class="camp">
+      <thead><tr><th>#</th><th>货币对 · 方向</th><th>时间段</th><th>入场 → 出场价</th><th>涨跌幅</th><th>15x 仓位（平均 / 峰值）</th><th>收益 15x / 25x</th><th style="text-align:left">宏观驱动</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>USDJPY · 做多</td><td>2021-04-27 → 2022-12-02<span class="d" style="color:var(--muted)">419 天</span></td><td>108.09 → 134.31</td><td>+24.26%</td><td>2.71× / 4.44×</td><td><b>+70.0%</b> / +117.2%</td><td class="wrap" style="text-align:left">美联储加息 vs 日本央行收益率曲线控制</td></tr>
+        <tr><td>2</td><td>EURUSD · 做多</td><td>2017-05-19 → 2018-02-06<span class="d" style="color:var(--muted)">187 天</span></td><td>1.1103 → 1.2377</td><td>+11.47%</td><td>2.13× / 3.82×</td><td><b>+26.5%</b> / +44.2%</td><td class="wrap" style="text-align:left">欧元区同步复苏</td></tr>
+        <tr><td>3</td><td>AUDUSD · 做空</td><td>2018-02-20 → 2018-12-20<span class="d" style="color:var(--muted)">218 天</span></td><td>0.7914 → 0.7109</td><td>−10.17%</td><td>1.92× / 3.08×</td><td><b>+23.8%</b> / +37.4%</td><td class="wrap" style="text-align:left">中美关税升级，澳美利差转负</td></tr>
+        <tr><td>4</td><td>EURUSD · 做空</td><td>2021-09-27 → 2022-04-07<span class="d" style="color:var(--muted)">139 天</span></td><td>1.1720 → 1.0878</td><td>−7.18%</td><td>2.46× / 3.80×</td><td><b>+19.8%</b> / +28.6%</td><td class="wrap" style="text-align:left">美联储转鹰，欧洲能源冲击</td></tr>
+        <tr><td>5</td><td>USDJPY · 做多</td><td>2018-03-07 → 2018-11-15<span class="d" style="color:var(--muted)">182 天</span></td><td>106.13 → 113.63</td><td>+7.07%</td><td>2.73× / 4.43×</td><td><b>+19.5%</b> / +29.0%</td><td class="wrap" style="text-align:left">美日利差扩大，叠加正利差收益</td></tr>
+        <tr><td>6</td><td>USDCAD · 做多</td><td>2024-09-02 → 2024-11-15<span class="d" style="color:var(--muted)">55 天</span></td><td>1.3494 → 1.4089</td><td>+4.41%</td><td>2.53× / 4.21×</td><td><b>+8.6%</b> / +14.4%</td><td class="wrap" style="text-align:left">加拿大央行降息快于美联储</td></tr>
+        <tr><td>7</td><td>EURUSD · 做空</td><td>2024-11-04 → 2025-02-11<span class="d" style="color:var(--muted)">71 天</span></td><td>1.0834 → 1.0361</td><td>−4.36%</td><td>2.10× / 3.56×</td><td><b>+8.3%</b> / +13.8%</td><td class="wrap" style="text-align:left">在 2025 年春季欧元大涨前离场</td></tr>
+        <tr><td>8</td><td>USDCAD · 做多</td><td>2026-04-15 → 2026-07-06<span class="d" style="color:var(--muted)">59 天</span></td><td>1.3767 → 1.4205</td><td>+3.18%</td><td>2.54× / 4.12×</td><td><b>+13.4%</b> / +22.3%</td><td class="wrap" style="text-align:left">北美利率走势与 CFTC 持仓变化</td></tr>
+        <tr style="background:var(--brake-wash)"><td>9</td><td>USDJPY · 做多 → 空仓</td><td>2024-07-03 → 2024-07-31<span class="d" style="color:var(--muted)">21 天</span></td><td>161.45 → 149.98</td><td>−7.10%</td><td>平均 1.08×，降至 0</td><td><b>−7.6%</b>（亏损受控）</td><td class="wrap" style="text-align:left"><b>风控离场：</b>在 8 月 5 日日元套息交易平仓、USDJPY 跌至 141.7 之前离场；9 月 18 日于 142.41 重新做多</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <details class="appx" style="margin-top:14px">
+    <summary>交易记录：2024–2026 年 USDJPY 与 EURUSD 的 10 笔交易</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>货币对</th><th>方向</th><th>开仓</th><th>平仓</th><th>天数</th><th>峰值仓位 15x / 25x</th><th>风控触发</th><th>价格变动</th></tr></thead>
+        <tbody>
+          <tr><td>USDJPY</td><td>做多</td><td>2024-01-03 @ 143.30</td><td>2024-03-07 @ 148.05</td><td>64</td><td>1.42× / 2.37×</td><td>否</td><td>+3.32%</td></tr>
+          <tr><td>USDJPY</td><td>做多</td><td>2024-07-03 @ 161.70</td><td>2024-08-01 @ 149.38</td><td>29</td><td>1.71× / 2.66×</td><td>是</td><td>−7.62%</td></tr>
+          <tr><td>USDJPY</td><td>做多</td><td>2024-09-18 @ 142.29</td><td>2024-11-06 @ 154.63</td><td>49</td><td>1.99× / 3.32×</td><td>否</td><td>+8.68%</td></tr>
+          <tr><td>USDJPY</td><td>做多</td><td>2025-05-09 @ 145.37</td><td>2025-07-11 @ 147.44</td><td>63</td><td>1.46× / 2.44×</td><td>否</td><td>+1.43%</td></tr>
+          <tr><td>USDJPY</td><td>做多</td><td>2026-01-13 @ 159.12</td><td>2026-09-08 @ 153.97</td><td>238</td><td>3.58× / 5.96×</td><td>是</td><td>−3.24%</td></tr>
+          <tr><td>USDJPY</td><td>做多</td><td>2026-09-15 @ 155.10</td><td>持仓中（2026-11-13 @ 159.73）</td><td>59</td><td>2.92× / 4.87×</td><td>是</td><td>+2.99%</td></tr>
+          <tr><td>EURUSD</td><td>做空</td><td>2024-02-15 @ 1.0772</td><td>2024-06-11 @ 1.0741</td><td>117</td><td>3.31× / 5.31×</td><td>否</td><td>+0.29%</td></tr>
+          <tr><td>EURUSD</td><td>做空</td><td>2024-06-28 @ 1.0714</td><td>2024-08-21 @ 1.1150</td><td>54</td><td>2.96× / 4.87×</td><td>是</td><td>−4.07%</td></tr>
+          <tr><td>EURUSD</td><td>做空</td><td>2024-11-04 @ 1.0878</td><td>2025-02-12 @ 1.0383</td><td>100</td><td>3.11× / 5.18×</td><td>否</td><td>+4.55%</td></tr>
+          <tr><td>EURUSD</td><td>做空</td><td>2026-04-09 @ 1.1700</td><td>2026-07-21 @ 1.1398</td><td>103</td><td>1.61× / 2.68×</td><td>否</td><td>+2.58%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <!-- 4.4 -->
+  <div class="sub-h" id="res-rules"><h3>4.4 · 规则效果</h3><span class="note">每条规则对应一段样本外行情</span></div>
+  <div class="figs two">
+    <figure class="toggle">
+      <div class="seg"><button class="on" data-src="assets/step7_ep1_eurusd.png">EURUSD</button><button data-src="assets/step7_ep1_usdjpy.png">USDJPY</button></div>
+      <img src="assets/step7_ep1_eurusd.png" alt="2023–2024 价格与 1x 仓位：单信号基线与最终策略对比">
+      <figcaption><b>规则 1 和 4：仓位阶梯式调整，信号变弱时及时平仓。</b><span>2023–2024 年，只用 10 日信号的基线 vs 最终策略：双周期加权、开仓阈值和调仓阈值减少了信号弱时的反复调仓。</span></figcaption>
+    </figure>
+    <figure class="toggle">
+      <div class="seg"><button class="on" data-src="assets/step7_ep2_eurusd.png">EURUSD</button><button data-src="assets/step7_ep2_usdjpy.png">USDJPY</button></div>
+      <img src="assets/step7_ep2_eurusd.png" alt="2024–2025 反转行情：价格与 1x 仓位">
+      <figcaption><b>规则 2：模型信号反转之前，κ 已经开始降仓。</b><span>2024Q4–2025H1 反转行情。κ 在 27% 的货币对交易日中生效，15x 档 2024–25 年回撤从 −27.6% 降到 −20.7%。</span></figcaption>
+    </figure>
+  </div>
+  <figure class="toggle" style="margin-top:16px">
+    <div class="seg"><button class="on" data-src="assets/step7_exec_2020_usdjpy.png">USDJPY</button><button data-src="assets/step7_exec_2020_eurusd.png">EURUSD</button></div>
+    <img src="assets/step7_exec_2020_usdjpy.png" alt="2020 年疫情期间的执行轨迹">
+    <figcaption><b>风控 A–C：2020 年疫情期间，压力期上限 0.50 触发，15x 档回撤控制在 −4.2%。</b><span>2020 年 1–9 月。3 月下旬进入压力期当天 G 降到 0.50，整个 4 月保持，之后逐步恢复。</span></figcaption>
+  </figure>
+
+  <!-- 4.5 -->
+  <div class="sub-h" id="res-limits"><h3>4.5 · 局限性</h3></div>
+  <div class="facts">
+    <div><b>收益依赖杠杆</b><span>杠杆倍数 L = 1 时，同一系统总收益 <span data-r="base1x_ret">+16.2%</span>（年化 <span data-r="base1x_cagr">1.35%</span>，最大回撤 <span data-r="base1x_mdd">−2.44%</span>），平均只用到权益的 <span data-r="base1x_gross">0.22×</span>。主要收益来自外汇保证金杠杆的放大。</span></div>
+    <div><b>仍会出现回撤</b><span>11 年中 10 年正收益，但 2024–25 年震荡行情中仍出现 <span data-r="mdd2425_15">−20.7%</span>（15x）和 <span data-r="mdd2425_25">−33.6%</span>（25x）的回撤。</span></div>
+    <div><b>成交假设</b><span>回测按年化 0.30% 融资成本和每笔 1 bp 交易成本计算。央行议息、非农等数据公布前后实际成交可能更差，实盘需要用限价单。</span></div>
+  </div>
+</section>
+
+<!-- ============ APPENDIX ============ -->
+<section class="ch" id="appendix">
+  <div class="kicker">A · 附录</div>
+  <h2>参考</h2>
+
+  <details class="appx">
+    <summary>全部参数（StrategyConfig · GatewayConfig）</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>参数</th><th>取值</th><th>用于</th></tr></thead>
+        <tbody>
+          <tr><td>fast_horizon / anchor_horizon</td><td>3 / 10 天</td><td>规则 1</td></tr>
+          <tr><td>fast_weight</td><td>0.35</td><td>规则 1</td></tr>
+          <tr><td>snr_deadband / snr_scale</td><td>1.0 / 3.5</td><td>规则 1</td></tr>
+          <tr><td>carry_tilt</td><td>0.10</td><td>规则 1</td></tr>
+          <tr><td>align_halflife / grace / slope</td><td>15 天 / 0.05 / 0.25</td><td>规则 2</td></tr>
+          <tr><td>target_pair_vol_ann</td><td>1.8%</td><td>规则 3</td></tr>
+          <tr><td>max_pair_weight</td><td>0.45</td><td>规则 3</td></tr>
+          <tr><td>rebalance_band</td><td>0.03</td><td>规则 4</td></tr>
+          <tr><td>d_max</td><td>8%（15x）· 10%（25x）</td><td>风控 A、B</td></tr>
+          <tr><td>corr_halflife / corr_shrinkage</td><td>60 天 / 0.05</td><td>风控 A</td></tr>
+          <tr><td>stress_cap</td><td>0.50</td><td>风控 A</td></tr>
+          <tr><td>dd_window / dd_soft_mult / dd_hard_mult / dd_floor</td><td>60 天 / 2 / 4 / 0.35</td><td>风控 B</td></tr>
+          <tr><td>release_alpha</td><td>0.33</td><td>风控 C</td></tr>
+          <tr><td>financing_spread / cost</td><td>年化 0.30% / 1 bp</td><td>结算</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>每日结算（盈亏）</summary>
+    <div class="in">
+      <div class="math">$$\text{PnL}_t = \underbrace{\textstyle\sum_i p_{t,i}\,r_{t,i}}_{\text{价差}} + \underbrace{\textstyle\sum_i p_{t,i}\,\tfrac{\text{carry}_{t-1,i}}{365}\Delta t}_{\text{利差}} - \underbrace{\textstyle\sum_i |p_{t,i}|\,\tfrac{0.30\%}{365}\Delta t}_{\text{融资}} - \underbrace{1\,\text{bp}\cdot\text{换手}_t}_{\text{点差}}$$</div>
+      <p class="note">正仓位 = 做多基础货币（例如 USDJPY 中做多美元）。出处：<code>system/strategy.py · settle_portfolio_pnl()</code>。</p>
+    </div>
+  </details>
+
+</section>
+
+</div>
+
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<script>
+(function(){
+  // ablation table
+  var T = {
+    t15: [
+      ["基线：只用 10 日信号","723.6",0.803,-36.02,-14.88,0.574,21.44,4.77],
+      ["+ 规则 1 · 3 日 + 10 日信号加权","713.9",0.891,-32.42,-12.93,0.633,17.62,3.88],
+      ["+ 规则 2 · 逆势降仓（κ）","649.3",0.946,-31.94,-4.22,0.615,17.06,3.34],
+      ["+ 风控（完整系统）","667.2",0.964,-28.57,-4.22,0.697,16.98,3.30]
+    ],
+    t25: [
+      ["基线：只用 10 日信号","1,923.9",0.803,-55.67,-23.75,0.552,35.74,7.95],
+      ["+ 规则 1 · 3 日 + 10 日信号加权","2,177.8",0.891,-49.41,-20.77,0.650,29.36,6.47],
+      ["+ 规则 2 · 逆势降仓（κ）","2,054.5",0.946,-48.32,-6.97,0.651,28.43,5.56],
+      ["+ 风控（完整系统）","1,939.9",0.976,-40.48,-6.97,0.761,27.56,5.25]
+    ]
+  };
+  var tb = document.querySelector('#abl tbody');
+  function delta(cur, prev, higherBetter, fmt){
+    if(prev==null) return '';
+    var d = cur - prev; if(Math.abs(d) < 1e-9) return '<span class="d" style="color:var(--muted)">±0</span>';
+    var good = higherBetter ? d > 0 : d < 0;
+    return '<span class="d'+(good?'':' bad')+'">'+(d>0?'+':'−')+fmt(Math.abs(d))+'</span>';
+  }
+  function render(k){
+    var rows = T[k], h = '';
+    rows.forEach(function(r,i){
+      var p = i ? rows[i-1] : null;
+      h += '<tr'+(i===rows.length-1?' class="hl"':'')+'><td>'+r[0]+'</td>'+
+        '<td>'+r[7].toFixed(2)+'×</td>'+
+        '<td>+'+r[1]+'%</td>'+
+        '<td>'+r[2].toFixed(2)+delta(r[2],p&&p[2],true,function(x){return x.toFixed(2)})+'</td>'+
+        '<td>'+r[3].toFixed(1)+'%'+delta(r[3],p&&p[3],true,function(x){return x.toFixed(1)+' pct'})+'</td>'+
+        '<td>'+r[4].toFixed(1)+'%'+delta(r[4],p&&p[4],true,function(x){return x.toFixed(1)+' pct'})+'</td>'+
+        '<td>'+r[5].toFixed(2)+delta(r[5],p&&p[5],true,function(x){return x.toFixed(2)})+'</td>'+
+        '<td>'+r[6].toFixed(1)+'%</td></tr>';
+    });
+    tb.innerHTML = h;
+  }
+  render('t15');
+  var tierBtns = document.querySelectorAll('button[data-tier]');
+  tierBtns.forEach(function(b){
+    b.addEventListener('click',function(){
+      tierBtns.forEach(function(x){x.classList.toggle('on',x===b)});
+      render(b.dataset.tier);
+    });
+  });
+  // per-figure pair switches
+  document.querySelectorAll('figure.toggle').forEach(function(fig){
+    var btns = fig.querySelectorAll('button[data-src]'), img = fig.querySelector('img');
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){x.classList.toggle('on',x===b)});
+        img.src = b.dataset.src;
+      });
+    });
+  });
+
+  // yearly bars (full system 15x @ 8%)
+  var Y = [[2016,4.6],[2017,-4.5],[2018,72.8],[2019,2.4],[2020,4.1],[2021,35.6],[2022,93.1],[2023,6.6],[2024,31.6],[2025,5.1],[2026,7.9]];
+  var max = 93.1, yb = '', yl = '';
+  Y.forEach(function(y){
+    var hgt = Math.max(Math.abs(y[1])/max*100, 1.5);
+    yb += '<div class="yr'+(y[1]<0?' neg':'')+'"><div class="bar" style="height:'+hgt+'%"></div>'+
+          '<div class="val" style="bottom:calc('+hgt+'% + 3px)">'+(y[1]>0?'+':'')+y[1]+'%</div></div>';
+    yl += '<div>'+(y[0]===2026?'2026*':y[0])+'</div>';
+  });
+  document.getElementById('years').innerHTML = yb;
+  document.getElementById('ylabels').innerHTML = yl;
+
+  // lightbox
+  var lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(function(im){
+    im.addEventListener('click',function(){ lbi.src = im.src; lbi.alt = im.alt; lb.classList.add('on'); });
+  });
+  lb.addEventListener('click',function(){ lb.classList.remove('on'); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') lb.classList.remove('on'); });
+
+  // chapter nav highlight
+  var links = Array.prototype.slice.call(document.querySelectorAll('#chnav a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function onScroll(){
+    var y = window.scrollY + 90, idx = 0;
+    secs.forEach(function(s,i){ if(s && s.offsetTop <= y) idx = i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // KaTeX
+  window.addEventListener('load', function(){
+    if (window.renderMathInElement) renderMathInElement(document.body, {
+      delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],
+      throwOnError:false
+    });
+  });
+})();
+</script>
+<script>
+/* Single source for headline backtest numbers shown on several pages.
+ * Usage: <span data-r="ret15">+667%</span> — the text inside is the fallback and is
+ * overwritten from FX_RESULTS on load. Update numbers HERE after re-running the backtest.
+ * Source: system/strategy.py + gateway/risk_gateway.py on dataset/predictions/step5|step6,
+ * dual-expert 50/50 forecasts, OOS 2016-01-04 → 2026-11-13, $10,000 start, net of costs.
+ */
+window.FX_RESULTS = {
+  ret15: "+667%", ret15_exact: "+667.23%", eq15: "$76,723", sharpe15: "0.96", mdd15: "−28.6%",
+  ret25: "+1,940%", ret25_exact: "+1,939.86%", eq25: "$203,986", sharpe25: "0.98", mdd25: "−40.5%",
+  sharpe_pair: "0.96 / 0.98",
+  years_pos: "10", years_total: "11",
+  // leverage multiplier L = 1, same rules and risk controls (avg gross exposure 0.22× equity)
+  base1x_ret: "+16.2%", base1x_cagr: "1.35%", base1x_mdd: "−2.44%", base1x_gross: "0.22×",
+  avg_lev15: "3.3×", avg_lev25: "5.3×",
+  mdd2425_15: "−20.7%", mdd2425_25: "−33.6%"
+};
+(function () {
+  function fill() {
+    document.querySelectorAll("[data-r]").forEach(function (el) {
+      var v = window.FX_RESULTS[el.getAttribute("data-r")];
+      if (v != null) el.textContent = v;
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fill);
+  else fill();
+})();
+
+</script>
+<script>
+/* Presentation sidebar + prev/next pager (portfolio build of the FX suite). */
+(function () {
+  "use strict";
+  const isEn = document.documentElement.lang === "en";
+  const t = (en, zh) => (isEn ? en : zh);
+  const base = (isEn ? "" : "/zh") + "/fx-quant-trading-details/";
+  const caseStudy = (isEn ? "" : "/zh") + "/projects/fx-quant-trading/";
+  const current = (window.location.pathname.match(/fx-quant-trading-details\/([a-z0-9_]+)/) || [])[1] || "overview";
+  const chapters = [
+    { slug: "overview", label: t("Home · Problem & system", "首页 · 问题与系统结构") },
+    { slug: "data", label: t("1 · Data & factors", "1 · 数据与因子") },
+    { slug: "model", label: t("2 · Forecast model", "2 · 预测模型") },
+    { slug: "state_risk", label: t("3 · Confidence & risk (Kalman · GARCH)", "3 · 可信度与风险（Kalman · GARCH）") },
+    { slug: "strategy", label: t("4 · Trading & risk control", "4 · 交易与风控") }
+  ];
+  const href = c => base + c.slug + "/";
+
+  const sidebarHtml = `
+    <div class="sb-head">
+      <span class="sb-brand">${t("FX Quant Trading", "外汇量化交易")}</span>
+      <button type="button" class="sb-close" id="suiteSbClose">${t("Hide ✕", "收起 ✕")}</button>
+    </div>
+    <a class="sb-home-btn" data-href="${caseStudy}">${t("← Case study", "← 返回项目页")}</a>
+    <div class="sb-section-lbl">${t("Chapters", "章节")}</div>
+    <ul class="sb-portals">
+      ${chapters.map(c => `<li><a data-href="${href(c)}" class="${c.slug === current ? "sb-portal-active" : ""}">${c.label}</a></li>`).join("")}
+    </ul>`;
+
+  function pagerHtml() {
+    const idx = chapters.findIndex(c => c.slug === current);
+    if (idx < 0) return "";
+    const prev = chapters[idx - 1];
+    const next = chapters[idx + 1];
+    return `<nav class="suite-pager" aria-label="${t("Chapter navigation", "章节导航")}">
+      ${prev ? `<a class="pg-prev" data-href="${href(prev)}"><small>${t("Previous", "上一章")}</small>← ${prev.label}</a>` : "<span></span>"}
+      ${next ? `<a class="pg-next" data-href="${href(next)}"><small>${t("Next", "下一章")}</small>${next.label} →</a>` : "<span></span>"}
+    </nav>`;
+  }
+
+  function mountSidebar() {
+    if (document.getElementById("suiteShell")) return;
+    const shell = document.createElement("div");
+    shell.className = "suite-shell";
+    shell.id = "suiteShell";
+    const aside = document.createElement("aside");
+    aside.className = "suite-sidebar";
+    aside.id = "suiteSidebar";
+    aside.innerHTML = sidebarHtml;
+    const main = document.createElement("div");
+    main.className = "suite-main";
+    while (document.body.firstChild) main.appendChild(document.body.firstChild);
+    const pager = pagerHtml();
+    if (pager) (main.querySelector(".wrap") || main).insertAdjacentHTML("beforeend", pager);
+
+    const inlineToggle = main.querySelector("#sidebarToggle");
+    let fab = null;
+    if (!inlineToggle) {
+      fab = document.createElement("button");
+      fab.type = "button";
+      fab.className = "suite-sb-fab";
+      fab.id = "suiteSbFab";
+      fab.textContent = t("☰ Menu", "☰ 导航");
+      document.body.appendChild(fab);
+    }
+    shell.appendChild(aside);
+    shell.appendChild(main);
+    document.body.appendChild(shell);
+    // links are built with data-href so the static link checker does not parse template strings
+    shell.querySelectorAll("a[data-href]").forEach(a => a.setAttribute("href", a.getAttribute("data-href")));
+
+    function setCollapsed(collapsed) {
+      document.body.classList.toggle("suite-sb-collapsed", collapsed);
+      if (inlineToggle) inlineToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+    const closeBtn = document.getElementById("suiteSbClose");
+    if (closeBtn) closeBtn.addEventListener("click", () => setCollapsed(true));
+    if (fab) fab.addEventListener("click", () => setCollapsed(false));
+    if (inlineToggle) inlineToggle.addEventListener("click", () => setCollapsed(!document.body.classList.contains("suite-sb-collapsed")));
+    setCollapsed(true);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSidebar);
+  else mountSidebar();
+})();
+
+</script>
+</body>
+</html>

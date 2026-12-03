@@ -12,6 +12,7 @@
     "build": "astro build && node scripts/postbuild.mjs && node scripts/build-ai.mjs && node scripts/check-dist.mjs && node scripts/check-ai-artifacts.mjs",
     "preview": "astro preview",
     "diagrams": "node scripts/render-diagrams.mjs",
+    "fx:specs": "node scripts/stage-fx-specs.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "deploy": "PUBLIC_CHAT_ENABLED=true npm run build && wrangler deploy",
     "check:ai": "node scripts/check-ai-artifacts.mjs",

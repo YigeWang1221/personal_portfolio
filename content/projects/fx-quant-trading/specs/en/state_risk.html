@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidence &amp; Risk</title>
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<script defer src="/vendor/katex/katex.min.js"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+<style>
+/* Shared stylesheet for the presentation route (UI/presentation/*.html).
+ * Every chapter page links this file; keep page-specific rules to a minimum.
+ * Building blocks: header.top, nav.chapters, section.ch, .kpis/.kpi, .card (+ .r rule / .b risk),
+ * .math, pre.code + .src, .ex, .tbl-wrap/table, .walk, .callout, .seg, .years, .figs/figure (+ .toggle),
+ * .lightbox, details.appx, .facts, .layers/.layer, table.files, .pill, .cta, and .vcard (version cards).
+ */
+:root{
+  --bg:#FAF9F5; --surface:#FFFFFF; --ink:#17251F; --muted:#526159;
+  --border:#C5D0C8; --border-light:#DCE3DD; --soft:#F1F4F1;
+  --rule:#21634B; --rule-wash:#EDF3EE;      /* strategy rules */
+  --brake:#9A4A2E; --brake-wash:#F8ECE6;    /* risk gateway */
+  --slate:#2F4A60; --slate-wash:#EBF0F4;    /* inputs */
+  --ochre:#8A6A2E; --ochre-wash:#F6EFDF;
+  --neg:#A23B2A; --pos:#21634B;
+  --sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Semi Condensed","PingFang SC","Microsoft YaHei","Noto Sans SC","Inter",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 72px}
+@media(min-width:720px){.wrap{padding:28px 32px 80px}}
+a{color:var(--slate)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;padding-bottom:16px;border-bottom:2px solid var(--ink)}
+.top h1{margin:0;font-family:var(--cond);font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.top p{margin:6px 0 0;color:var(--muted);max-width:760px}
+.lang{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;color:var(--ink);background:var(--surface)}
+
+/* chapter nav */
+nav.chapters{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--border-light);scrollbar-width:none}
+nav.chapters a{flex:none;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+nav.chapters a:hover{color:var(--ink);border-color:var(--border)}
+nav.chapters a.on{color:#fff;background:var(--ink)}
+nav.chapters b{font-family:var(--mono);font-weight:500;margin-right:6px;opacity:.7}
+
+section.ch{padding:44px 0 8px;scroll-margin-top:56px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h2{font-family:var(--cond);font-size:clamp(24px,2.8vw,30px);line-height:1.2;margin:4px 0 8px}
+h3{font-family:var(--cond);font-size:21px;margin:0}
+.lead{color:var(--muted);max-width:820px;margin:0 0 22px}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
+.kpi{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:14px 16px}
+.kpi .v{font-family:var(--cond);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi.tier{border-top:3px solid var(--ink)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0 6px}
+@media(min-width:900px){.pipe{grid-template-columns:1.35fr 2.4fr 1.8fr 1fr;align-items:stretch}}
+.stage{border-radius:10px;padding:12px 14px;border:1px solid}
+.stage .t{font-size:11.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.stage.in{background:var(--slate-wash);border-color:#C9D5DF}.stage.in .t{color:var(--slate)}
+.stage.st{background:var(--rule-wash);border-color:#C3D8CB}.stage.st .t{color:var(--rule)}
+.stage.gw{background:var(--brake-wash);border-color:#E5C9BC}.stage.gw .t{color:var(--brake)}
+.stage.out{background:var(--ink);border-color:var(--ink);color:#fff}.stage.out .t{color:#C9D3CD}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.step{display:block;flex:1 1 120px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35}
+.step:hover{border-color:var(--ink)}
+.step b{display:block;font-size:13.5px}
+.step span{color:var(--muted);font-size:12px}
+.stage.in ul{margin:0;padding-left:16px;font-size:13px}
+.stage.in li{margin:2px 0}
+.stage.out .big{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1.25}
+.stage.out p{font-size:12.5px;color:#C9D3CD;margin:6px 0 0}
+.note{font-size:13px;color:var(--muted)}
+
+/* rule cards */
+.card{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;margin:0 0 18px;overflow:hidden;scroll-margin-top:64px}
+.card-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.tag{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;border-radius:5px;padding:2px 8px}
+.card.r .tag{background:var(--rule)} .card.b .tag{background:var(--brake)}
+.card .why{padding:6px 20px 0;margin:0;color:var(--muted);max-width:900px}
+.card .why strong{color:var(--ink)}
+.card-b{display:grid;grid-template-columns:1fr;gap:16px;padding:14px 20px 18px}
+@media(min-width:900px){.card-b{grid-template-columns:1.1fr 1fr}}
+.lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+.math{background:var(--soft);border-radius:8px;padding:6px 14px;overflow-x:auto}
+.math .katex-display{margin:8px 0}
+.params{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.params span{font-size:12.5px;background:var(--soft);border:1px solid var(--border-light);border-radius:5px;padding:2px 8px}
+.params span i{font-style:normal;font-family:var(--mono);color:var(--muted);margin-right:4px}
+pre.code{margin:0;background:#16201B;color:#DCE6DF;border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.3px;line-height:1.55;overflow-x:auto}
+pre.code .c{color:#7F948A} pre.code .k{color:#E7B76A}
+.src{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:6px}
+.ex{border-top:1px dashed var(--border);padding:10px 20px 14px;font-size:13.5px;background:#FCFCFA}
+.ex b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ochre);margin-right:8px}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border-light);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--border-light);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td.wrap{white-space:normal;min-width:220px}
+.camp td,.camp th{padding:8px 10px;font-size:13px}
+.camp td.wrap{min-width:260px;max-width:340px}
+tr:last-child td{border-bottom:none}
+tr.hl td{background:var(--rule-wash);font-weight:600}
+td .d{display:block;font-size:11.5px;font-weight:500;color:var(--pos)}
+td .d.bad{color:var(--neg)}
+
+/* worked example */
+.walk td{vertical-align:top}
+.walk td:nth-child(2),.walk th:nth-child(2){text-align:left;white-space:normal;min-width:260px}
+.walk td:last-child{font-weight:700}
+.walk tr.grp td{background:var(--soft);font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left}
+.walk tr.grp.gw td{color:var(--brake)} .walk tr.grp.st td{color:var(--rule)} .walk tr.grp.in td{color:var(--slate)}
+.walk tr.final td{background:var(--ink);color:#fff}
+.callout{margin:16px 0 0;padding:14px 18px;border-left:4px solid var(--ochre);background:var(--ochre-wash);border-radius:0 8px 8px 0;font-size:14px}
+
+/* toggle */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:0 0 10px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* yearly bars */
+.years{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;align-items:end;height:220px;padding:28px 4px 0;border-bottom:1px solid var(--border)}
+.yr{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.yr .bar{background:var(--rule);border-radius:4px 4px 0 0;min-height:2px}
+.yr.neg .bar{background:var(--neg)}
+.yr .val{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ylabels{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;padding:6px 4px 0;font-size:11.5px;color:var(--muted);text-align:center}
+
+/* figures */
+.figs{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.figs.two{grid-template-columns:1fr 1fr}}
+figure{margin:0;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px}
+figure img{width:100%;height:auto;display:block;border-radius:6px;cursor:zoom-in}
+figcaption{font-size:13.5px;margin-top:8px}
+figcaption b{display:block;font-size:14.5px}
+figcaption span{color:var(--muted)}
+.lightbox{position:fixed;inset:0;background:rgba(10,16,13,.88);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
+
+.sub-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:30px 0 10px}
+.sub-h h3{font-size:20px}
+
+details.appx{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;margin:0 0 12px}
+details.appx summary{cursor:pointer;padding:14px 18px;font-weight:600}
+details.appx .in{padding:0 18px 16px}
+
+/* home page */
+.facts{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 4px}
+@media(min-width:800px){.facts{grid-template-columns:repeat(3,1fr)}}
+.facts div{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px}
+.facts b{display:block;margin-bottom:2px}
+.facts span{color:var(--muted);font-size:14px}
+.layers{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.layers{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1080px){.layers{grid-template-columns:repeat(4,1fr)}}
+.layer{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border-light);border-top:3px solid var(--rule);border-radius:10px;padding:16px 16px 14px}
+.layer:hover{border-color:var(--ink)}
+.layer .num{font-family:var(--cond);font-size:34px;font-weight:700;line-height:1;color:var(--rule)}
+.layer b{font-size:16.5px}
+.layer span:not(.num){color:var(--muted);font-size:14px;flex:1}
+.layer i{font-style:normal;font-weight:600;font-size:13.5px;color:var(--slate)}
+table.files td{white-space:normal;text-align:left;vertical-align:top}
+table.files th{text-align:left}
+table.files td:first-child{white-space:nowrap;font-weight:600}
+table.files code{font-size:.85em}
+.pill{display:inline-block;min-width:22px;text-align:center;font-family:var(--mono);font-size:11.5px;background:var(--ink);color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px}
+.muted{color:var(--muted)}
+.next-row{display:flex;flex-wrap:wrap;gap:12px}
+.cta{display:inline-block;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:8px;background:var(--ink);color:#fff}
+.cta.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+
+/* Version cards (chapter evolution: v1 → v2 → ...) */
+.vtrack{display:flex;flex-direction:column;gap:16px;margin:0 0 18px}
+.vcard{background:var(--surface);border:1px solid var(--border-light);border-left:4px solid var(--slate);border-radius:12px;overflow:hidden;scroll-margin-top:64px}
+.vcard.final{border-left-color:var(--rule)}
+.vcard.rejected{border-left-color:var(--neg)}
+.vcard-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px 20px 0}
+.vcard-h .ver{font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:var(--slate);border-radius:5px;padding:2px 8px}
+.vcard.final .ver{background:var(--rule)} .vcard.rejected .ver{background:var(--neg)}
+.vcard-h .metric{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.vcard-h .metric b{color:var(--ink)}
+.vcard-b{display:grid;grid-template-columns:1fr;gap:16px;padding:12px 20px 18px}
+@media(min-width:900px){.vcard-b{grid-template-columns:1fr 1.15fr}}
+.vsteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.vsteps li{padding-left:14px;border-left:2px solid var(--border-light)}
+.vsteps li b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.vsteps li.issue{border-left-color:var(--neg)} .vsteps li.fix{border-left-color:var(--rule)}
+.vcard figure{margin:0}
+.delta{font-family:var(--mono);font-size:13px;background:var(--soft);border-radius:6px;padding:6px 10px;display:inline-block}
+
+/* Figure with switchable views (e.g. Model structure / Output) */
+figure.views > .seg{margin-bottom:10px}
+figure.views > .vpane{display:none}
+figure.views > .vpane.on{display:block}
+figure.views .vsvg{background:#FFFFFF;border:1px solid var(--border-light);border-radius:6px;padding:8px}
+figure.views .vsvg svg{width:100%;height:auto;display:block}
+figure.views .vsvg svg text{font-family:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif}
+figure.views .vsvg svg text[font-family="JetBrains Mono"]{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+
+/* Unified Collapsible Left Sidebar for All SystemDesign Portals */
+.suite-shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns .2s ease;
+}
+body.suite-sb-collapsed .suite-shell {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+aside.suite-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border-right: 1px solid #C5D0C8;
+  padding: 16px 14px 28px;
+  font-family: "Inter", "Barlow", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  z-index: 40;
+  box-sizing: border-box;
+}
+body.suite-sb-collapsed aside.suite-sidebar {
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 0;
+  border-right-width: 0;
+}
+.suite-main {
+  min-width: 0;
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #DCE3DD;
+}
+.sb-brand {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #17251F;
+}
+.sb-close {
+  border: 1px solid #DCE3DD;
+  background: #F1F4F1;
+  color: #526159;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sb-close:hover { color: #17251F; border-color: #C5D0C8; }
+
+.sb-home-btn {
+  display: block;
+  text-decoration: none;
+  text-align: center;
+  background: #EDF3EE;
+  color: #21634B;
+  border: 1px solid #BBD0C4;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.sb-home-btn:hover { background: #21634B; color: #FFFFFF; }
+
+details.sb-class {
+  margin-bottom: 10px;
+  border: 1px solid #DCE3DD;
+  border-radius: 8px;
+  background: #FAF9F5;
+}
+details.sb-class > summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+}
+details.sb-class > summary::-webkit-details-marker { display: none; }
+details.sb-class > summary::after { content: "▾"; font-size: 11px; color: #526159; }
+details.sb-class:not([open]) > summary::after { content: "▸"; }
+details.sb-class.cls-showcase > summary { border-left: 3px solid #21634B; }
+details.sb-class.cls-dev > summary { border-left: 3px solid #2F4A60; }
+.sb-class-body { padding: 4px 6px 8px; }
+.sb-subtag {
+  display: block;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #526159;
+}
+
+.sb-group { margin-bottom: 8px; }
+.sb-tab-btn, .sb-tab-link {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #17251F;
+  cursor: pointer;
+  display: block;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.sb-tab-btn:hover, .sb-tab-link:hover { background: #F1F4F1; }
+.sb-tab-btn.active, .sb-tab-link.active {
+  background: #EDF3EE;
+  color: #21634B;
+}
+
+.sb-links {
+  list-style: none;
+  margin: 2px 0 0 10px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid #DCE3DD;
+}
+.sb-links a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.2px;
+  color: #526159;
+  padding: 4px 8px;
+  border-radius: 5px;
+  line-height: 1.35;
+}
+.sb-links a:hover { color: #17251F; background: #F1F4F1; }
+.sb-links a.active {
+  color: #21634B;
+  background: #EDF3EE;
+  font-weight: 600;
+}
+
+.sb-section-lbl {
+  font-family: "Barlow Semi Condensed", "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #526159;
+  margin: 12px 0 6px;
+  padding-left: 4px;
+}
+.sb-portals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sb-portals a {
+  display: block;
+  text-decoration: none;
+  font-size: 12.4px;
+  color: #526159;
+  padding: 5px 8px;
+  border-radius: 6px;
+  margin-bottom: 2px;
+}
+.sb-portals a:hover { color: #17251F; background: #F1F4F1; }
+.sb-portals a.sb-portal-active {
+  background: #EDF3EE;
+  color: #21634B;
+  font-weight: 700;
+  border-left: 3px solid #21634B;
+}
+.sb-portals a.sb-map {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  color: #2F4A60;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Floating toggle button when sidebar is collapsed (and on sibling pages) */
+.suite-sb-fab {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 45;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #C5D0C8;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(6px);
+  color: #17251F;
+  font-family: "Inter", "PingFang SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(23, 37, 31, 0.10);
+}
+.suite-sb-fab:hover { border-color: #21634B; background: #EDF3EE; }
+body.suite-sb-collapsed .suite-sb-fab { display: inline-flex; }
+
+/* Hide legacy horizontal suite-nav bars on sibling pages so UI matches */
+nav.suite-nav, .map-top-nav {
+  display: none !important;
+}
+
+@media (max-width: 1080px) {
+  .suite-shell { grid-template-columns: 1fr; }
+  aside.suite-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 276px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.16);
+  }
+  body.suite-sb-collapsed .suite-shell { grid-template-columns: 1fr; }
+}
+
+/* Horizontal strip layout for .iter-grid / .iter-box across all Portals */
+.iter-grid {
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+.iter-box {
+  display: grid !important;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 6px 18px;
+  align-items: start;
+}
+.iter-box > .ib-title,
+.iter-box > h3,
+.iter-box > h4 {
+  grid-column: 1;
+  margin-bottom: 0 !important;
+}
+.iter-box > :not(.ib-title):not(h3):not(h4) {
+  grid-column: 2;
+}
+@media (max-width: 780px) {
+  .iter-box {
+    grid-template-columns: 1fr !important;
+  }
+  .iter-box > :not(.ib-title):not(h3):not(h4) {
+    grid-column: 1;
+  }
+}
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 860px) {
+  .chart-grid-2 { grid-template-columns: 1fr; }
+}
+details.iter-plot {
+  margin-top: 8px;
+  border: 1px solid #DCE3DD;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+details.iter-plot > summary {
+  padding: 6px 11px;
+  cursor: pointer;
+  font-size: 12.2px;
+  font-weight: 600;
+  color: #21634B;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+details.iter-plot > summary::-webkit-details-marker { display: none; }
+details.iter-plot > summary::after { content: "展开对应图 ▾"; color: #526159; font-size: 11.5px; }
+html[lang="en"] details.iter-plot > summary::after { content: "Show Chart ▾"; }
+details.iter-plot[open] > summary::after { content: "收起 ▴"; }
+html[lang="en"] details.iter-plot[open] > summary::after { content: "Hide ▴"; }
+details.iter-plot .iter-plot-body {
+  padding: 10px;
+  border-top: 1px solid #DCE3DD;
+}
+details.iter-plot .chart-figure { margin: 0; }
+
+/* Presentation route: chapter pager (injected by suite_sidebar.js) */
+.suite-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 48px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid #DCE3DD;
+}
+.suite-pager a {
+  display: block;
+  max-width: 48%;
+  text-decoration: none;
+  color: #17251F;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #DCE3DD;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.suite-pager a:hover { border-color: #17251F; }
+.suite-pager a small { display: block; font-weight: 500; font-size: 11.5px; color: #526159; text-transform: uppercase; letter-spacing: .05em; }
+.suite-pager .pg-next { text-align: right; margin-left: auto; }
+
+/* Portfolio integration: return bar (inlined into every FX spec page by stage-fx-specs.mjs). */
+.pf-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:9px 14px;margin-bottom:20px;background:#FFFFFF;border:1px solid #C5D0C8;border-radius:10px;font-size:13px}
+.pf-topbar-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pf-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;border:1px solid #C5D0C8;background:#FAF9F5;color:#17251F;text-decoration:none;font-weight:600;font-size:12.5px;line-height:1.35}
+.pf-btn:hover{border-color:#21634B;background:#EDF3EE}
+.pf-btn-primary{background:#21634B;border-color:#21634B;color:#FFFFFF}
+.pf-btn-primary:hover{background:#174937;border-color:#174937;color:#FFFFFF}
+.pf-badge{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:600;color:#526159;padding:4px 9px;background:#F1F4F1;border:1px solid #DCE3DD;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="pf-topbar" aria-label="Portfolio navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/fx-quant-trading/">← FX Quant Trading Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Chapter 3 / 4</span></div></nav>
+
+<header class="top">
+  <div>
+    <div class="kicker">Layer 3 · Confidence &amp; Risk</div>
+    <h1>Kalman decides how much to trust the forecast; GARCH decides how much can be lost</h1>
+    <p>Two independent models sit between the forecast and the trading rules. An adaptive Kalman filter turns the noisy daily forecast into a signal-to-noise ratio (SNR); a Student-t GARCH forecasts tomorrow's volatility and 99% Value-at-Risk for each pair and for the whole USD book.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button type="button" class="lang" id="sidebarToggle" aria-expanded="false" style="cursor:pointer;font-family:inherit">☰ Menu</button>
+    <a class="lang" href="/zh/fx-quant-trading-details/state_risk/">中文</a>
+  </div>
+</header>
+
+<nav class="chapters" id="chnav">
+  <a href="#overview"><b>0</b>Overview</a>
+  <a href="#kalman"><b>1</b>Kalman versions</a>
+  <a href="#garch"><b>2</b>GARCH versions</a>
+  <a href="#design"><b>3</b>Final design</a>
+  <a href="#results"><b>4</b>Results</a>
+  <a href="#appendix"><b>A</b>Appendix</a>
+</nav>
+
+<!-- ============ 0 OVERVIEW ============ -->
+<section class="ch" id="overview">
+  <div class="kicker">0 · Overview</div>
+  <h2>Two tracks: direction confidence from the forecast, risk from realized returns</h2>
+  <p class="lead">Both tracks run strictly forward in time on the out-of-sample period (2016-01 → 2026-11, 44 quarterly folds) and train no neural network. Their outputs are the inputs of the trading rules and risk controls in chapter 4.</p>
+
+  <div class="pipe">
+    <div class="stage in">
+      <div class="t">Inputs</div>
+      <ul>
+        <li><b>Forecast score</b> per pair and horizon (t+1 … t+60), from chapter 2</li>
+        <li><b>Class probabilities</b> p<sub>down</sub>, p<sub>hold</sub>, p<sub>up</sub> → forecast uncertainty</li>
+        <li><b>Daily returns</b> of the 4 pairs, in USD terms</li>
+      </ul>
+    </div>
+    <div class="stage st">
+      <div class="t">Track A · Kalman (direction)</div>
+      <div class="steps">
+        <a class="step" href="#k-v1"><b>v1 · Two-sided smoother</b><span>Rejected: uses future data</span></a>
+        <a class="step" href="#k-v2"><b>v2 · Static filter</b><span>Too slow at turning points</span></a>
+        <a class="step" href="#k-v3"><b>v3 · Adaptive filter</b><span>Speeds up when surprised</span></a>
+      </div>
+      <p class="note" style="margin:8px 0 0">Output: <b>kalman_snr</b> = filtered forecast ÷ its uncertainty.</p>
+    </div>
+    <div class="stage gw">
+      <div class="t">Track B · GARCH (risk)</div>
+      <div class="steps">
+        <a class="step" href="#g-v1"><b>v1 · Normal</b><span>Tails too thin</span></a>
+        <a class="step" href="#g-v2"><b>v2 · Extra terms</b><span>No gain, worse BIC</span></a>
+        <a class="step" href="#g-v3"><b>v3 · Symmetric t</b><span>+ signed portfolio VaR</span></a>
+      </div>
+      <p class="note" style="margin:8px 0 0">Output: σ̂, 99% VaR and residual z per pair; portfolio VaR.</p>
+    </div>
+    <div class="stage out">
+      <div class="t">To chapter 4</div>
+      <div class="big">SNR → direction &amp; conviction<br>σ̂, VaR → size &amp; cap</div>
+      <p>Rules 1–3 and risk control A.</p>
+    </div>
+  </div>
+
+  <div class="callout"><strong>Why two separate models?</strong> Direction is a question about the <em>mean</em> of the forecast stream (which way, and how sure); risk is a question about the <em>variance</em> of realized returns, which does not depend on the sign of the move. Keeping them apart means a volatility spike can shrink a position but never flip it, and a noisy forecast is cleaned before it is ever scaled by volatility. (An early plan did it the other way round, sizing raw forecasts by volatility first; dividing noisy scores by a small σ in calm markets amplified the noise, so the order was swapped.)</div>
+
+  <div class="kpis">
+    <div class="kpi tier"><div class="v">0.045 → 0.059</div><div class="l">t+10 forecast IC, raw → Kalman (+31%)</div></div>
+    <div class="kpi tier"><div class="v">−66%</div><div class="l">Daily sign flips at t+10 after filtering</div></div>
+    <div class="kpi"><div class="v">1.02%</div><div class="l">GARCH-t 99% VaR breach rate (target 1%, Kupiec p = 0.80)</div></div>
+    <div class="kpi"><div class="v">−51%</div><div class="l">Portfolio VaR of a USD-neutral book vs. an all-long-USD book</div></div>
+  </div>
+</section>
+
+<!-- ============ 1 KALMAN ============ -->
+<section class="ch" id="kalman">
+  <div class="kicker">1 · Track A · Kalman filter</div>
+  <h2>Three versions: the smoothest one cheated, the static one lagged, the adaptive one stayed</h2>
+  <p class="lead">The raw forecast for each pair and horizon jumps around from day to day. A one-dimensional Kalman filter treats the "true" directional signal as a hidden state and the daily forecast as a noisy measurement of it. Every version below was judged on the primary t+10 horizon.</p>
+
+  <div class="vtrack">
+    <article class="vcard rejected" id="k-v1">
+      <div class="vcard-h"><span class="ver">v1</span><h3>Two-sided smoothing looked best on the chart, but it reads the future</h3><span class="metric">verdict <b>rejected</b></span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Ran a Rauch–Tung–Striebel (RTS) smoother: a forward Kalman pass followed by a backward pass, giving the estimate \(\hat x_{t|T}\) that uses <em>all</em> observations up to the end of the sample.</li>
+          <li class="issue"><b>Problem</b>The backward pass revises day <i>t</i> with data from after <i>t</i>. On the chart the smoother turns up before the January 2026 peak, which no live system could do. Any backtest on it has look-ahead bias.</li>
+          <li class="fix"><b>Fix → v2</b>Use only the forward filter \(\hat x_{t|t}\): each day's estimate uses data up to that day, and the running scales (mean, variance, entropy averages) are updated only after the day's update.</li>
+        </ul>
+        <figure>
+          <img src="assets/stage5_unified_1_rts.png" alt="USDJPY t+10: raw score, causal adaptive filter and non-causal RTS smoother, last two years">
+          <figcaption><b>Red dashed RTS line anticipates peaks; green causal filter cannot.</b><span>USDJPY t+10, last 2 years.</span></figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="vcard" id="k-v2">
+      <div class="vcard-h"><span class="ver">v2</span><h3>A forward-only filter with fixed noise ratios was causal but slow at turning points</h3><span class="metric">mean NIS <b>1.31</b> (target 1.0)</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Forward filter with process noise <i>Q</i> and measurement noise <i>R</i> both scaled by the same rolling variance, and <i>R</i> inflated by forecast uncertainty: \(R_t \propto e^{2.5 H_t}\), where \(H_t\) is the entropy of the class probabilities.</li>
+          <li class="issue"><b>Problem</b>(1) The common variance cancels in the Kalman gain, so the <i>Q/R</i> ratio never speeds up when the market changes regime. (2) Entropy is high on average (≈0.93), so the uncentered term inflated <i>R</i> about 10× (e<sup>2.5×0.93</sup> ≈ 10.2) and the filter barely moved. Evidence: forecast errors were larger than the filter expected (mean NIS 1.31 &gt; 1), and the trading layer had to add patches (10-day staggered entries, 252-day quantile rescaling) to cope with the lag.</li>
+          <li class="fix"><b>Fix → v3</b>Center entropy on its own running average, so <i>R</i> rises only when the forecast is <em>more</em> uncertain than usual; and let the size of recent surprises (NIS) scale <i>Q</i> up to 15×.</li>
+        </ul>
+        <figure>
+          <img src="assets/stage5_unified_2_static.png" alt="USDJPY t+10: static filter lags the adaptive filter during rallies">
+          <figcaption><b>The static filter (orange) under-reacts to every rally.</b><span>USDJPY t+10, last 2 years; green = v3 adaptive filter.</span></figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="vcard final" id="k-v3">
+      <div class="vcard-h"><span class="ver">v3</span><h3>An innovation-adaptive filter is calibrated, faster at turns, and still cuts two-thirds of the noise</h3><span class="metric">t+10 IC <b>0.0589</b> · NIS <b>0.93</b></span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Innovation-based adaptive Kalman filter (AKF): centered-entropy <i>R</i>; an exponential average of the normalized innovation squared (NIS) multiplies <i>Q</i> by λ ∈ [1, 15]. Output: \(\text{SNR}=\hat x_{t|t}/\sqrt{P_{t|t}}\), consumed by trading rule 1.</li>
+          <li class="fix"><b>Result vs. v2 (t+10)</b>Mean NIS 1.31 → 0.93 (calibrated); <i>Q</i> boosted on 32% of days; sign flips −65.7% vs. raw; IC 0.0583 → 0.0589; annual turnover 2.57× → 2.43×. On USDJPY the boost peaked at 5.81× and fired on 88 days in the last 2 years.</li>
+          <li class="issue"><b>Honest caveat</b>On its own, a simple 1x t+10 SNR strategy was not better: Sharpe 0.62 (v2) vs. 0.59 (v3). The gain is a calibrated uncertainty and faster turns, which the trading rules then use; it is not a standalone return boost.</li>
+        </ul>
+        <figure>
+          <img src="assets/stage5_unified_3_akf.png" alt="USDJPY t+10: adaptive filter with ±1 posterior std band and days with boosted process noise">
+          <figcaption><b>Dots mark days where surprises boosted Q; the band is the ±1σ uncertainty behind the SNR.</b><span>USDJPY t+10, last 2 years.</span></figcaption>
+        </figure>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 2 GARCH ============ -->
+<section class="ch" id="garch">
+  <div class="kicker">2 · Track B · GARCH</div>
+  <h2>Five GARCH candidates, 44 refits each: the simplest fat-tailed model won</h2>
+  <p class="lead">Each quarter, every model is re-estimated by maximum likelihood on all data before the quarter, then forecasts 1-day volatility and 99% VaR out-of-sample: 5 models × 4 pairs × 44 folds = 880 fits, judged on 11,310 out-of-sample pair-days.</p>
+
+  <div class="vtrack">
+    <article class="vcard" id="g-v1">
+      <div class="vcard-h"><span class="ver">v1</span><h3>Gaussian GARCH under-covers the tails: too many 99% breaches</h3><span class="metric">breach <b>1.34%</b> · Kupiec p <b>0.000</b></span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>GARCH(1,1) with normal innovations, refit every quarter.</li>
+          <li class="issue"><b>Problem</b>FX daily returns are fat-tailed: excess kurtosis 2.07 (EURUSD) to 4.11 (USDJPY). Normal 99% VaR was breached on 1.34% of days instead of 1%, and the Kupiec coverage test rejects it (p = 0.0000). Mean BIC 5287.99, the worst of the five.</li>
+          <li class="fix"><b>Fix → v2/v3</b>Student-t innovations with an estimated degrees-of-freedom ν. The t-model's mean BIC drops by 103 to 5184.75.</li>
+        </ul>
+        <figure>
+          <img src="assets/stage6_unified_1_normal_vs_t.png" alt="USDJPY 2020–2026: normal versus Student-t 99% VaR bands and breaches">
+          <figcaption><b>USDJPY 2020–2026: 30 breaches with normal VaR vs. 17 with Student-t.</b><span>Red dots: breaches the normal model missed.</span></figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="vcard" id="g-v2">
+      <div class="vcard-h"><span class="ver">v2</span><h3>Adding macro inputs and asymmetry fitted noise, not risk</h3><span class="metric">BIC <b>5189–5197</b> vs. 5185</span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>Three richer t-models: GARCH-X (business-conditions index ADS and VIX as extra variance drivers), GJR-GARCH-X (extra variance after negative moves) and EGARCH (log-variance with a sign term).</li>
+          <li class="issue"><b>Problem</b>The ADS coefficient collapsed to ≈0 on all 4 pairs in the latest fold; the extra parameters only raised BIC. The GJR asymmetry flips sign with the quote direction (AUDUSD +0.026, USDCAD −0.029), so it describes how a pair is quoted, not how USD risk behaves. EGARCH left the most volatility clustering in its residuals (lag-1 autocorrelation of z² 0.0250 vs. 0.0070).</li>
+          <li class="fix"><b>Fix → v3</b>Drop the extra terms. In USD terms a move's variance does not depend on its sign, so a symmetric model is the right default.</li>
+        </ul>
+        <figure>
+          <img src="assets/stage6_unified_2_asym_vs_sym.png" alt="USDJPY 2024–2025: asymmetric and symmetric 99% VaR bands almost overlap">
+          <figcaption><b>Even in the 2024 yen carry unwind, the asymmetric bands add almost nothing.</b><span>USDJPY 2024-01 → 2025-06: GJR, EGARCH and symmetric GARCH-t.</span></figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="vcard final" id="g-v3">
+      <div class="vcard-h"><span class="ver">v3</span><h3>Symmetric GARCH(1,1)-t: 5 parameters, best BIC, correct 99% coverage</h3><span class="metric">breach <b>1.02%</b> · Kupiec p <b>0.80</b></span></div>
+      <div class="vcard-b">
+        <ul class="vsteps">
+          <li><b>What we did</b>GARCH(1,1) with Student-t innovations, parameters (μ, ω, α, β, ν), fit per pair and quarter on USD-denominated returns. Added a <b>signed</b> portfolio VaR that nets long-USD against short-USD positions using a rolling correlation of the GARCH residuals.</li>
+          <li class="fix"><b>Result</b>100% of 176 fits converged; lowest mean BIC (5184.75); 99% VaR breached on 1.0168% of days (Kupiec p = 0.8001); residual clustering cut from 0.1144 to 0.0070. USDJPY needs the fattest tail (ν = 4.74 in the latest fold).</li>
+          <li class="fix"><b>Portfolio</b>Long EURUSD (short USD) and long USDJPY (long USD) now partly offset instead of adding up: a USD-neutral book has 51% lower VaR than an all-long-USD book of the same size.</li>
+        </ul>
+        <figure>
+          <img src="assets/stage6_unified_3_winner.png" alt="USDJPY 2016–2026 daily returns inside the GARCH-t ±99% VaR envelope">
+          <figcaption><b>USDJPY 2016–2026: 25 of 2,828 days outside the band (0.88%).</b><span>Across all 4 pairs the breach rate is 1.0168%.</span></figcaption>
+        </figure>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 3 DESIGN ============ -->
+<section class="ch" id="design">
+  <div class="kicker">3 · Final design</div>
+  <h2>Three formulas carry the whole layer</h2>
+  <p class="lead">The adaptive Kalman update, the GARCH-t variance and VaR, and the signed portfolio VaR. Code is copied from the repository and trimmed.</p>
+
+  <article class="card r" id="d-akf">
+    <div class="card-h"><span class="tag">Kalman</span><h3>Adaptive filter: surprises speed it up, uncertain forecasts slow it down</h3></div>
+    <p class="why">Each day the filter predicts the signal, compares it with the new forecast, and moves part of the way. The innovation \(v_t\) measures the surprise. If recent surprises are bigger than the filter expects (NIS above 1), <i>Q</i> is multiplied by up to 15 so the filter catches up. If today's forecast is less certain than usual (entropy above its average), <i>R</i> grows and the filter trusts it less. The output is the <strong>SNR</strong>: filtered signal divided by its own standard deviation.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$\hat x_{t|t-1}=\phi_h\,\hat x_{t-1|t-1},\quad R_t=R_0\,\hat\sigma^2_{t-1}\,e^{\gamma\,(H_t-\bar H_{t-1})},\quad v_t=z_t-\hat x_{t|t-1}$$
+        $$\bar\epsilon_t = 0.75\,\bar\epsilon_{t-1}+0.25\,\frac{v_t^2}{P^{\text{base}}_{t|t-1}+R_t},\qquad Q_t=\operatorname{clip}(\bar\epsilon_t,\,1,\,15)\cdot Q^{\text{base}}_t$$
+        $$K_t=\frac{P_{t|t-1}}{P_{t|t-1}+R_t},\quad \hat x_{t|t}=\hat x_{t|t-1}+K_t v_t,\quad \text{SNR}_t=\frac{\hat x_{t|t}}{\sqrt{P_{t|t}}}$$</div>
+        <div class="params"><span><i>φ_h</i>e<sup>−1/max(h,2)</sup></span><span><i>q_scale</i>0.15</span><span><i>R₀</i>1.5</span><span><i>γ</i>2.5</span><span><i>nis_alpha</i>0.25</span><span><i>Q boost max</i>15×</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">x_pred = phi * x_prev
+q_base = q_scale * max(<span class="k">1.0</span> - phi * phi, <span class="k">1e-4</span>) * var_ewma
+p_base = (phi * phi) * p_prev + q_base
+r_t = r_base * var_ewma * np.exp(entropy_gamma * (ht - ent_ewma))
+v_t = zt - x_pred                              <span class="c"># innovation</span>
+nis_base = (v_t * v_t) / (p_base + r_t)        <span class="c"># surprise vs. expected</span>
+nis_ewma = (<span class="k">1</span> - nis_alpha) * nis_ewma + nis_alpha * min(nis_base, <span class="k">4.0</span> * q_max_mult)
+q_mult_t = np.clip(nis_ewma / nis_threshold, <span class="k">1.0</span>, q_max_mult)
+p_pred = (phi * phi) * p_prev + q_base * q_mult_t
+kt = p_pred / (p_pred + r_t)
+x_curr = x_pred + kt * v_t
+p_curr = (<span class="k">1.0</span> - kt) * p_pred
+<span class="c"># ... after the loop:  kalman_snr = k_score / (k_std + 1e-8)</span></pre>
+        <div class="src">fx_models/alpha/tools/kalman.py · _filter_1d() · run_causal_kalman_filter()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>USDJPY t+10 on 13 Nov 2026: raw score 0.137 lands far above the filter's prediction → NIS 4.63 → Q boosted 2.91× → filtered score 0.0549 ± 0.0149 → <strong>SNR = 3.69 (strong long)</strong></div>
+  </article>
+
+  <article class="card b" id="d-garch">
+    <div class="card-h"><span class="tag">GARCH</span><h3>GARCH(1,1)-t: tomorrow's volatility from today's shock, VaR from a fat-tailed quantile</h3></div>
+    <p class="why">Tomorrow's variance is a long-run level plus a fraction of today's squared surprise plus most of today's variance. The 99% VaR uses the Student-t quantile, rescaled to unit variance; with ν ≈ 4.7 (USDJPY) it is <strong>12.5% wider</strong> than the normal quantile.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$r_t=\mu+\varepsilon_t,\quad \varepsilon_t=\sigma_t z_t,\quad z_t\sim t_\nu\ \text{(unit variance)}$$
+        $$\sigma^2_{t+1}=\omega+\alpha\,\varepsilon_t^2+\beta\,\sigma_t^2,\qquad \alpha+\beta<1$$
+        $$\text{VaR}^{99}_{t+1}=\Big|\,t_{0.01}(\nu)\sqrt{\tfrac{\nu-2}{\nu}}\,\Big|\cdot\hat\sigma_{t+1}$$</div>
+        <div class="params"><span><i>parameters</i>μ, ω, α, β, ν</span><span><i>refit</i>quarterly, expanding window</span><span><i>sample</i>from 2009</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">eps = r - mu
+drive = omega + alpha * (eps ** <span class="k">2</span>)
+sig2[<span class="k">0</span>] = s0
+sig2[<span class="k">1</span>:], _ = lfilter([<span class="k">1.0</span>], [<span class="k">1.0</span>, -beta], drive, zi=[beta * s0])
+
+<span class="k">def</span> var_quantile(alpha_level=<span class="k">0.01</span>, nu=np.inf):
+    <span class="k">if</span> np.isinf(nu):
+        <span class="k">return</span> norm.ppf(alpha_level)
+    <span class="k">return</span> student_t.ppf(alpha_level, nu) * np.sqrt((nu - <span class="k">2.0</span>) / nu)
+
+var99 = abs(q) * np.sqrt(sig2) / <span class="k">100.0</span></pre>
+        <div class="src">fx_models/alpha/tools/garch.py · filter_sigma2() · var_quantile()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>USDJPY, latest fold: α = 0.069, β = 0.924, ν = 4.74 → unit-variance t quantile 2.62 vs. normal 2.33 → <strong>VaR = 2.62 × σ̂</strong></div>
+  </article>
+
+  <article class="card b" id="d-pvar">
+    <div class="card-h"><span class="tag">Portfolio VaR</span><h3>Signed portfolio VaR: hedges count as hedges</h3></div>
+    <p class="why">Each pair's VaR is multiplied by its <strong>signed</strong> position (positive = long the base currency) and combined with a correlation matrix estimated from yesterday's GARCH residuals (60-day half-life, 5% shrinkage toward identity). The earlier version used |position|, so a hedged book looked as risky as a one-way bet. This number feeds risk control A (VaR cap) in chapter 4.</p>
+    <div class="card-b">
+      <div>
+        <div class="lbl">Formula</div>
+        <div class="math">$$C_t=\lambda C_{t-1}+(1-\lambda)\,z_{t-1}z_{t-1}^{\top},\quad \lambda=0.5^{1/60}$$
+        $$R_t=0.95\,\operatorname{corr}(C_t)+0.05\,I,\qquad v_{t,i}=w_{t,i}\cdot\text{VaR}^{99}_{t-1,i}$$
+        $$\text{VaR}^{99}_{\text{port},t}=\sqrt{\max\!\big(v_t^{\top}R_t\,v_t,\;0\big)}$$</div>
+        <div class="params"><span><i>corr half-life</i>60 d</span><span><i>shrinkage</i>0.05</span><span><i>z clip</i>±8</span></div>
+      </div>
+      <div>
+        <div class="lbl">Code</div>
+<pre class="code">lam = <span class="k">0.5</span> ** (<span class="k">1.0</span> / corr_halflife)
+<span class="k">for</span> t <span class="k">in</span> range(n_days):
+    z_t = z_prev[t]                            <span class="c"># lagged residuals</span>
+    c_cov = lam * c_cov + (<span class="k">1.0</span> - lam) * np.outer(z_t, z_t)
+    diag = np.sqrt(np.maximum(np.diag(c_cov), <span class="k">1e-12</span>))
+    r_t = c_cov / np.outer(diag, diag)
+    r_t = (<span class="k">1.0</span> - corr_shrinkage) * r_t + corr_shrinkage * eye_p
+    v_t = pos_arr[t] * var_prev[t]             <span class="c"># signed</span>
+    port_var99_1d[t] = math.sqrt(max(v_t @ r_t @ v_t, <span class="k">0.0</span>))</pre>
+        <div class="src">fx_models/alpha/tools/garch.py · compute_usd_portfolio_var()</div>
+      </div>
+    </div>
+    <div class="ex"><b>Example</b>Same $1 gross, 2016–2026 average: all-long-USD [−0.25, −0.25, +0.25, +0.25] → 0.953%; USD-neutral [+0.25, −0.25, +0.25, −0.25] → <strong>0.466% (−51%)</strong></div>
+  </article>
+</section>
+
+<!-- ============ 4 RESULTS ============ -->
+<section class="ch" id="results">
+  <div class="kicker">4 · Results · out-of-sample 2016-01 → 2026-11</div>
+  <h2>Filtering helps most where we trade (t+10); GARCH-t is the only well-calibrated, parsimonious risk model</h2>
+
+  <div class="sub-h"><h3>4.1 · Kalman filter across all 7 horizons</h3><span class="note">Final v3 filter, 4 pairs pooled</span></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Horizon</th><th>Raw IC</th><th>Kalman IC</th><th>IC change</th><th>Sign flips cut</th><th>Mean NIS</th><th>Days with Q boost</th><th style="text-align:left">Use downstream</th></tr></thead>
+      <tbody>
+        <tr><td>t+1</td><td>0.0184</td><td>0.0196</td><td>+0.0012</td><td>45.6%</td><td>1.224</td><td>44.4%</td><td style="text-align:left">—</td></tr>
+        <tr><td>t+3</td><td>0.0338</td><td>0.0313</td><td><span style="color:var(--neg)">−0.0025</span></td><td>46.6%</td><td>1.295</td><td>44.2%</td><td style="text-align:left">Rule 1 fast leg (weight 0.35)</td></tr>
+        <tr><td>t+5</td><td>0.0313</td><td>0.0313</td><td>0.0000</td><td>58.4%</td><td>1.036</td><td>38.4%</td><td style="text-align:left">—</td></tr>
+        <tr class="hl"><td>t+10</td><td>0.0449</td><td>0.0589</td><td>+0.0140 (+31%)</td><td>65.7%</td><td>0.931</td><td>32.4%</td><td style="text-align:left">Rule 1 anchor leg (weight 0.65)</td></tr>
+        <tr><td>t+20</td><td>0.0607</td><td>0.0714</td><td>+0.0107</td><td>74.8%</td><td>0.831</td><td>26.5%</td><td style="text-align:left">—</td></tr>
+        <tr><td>t+40</td><td>0.1411</td><td>0.1510</td><td>+0.0099</td><td>75.7%</td><td>0.787</td><td>23.6%</td><td style="text-align:left">—</td></tr>
+        <tr><td>t+60</td><td>0.1688</td><td>0.1806</td><td>+0.0118</td><td>79.3%</td><td>0.780</td><td>23.6%</td><td style="text-align:left">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">IC = Spearman rank correlation with the realized h-day return. Flips = share of daily sign changes removed vs. the raw score. NIS near 1 means the filter's uncertainty matches its actual errors; short horizons stay above 1 (forecasts there are noisier than the model assumes), long horizons below 1. The filter improves IC at 5 of 7 horizons; at t+3 it costs a little.</p>
+
+  <div class="figs two" style="margin-top:14px">
+    <figure>
+      <img src="assets/ch3_akf_calibration.png" alt="Mean NIS by horizon with target 1.0, and IC before versus after filtering">
+      <figcaption><b>Left: the v3 filter is near the calibration target at t+5 to t+20; v2 was at 1.31. Right: filtering raises IC at most horizons.</b><span>Values from the table above.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="assets/stage5_unified_4_all_pairs.png" alt="All four pairs, t+10 raw score versus filtered score with uncertainty band, last two years">
+      <figcaption><b>All 4 pairs: the filtered score follows the trend and ignores daily spikes.</b><span>t+10, last 2 years; boxes show the SNR on 13 Nov 2026 (USDJPY +3.69, USDCAD +1.92, EURUSD +0.31, AUDUSD −0.13).</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="sub-h"><h3>4.2 · GARCH: five models, 44 quarterly refits, out-of-sample diagnostics</h3><span class="note">Mean over 4 pairs × 44 folds; diagnostics on 11,310 pair-days</span></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Model</th><th>Parameters</th><th>Converged</th><th>Mean BIC</th><th>Mean ν</th><th>Residual clustering (acf₁ z²)</th><th>99% VaR breach</th><th>Kupiec p</th><th style="text-align:left">Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>GARCH-N (normal)</td><td>4</td><td>100%</td><td>5287.99</td><td>∞</td><td>0.0085</td><td><span style="color:var(--neg)">1.3439%</span></td><td><span style="color:var(--neg)">0.0000</span></td><td style="text-align:left">Rejected: tails too thin</td></tr>
+        <tr class="hl"><td>GARCH-t (symmetric)</td><td>5</td><td>100%</td><td>5184.75</td><td>9.00</td><td>0.0070</td><td>1.0168%</td><td>0.8001</td><td style="text-align:left">Selected</td></tr>
+        <tr><td>GARCH-X-t (+ADS, VIX)</td><td>7</td><td>100%</td><td>5194.19</td><td>9.33</td><td>0.0071</td><td>0.9593%</td><td>0.5359</td><td style="text-align:left">Dropped: ADS term ≈ 0</td></tr>
+        <tr><td>GJR-GARCH-X-t</td><td>8</td><td>99.43%</td><td>5196.75</td><td>9.44</td><td>0.0171</td><td>0.9947%</td><td>0.9360</td><td style="text-align:left">Dropped: asymmetry flips with quote</td></tr>
+        <tr><td>EGARCH-t</td><td>6</td><td>100%</td><td>5189.35</td><td>9.15</td><td>0.0250</td><td>1.0433%</td><td>0.5155</td><td style="text-align:left">Dropped: most residual clustering</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Raw squared returns have lag-1 autocorrelation 0.1144; a good volatility model should leave close to zero in z². Breach = average of long-side and short-side 99% VaR exceedances (target 1%). Kupiec p &gt; 0.05 means the breach count is consistent with 1%. Three richer models also pass coverage, but none beats GARCH-t on BIC and clustering at the same time.</p>
+
+  <div class="figs two" style="margin-top:14px">
+    <figure>
+      <img src="assets/stage6_garch_acf_real.png" alt="Autocorrelation of squared returns versus GARCH-t standardized squared residuals, lags 1 to 10">
+      <figcaption><b>GARCH-t removes volatility clustering at all 10 lags.</b><span>Red: raw r²; blue: standardized z² after GARCH-t. 4-pair mean, 2016–2026.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="assets/stage6_unified_4_portfolio_var.png" alt="1-day 99% portfolio VaR: all-long-USD versus USD-neutral, 2016–2026">
+      <figcaption><b>Signed VaR rewards hedging: USD-neutral 0.466% vs. all-long-USD 0.953% on average.</b><span>Same $1 gross exposure; maximum 2.10% (all-long, late 2022) vs. 1.07% (neutral).</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ APPENDIX ============ -->
+<section class="ch" id="appendix">
+  <div class="kicker">A · Appendix</div>
+  <h2>Reference</h2>
+
+  <details class="appx">
+    <summary>Kalman t+10: static (v2) vs. adaptive (v3) filter, full diagnostics</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>t+10 variant</th><th>Kalman IC</th><th>Mean NIS</th><th>Median NIS</th><th>Q boost days</th><th>Flips cut</th><th>1x Sharpe</th><th>1x ann. return</th><th>1x max DD</th><th>Turnover / yr</th></tr></thead>
+        <tbody>
+          <tr><td>v2 static (Q boost max 1, fold-boundary boost 1.5)</td><td>0.0583</td><td>1.3098</td><td>0.5345</td><td>0.0%</td><td>64.90%</td><td>0.620</td><td>1.21%</td><td>−4.45%</td><td>2.57×</td></tr>
+          <tr class="hl"><td>v3 adaptive (Q boost max 15, no boundary boost)</td><td>0.0589</td><td>0.9306</td><td>0.4702</td><td>32.44%</td><td>65.69%</td><td>0.591</td><td>1.20%</td><td>−4.79%</td><td>2.43×</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="padding:0 12px">Raw t+10 IC = 0.0449 in both rows. 1x = a simple benchmark: weight = 0.25·tanh(max(|SNR|−1, 0)/3.5), 0.05 rebalance threshold, 1 bp cost; not the chapter-4 strategy.</p>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>Kalman state on the last day (13 Nov 2026, t+10)</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>Pair</th><th>Raw score</th><th>Filtered score</th><th>Std</th><th>SNR</th><th>NIS</th><th>Q boost</th><th>Entropy</th></tr></thead>
+        <tbody>
+          <tr><td>AUDUSD</td><td>−0.0126</td><td>−0.0018</td><td>0.0138</td><td>−0.13</td><td>0.044</td><td>1.00×</td><td>0.981</td></tr>
+          <tr><td>EURUSD</td><td>−0.0022</td><td>+0.0036</td><td>0.0115</td><td>+0.31</td><td>0.020</td><td>1.00×</td><td>0.933</td></tr>
+          <tr><td>USDCAD</td><td>+0.0189</td><td>+0.0092</td><td>0.0048</td><td>+1.92</td><td>0.319</td><td>1.00×</td><td>0.923</td></tr>
+          <tr class="hl"><td>USDJPY</td><td>+0.1374</td><td>+0.0549</td><td>0.0149</td><td>+3.69</td><td>4.627</td><td>2.91×</td><td>0.926</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>Return tails and latest GARCH-t parameters by pair</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>Pair</th><th>Excess kurtosis (2009–2026)</th><th>Ann. vol</th><th>ω</th><th>α</th><th>β</th><th>α+β</th><th>ν</th><th>GJR γ (dropped model)</th></tr></thead>
+        <tbody>
+          <tr><td>AUDUSD</td><td>2.83</td><td>11.0%</td><td>0.00381</td><td>0.0442</td><td>0.9475</td><td>0.9917</td><td>8.99</td><td>+0.0262</td></tr>
+          <tr><td>EURUSD</td><td>2.07</td><td>8.5%</td><td>0.00098</td><td>0.0427</td><td>0.9545</td><td>0.9972</td><td>8.61</td><td>+0.0184</td></tr>
+          <tr><td>USDCAD</td><td>2.18</td><td>8.0%</td><td>0.00096</td><td>0.0448</td><td>0.9517</td><td>0.9965</td><td>10.06</td><td>−0.0290</td></tr>
+          <tr><td>USDJPY</td><td>4.11</td><td>9.3%</td><td>0.00406</td><td>0.0688</td><td>0.9235</td><td>0.9923</td><td>4.74</td><td>+0.0009</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="padding:0 12px">Parameters from the latest fold (2026Q4); returns in %, so ω is in %². USD is the quote currency in AUDUSD and EURUSD but the base currency in USDCAD and USDJPY, which is why the GJR sign differs.</p>
+    </div>
+  </details>
+
+  <details class="appx">
+    <summary>Static portfolio VaR benchmark</summary>
+    <div class="in tbl-wrap" style="border:none">
+      <table>
+        <thead><tr><th>Book [AUDUSD, EURUSD, USDCAD, USDJPY]</th><th>Net USD exposure</th><th>Mean 1-day σ</th><th>Mean 1-day 99% VaR</th><th>Max 1-day 99% VaR</th></tr></thead>
+        <tbody>
+          <tr><td>All-long-USD [−0.25, −0.25, +0.25, +0.25]</td><td>1.0</td><td>0.381%</td><td>0.953%</td><td>2.103%</td></tr>
+          <tr class="hl"><td>USD-neutral [+0.25, −0.25, +0.25, −0.25]</td><td>0.0</td><td>0.184%</td><td>0.466%</td><td>1.065%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+</div>
+
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<script>
+(function(){
+  // lightbox
+  var lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(function(im){
+    im.addEventListener('click',function(){ lbi.src = im.src; lbi.alt = im.alt; lb.classList.add('on'); });
+  });
+  lb.addEventListener('click',function(){ lb.classList.remove('on'); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') lb.classList.remove('on'); });
+
+  // chapter nav highlight
+  var links = Array.prototype.slice.call(document.querySelectorAll('#chnav a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function onScroll(){
+    var y = window.scrollY + 90, idx = 0;
+    secs.forEach(function(s,i){ if(s && s.offsetTop <= y) idx = i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // KaTeX
+  window.addEventListener('load', function(){
+    if (window.renderMathInElement) renderMathInElement(document.body, {
+      delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],
+      throwOnError:false
+    });
+  });
+})();
+</script>
+<script>
+/* Single source for headline backtest numbers shown on several pages.
+ * Usage: <span data-r="ret15">+667%</span> — the text inside is the fallback and is
+ * overwritten from FX_RESULTS on load. Update numbers HERE after re-running the backtest.
+ * Source: system/strategy.py + gateway/risk_gateway.py on dataset/predictions/step5|step6,
+ * dual-expert 50/50 forecasts, OOS 2016-01-04 → 2026-11-13, $10,000 start, net of costs.
+ */
+window.FX_RESULTS = {
+  ret15: "+667%", ret15_exact: "+667.23%", eq15: "$76,723", sharpe15: "0.96", mdd15: "−28.6%",
+  ret25: "+1,940%", ret25_exact: "+1,939.86%", eq25: "$203,986", sharpe25: "0.98", mdd25: "−40.5%",
+  sharpe_pair: "0.96 / 0.98",
+  years_pos: "10", years_total: "11",
+  // leverage multiplier L = 1, same rules and risk controls (avg gross exposure 0.22× equity)
+  base1x_ret: "+16.2%", base1x_cagr: "1.35%", base1x_mdd: "−2.44%", base1x_gross: "0.22×",
+  avg_lev15: "3.3×", avg_lev25: "5.3×",
+  mdd2425_15: "−20.7%", mdd2425_25: "−33.6%"
+};
+(function () {
+  function fill() {
+    document.querySelectorAll("[data-r]").forEach(function (el) {
+      var v = window.FX_RESULTS[el.getAttribute("data-r")];
+      if (v != null) el.textContent = v;
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fill);
+  else fill();
+})();
+
+</script>
+<script>
+/* Presentation sidebar + prev/next pager (portfolio build of the FX suite). */
+(function () {
+  "use strict";
+  const isEn = document.documentElement.lang === "en";
+  const t = (en, zh) => (isEn ? en : zh);
+  const base = (isEn ? "" : "/zh") + "/fx-quant-trading-details/";
+  const caseStudy = (isEn ? "" : "/zh") + "/projects/fx-quant-trading/";
+  const current = (window.location.pathname.match(/fx-quant-trading-details\/([a-z0-9_]+)/) || [])[1] || "overview";
+  const chapters = [
+    { slug: "overview", label: t("Home · Problem & system", "首页 · 问题与系统结构") },
+    { slug: "data", label: t("1 · Data & factors", "1 · 数据与因子") },
+    { slug: "model", label: t("2 · Forecast model", "2 · 预测模型") },
+    { slug: "state_risk", label: t("3 · Confidence & risk (Kalman · GARCH)", "3 · 可信度与风险（Kalman · GARCH）") },
+    { slug: "strategy", label: t("4 · Trading & risk control", "4 · 交易与风控") }
+  ];
+  const href = c => base + c.slug + "/";
+
+  const sidebarHtml = `
+    <div class="sb-head">
+      <span class="sb-brand">${t("FX Quant Trading", "外汇量化交易")}</span>
+      <button type="button" class="sb-close" id="suiteSbClose">${t("Hide ✕", "收起 ✕")}</button>
+    </div>
+    <a class="sb-home-btn" data-href="${caseStudy}">${t("← Case study", "← 返回项目页")}</a>
+    <div class="sb-section-lbl">${t("Chapters", "章节")}</div>
+    <ul class="sb-portals">
+      ${chapters.map(c => `<li><a data-href="${href(c)}" class="${c.slug === current ? "sb-portal-active" : ""}">${c.label}</a></li>`).join("")}
+    </ul>`;
+
+  function pagerHtml() {
+    const idx = chapters.findIndex(c => c.slug === current);
+    if (idx < 0) return "";
+    const prev = chapters[idx - 1];
+    const next = chapters[idx + 1];
+    return `<nav class="suite-pager" aria-label="${t("Chapter navigation", "章节导航")}">
+      ${prev ? `<a class="pg-prev" data-href="${href(prev)}"><small>${t("Previous", "上一章")}</small>← ${prev.label}</a>` : "<span></span>"}
+      ${next ? `<a class="pg-next" data-href="${href(next)}"><small>${t("Next", "下一章")}</small>${next.label} →</a>` : "<span></span>"}
+    </nav>`;
+  }
+
+  function mountSidebar() {
+    if (document.getElementById("suiteShell")) return;
+    const shell = document.createElement("div");
+    shell.className = "suite-shell";
+    shell.id = "suiteShell";
+    const aside = document.createElement("aside");
+    aside.className = "suite-sidebar";
+    aside.id = "suiteSidebar";
+    aside.innerHTML = sidebarHtml;
+    const main = document.createElement("div");
+    main.className = "suite-main";
+    while (document.body.firstChild) main.appendChild(document.body.firstChild);
+    const pager = pagerHtml();
+    if (pager) (main.querySelector(".wrap") || main).insertAdjacentHTML("beforeend", pager);
+
+    const inlineToggle = main.querySelector("#sidebarToggle");
+    let fab = null;
+    if (!inlineToggle) {
+      fab = document.createElement("button");
+      fab.type = "button";
+      fab.className = "suite-sb-fab";
+      fab.id = "suiteSbFab";
+      fab.textContent = t("☰ Menu", "☰ 导航");
+      document.body.appendChild(fab);
+    }
+    shell.appendChild(aside);
+    shell.appendChild(main);
+    document.body.appendChild(shell);
+    // links are built with data-href so the static link checker does not parse template strings
+    shell.querySelectorAll("a[data-href]").forEach(a => a.setAttribute("href", a.getAttribute("data-href")));
+
+    function setCollapsed(collapsed) {
+      document.body.classList.toggle("suite-sb-collapsed", collapsed);
+      if (inlineToggle) inlineToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }
+    const closeBtn = document.getElementById("suiteSbClose");
+    if (closeBtn) closeBtn.addEventListener("click", () => setCollapsed(true));
+    if (fab) fab.addEventListener("click", () => setCollapsed(false));
+    if (inlineToggle) inlineToggle.addEventListener("click", () => setCollapsed(!document.body.classList.contains("suite-sb-collapsed")));
+    setCollapsed(true);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSidebar);
+  else mountSidebar();
+})();
+
+</script>
+</body>
+</html>
