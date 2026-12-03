@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobApply State &amp; Data</title>
+<style>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared styles of the JobApply architecture suite: copied verbatim into every page, never edited per page. */
+
+/* ---------- 1. Colors and sizes ---------- */
+:root {
+  --bg: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink: #17251F;
+  --muted: #526159;
+  --border: #C5D0C8;
+  --border-light: #DCE3DD;
+  --soft: #F1F4F1;
+  --forest: #21634B;
+  --forest-wash: #EDF3EE;
+  --slate: #2F4A60;
+  --slate-wash: #EBF0F4;
+  --ochre: #8A6A2E;
+  --ochre-wash: #F6EFDF;
+  --risk: #9B3B2E;
+  --risk-wash: #F7E9E6;
+  --shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 4px 12px rgba(23, 37, 31, .05);
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+    --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+    --forest: #5FB08E; --forest-wash: #1E3329;
+    --slate: #8CB0CF; --slate-wash: #1F2C38;
+    --ochre: #D2AE67; --ochre-wash: #352C1A;
+    --risk: #E08B7C; --risk-wash: #3A2320;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --surface: #1A221E; --ink: #E3EAE5; --muted: #9DB0A5;
+  --border: #3A4A42; --border-light: #2C3832; --soft: #212B26;
+  --forest: #5FB08E; --forest-wash: #1E3329;
+  --slate: #8CB0CF; --slate-wash: #1F2C38;
+  --ochre: #D2AE67; --ochre-wash: #352C1A;
+  --risk: #E08B7C; --risk-wash: #3A2320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+/* Tone classes: set --fc (foreground) and --fw (wash) for nodes, badges and cards */
+.tone-forest { --fc: var(--forest); --fw: var(--forest-wash); }
+.tone-slate  { --fc: var(--slate);  --fw: var(--slate-wash); }
+.tone-ochre  { --fc: var(--ochre);  --fw: var(--ochre-wash); }
+.tone-ink    { --fc: var(--ink);    --fw: var(--soft); }
+.tone-muted  { --fc: var(--muted);  --fw: var(--soft); }
+.tone-risk   { --fc: var(--risk);   --fw: var(--risk-wash); }
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.65 var(--font);
+}
+a { color: var(--slate); }
+code, .path { font-family: var(--mono); font-size: .86em; }
+code { background: var(--soft); border: 1px solid var(--border-light); border-radius: 4px; padding: 0 .3em; }
+.path { color: var(--forest); word-break: break-all; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px 64px; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+h3 { font-size: 1rem; margin: 18px 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+
+/* ---------- 3. Top: suite navigation + page header ---------- */
+.suite-nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface); border-bottom: 1px solid var(--border-light);
+}
+.suite-nav .inner {
+  max-width: 1320px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; gap: 4px; overflow-x: auto;
+}
+.suite-nav .brand { font-weight: 700; margin-right: 12px; white-space: nowrap; }
+.suite-nav a {
+  padding: 12px 10px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; font-size: .92rem;
+}
+.suite-nav a:hover { color: var(--ink); }
+.suite-nav a[aria-current="page"] { color: var(--forest); border-bottom-color: var(--forest); font-weight: 600; }
+.suite-nav .spacer { flex: 1; }
+.btn {
+  font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--soft); }
+.btn:focus-visible, .tabs a:focus-visible, .suite-nav a:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+header.page-head { padding: 28px 0 8px; }
+header.page-head h1 { font-size: 1.6rem; }
+header.page-head .sub { color: var(--muted); max-width: 860px; margin-top: 8px; }
+
+/* ---------- 4. In-page tabs ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 18px 0 20px; overflow-x: auto; }
+.tabs a {
+  padding: 8px 14px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); background: var(--surface); border-color: var(--border); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ---------- 5. Diagram left, details right ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+.diagram-box {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px;
+}
+.diagram-box .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: .85rem; }
+.diagram-box svg { display: block; width: 100%; height: auto; }
+.detail {
+  position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px; font-size: .92rem;
+}
+.detail .kick { display: flex; align-items: center; gap: 8px; color: var(--fc, var(--muted)); font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
+.detail .kick i { width: 10px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.detail h2 { margin: 6px 0 6px; font-size: 1.15rem; }
+.detail .paths { margin: 0 0 10px; padding: 0; list-style: none; }
+.detail .paths li { margin: 2px 0; }
+.detail .one { background: var(--fw, var(--soft)); border-left: 3px solid var(--fc, var(--border)); padding: 8px 10px; border-radius: 4px; }
+.detail h3 { font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+.detail ul { margin: 0; padding-left: 18px; }
+.detail li { margin: 3px 0; }
+.io { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; }
+.io b { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.io > div { min-width: 0; }
+/* Long code paths and identifiers may break anywhere in panels and tables so they never overflow */
+.detail code, .detail .path, .data-table code, .data-table .path { overflow-wrap: anywhere; }
+.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--muted); font-size: .82rem; }
+
+/* ---------- 6. SVG diagram elements (all colors via variables, dark mode follows) ---------- */
+.dg-node { cursor: pointer; outline: none; transition: opacity .15s; }
+.dg-node .card { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+.dg-node .stripe { fill: var(--fc, var(--muted)); }
+.dg-node .title { fill: var(--ink); font: 600 16px var(--font); }
+.dg-node .subtitle { fill: var(--muted); font: 12.5px var(--font); }
+.dg-node .chip rect { fill: var(--fw, var(--soft)); stroke: none; }
+.dg-node .chip text { fill: var(--fc, var(--muted)); font: 11.5px var(--mono); }
+.dg-node:hover .card, .dg-node:focus-visible .card { stroke: var(--fc); stroke-width: 2; }
+.dg-node.sel .card { stroke: var(--fc); stroke-width: 2.4; }
+.dg-edge path { fill: none; stroke: var(--border); stroke-width: 1.6; transition: opacity .15s; }
+.dg-edge.dashed path { stroke-dasharray: 5 4; }
+.dg-edge .elabel rect { fill: var(--bg); stroke: var(--border-light); }
+.dg-edge .elabel text { fill: var(--muted); font: 12px var(--font); }
+.dg-edge.hl path { stroke: var(--forest); stroke-width: 2.2; }
+.dg-edge.hl .elabel text { fill: var(--ink); }
+.dg-group rect { fill: none; stroke: var(--border); stroke-dasharray: 4 4; }
+.dg-group text { fill: var(--muted); font: 600 11px var(--font); letter-spacing: .05em; }
+.arrow-head { fill: var(--border); }
+.arrow-head.hl { fill: var(--forest); }
+.dim { opacity: .22; }
+
+/* ---------- 7. Legend ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .82rem; color: var(--muted); margin: 0 0 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; background: var(--fc, var(--muted)); }
+.legend i.line { height: 0; border-top: 2px solid var(--border); background: none; width: 22px; }
+.legend i.line.dashed { border-top-style: dashed; }
+
+/* ---------- 8. Cards, tables, badges ---------- */
+.section-card {
+  background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px 20px; margin: 0 0 16px;
+}
+.section-card > h3:first-child, .section-card > h2:first-child { margin-top: 0; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+a.section-card { display: block; color: inherit; text-decoration: none; border-top: 3px solid var(--fc, var(--border)); }
+a.section-card:hover { border-color: var(--fc, var(--border)); }
+a.section-card h3 { margin: 0 0 6px; color: var(--fc, var(--ink)); }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-table th, .data-table td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border-light); }
+.data-table th { background: var(--soft); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr.highlight-row td { background: var(--forest-wash); }
+.data-table tr.fail-row td { background: var(--risk-wash); }
+
+.badge { display: inline-block; font-size: .75rem; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 10px; color: var(--fc); background: var(--fw); white-space: nowrap; }
+.badge.done { --fc: var(--forest); --fw: var(--forest-wash); }
+.badge.open { --fc: var(--slate); --fw: var(--slate-wash); }
+.badge.deferred { --fc: var(--muted); --fw: var(--soft); }
+.badge.risk { --fc: var(--risk); --fw: var(--risk-wash); }
+
+/* Roadmap card: tried / what broke / how it was solved */
+.roadmap-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.roadmap-card > div { padding: 12px 16px; border-right: 1px solid var(--border-light); }
+.roadmap-card > div:last-child { border-right: none; }
+.roadmap-card .tried b { color: var(--slate); }
+.roadmap-card .broke b { color: var(--risk); }
+.roadmap-card .solved b { color: var(--forest); }
+.roadmap-card .head { grid-column: 1 / -1; padding: 10px 16px; border-bottom: 1px solid var(--border-light); border-right: none; font-weight: 600; background: var(--soft); }
+
+/* Fault card: symptom / root cause / fix */
+.fault-card { border-left: 4px solid var(--fc, var(--risk)); }
+.fault-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.fault-card dt { color: var(--muted); font-weight: 600; }
+.fault-card dd { margin: 0; }
+
+/* ---------- 9. Narrow screens ---------- */
+@media (max-width: 960px) {
+  .split { grid-template-columns: 1fr; }
+  .detail { position: static; max-height: none; }
+  .roadmap-card { grid-template-columns: 1fr; }
+  .roadmap-card > div { border-right: none; border-bottom: 1px solid var(--border-light); }
+}
+@media (max-width: 600px) {
+  .wrap, .suite-nav .inner { padding-left: 16px; padding-right: 16px; }
+  header.page-head h1 { font-size: 1.35rem; }
+  .io, .fault-card dl { grid-template-columns: 1fr; }
+}
+/* ==== SUITE SHARED END ==== */
+
+/* Portfolio integration: top bar and page pager */
+.pf-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  margin: 16px 0 0; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+.pf-topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 12.5px; line-height: 1.35; }
+.pf-btn:hover { border-color: var(--forest); background: var(--forest-wash); color: var(--ink); }
+.pf-btn-primary { background: var(--forest); border-color: var(--forest); color: var(--surface); }
+.pf-btn-primary:hover { background: var(--forest); color: var(--surface); filter: brightness(.9); }
+.pf-badge { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 9px;
+  background: var(--soft); border: 1px solid var(--border-light); border-radius: 6px; }
+.pf-pager { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border); display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pf-pager-card { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.pf-pager-card:hover { border-color: var(--forest); background: var(--forest-wash); }
+.pf-pager-card.next { text-align: right; }
+.pf-pager-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--forest); }
+.pf-pager-title { font-size: 13.5px; font-weight: 600; }
+@media (max-width: 760px) { .pf-pager { grid-template-columns: 1fr; } .pf-pager-card.next { text-align: left; } }
+</style>
+</head>
+<body>
+<nav class="suite-nav" data-page="state_and_data"></nav>
+
+<main class="wrap">
+<nav class="pf-topbar" aria-label="Architecture suite navigation"><div class="pf-topbar-group"><a class="pf-btn pf-btn-primary" href="/projects/job-apply-agent/">← JobApply Agent Case Study</a><a class="pf-btn" href="/">Portfolio</a></div><div class="pf-topbar-group"><span class="pf-badge">Page 5 / 5</span><a class="pf-btn" href="/zh/job-apply-agent-details/state_and_data/" hreflang="zh-CN" title="切换到中文版">中文</a></div></nav>
+  <header class="page-head">
+    <h1>State &amp; Data</h1>
+    <p class="sub">Every state a job passes through, from lead to closed, is stored in the frontmatter of its <code>job.md</code>. Each change first goes through <code>ApplicationStateMachine.next</code>; then <code>JobLedger</code> writes the file and appends to <code>events.jsonl</code>. Runtime state (running, queued, browser connection) is mostly held only in memory. All data is plain files under the storage root the user chooses. There is no database.</p>
+  </header>
+
+  <nav class="tabs">
+    <a data-tab="machine">Application state machine</a>
+    <a data-tab="enums">Other state enums</a>
+    <a data-tab="storage">Storage layout</a>
+    <a data-tab="extra">Job.extra</a>
+  </nav>
+
+  <!-- Application state machine -->
+  <section class="tab-panel" id="tab-machine">
+    <div class="legend">
+      <span class="tone-slate"><i></i>Lead lead_status</span>
+      <span class="tone-forest"><i></i>Preparing prep_state</span>
+      <span class="tone-ochre"><i></i>Post-submission phases</span>
+      <span class="tone-ink"><i></i>Closed outcome</span>
+      <span class="tone-muted"><i></i>Group node (stands for a set of states)</span>
+      <span><i class="line"></i>Transition (label: Transition · triggered by)</span>
+      <span><i class="line dashed"></i>Reopen (undo)</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>All edges inside the prep box are ChangePrepState; labels show only who triggers them. Hover to trace upstream/downstream, click for entry conditions</span>
+          <button class="btn" type="button" data-reset="sm">Reset</button>
+        </div>
+        <svg id="sm" aria-label="Application state machine: legal transitions between lead, preparing, post-submission and closed states"></svg>
+      </div>
+      <aside class="detail" id="sm-detail" aria-live="polite"></aside>
+    </div>
+
+    <h2>The seven Transitions</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Transition</th><th>From</th><th>To</th><th>Condition in the state machine</th><th>Callers in code (Actor)</th><th>Event type</th></tr></thead>
+        <tbody>
+          <tr><td><code>MarkLead(to, reason)</code></td><td>new / shortlisted / closed (lead)</td><td>new, shortlisted, skipped, closed</td><td>Per <code>LEAD_EDGES</code>; cannot mark converted; skipped requires a reason</td><td>USER: <code>PATCH /api/jobs/{id}/lead</code>, <code>/posting-closed</code> (while a lead); AGENT: research tool <code>update_lead</code> (<span class="path">backend/src/main/java/jobapply/tools/ResearchTools.java</span>)</td><td><code>lead_status_changed</code></td></tr>
+          <tr><td><code>Convert()</code></td><td>new / shortlisted</td><td>prep:preparing</td><td>Only new and shortlisted can convert</td><td>USER: start application (<code>JobThreadService.start</code>); a lead is converted first when marked submitted or apply failed / gave up</td><td><code>converted</code></td></tr>
+          <tr><td><code>ChangePrepState(to)</code></td><td>One of the 5 prep sub-states</td><td>Another prep sub-state</td><td>Per <code>PREP_EDGES</code>; USER can go straight to paused from any sub-state</td><td>AGENT: <code>settle</code> at the end of a run advances to needs_input / awaiting_review; SYSTEM: a run error moves to failed; USER: start, reply or interject returns to preparing, "Not submitted yet" moves to paused</td><td><code>prep_state_changed</code></td></tr>
+          <tr class="highlight-row"><td><code>MarkApplied(evidence)</code></td><td>Any prep sub-state</td><td>applied</td><td>Requires complete evidence, <code>Evidence.isComplete()</code></td><td>USER: <code>POST /api/jobs/{id}/submitted</code> or the workspace tool <code>mark_submitted</code> (evidence kind <code>user-reported</code>)</td><td><code>phase_changed</code></td></tr>
+          <tr><td><code>ChangePhase(to)</code></td><td>applied / screening / assessment / interview / offer</td><td>Another of screening, assessment, interview, offer</td><td>Cannot go to applied or closed, cannot stay in place; may skip ahead or move back</td><td>USER: follow-up segment <code>record_status</code>, approving a portal check proposal, derivation from hiring rounds (<code>RoundLedger</code>)</td><td><code>phase_changed</code></td></tr>
+          <tr><td><code>Close(outcome, reason)</code></td><td>prep or a post-submission phase</td><td>closed:&lt;outcome&gt;</td><td>Allowed source phases depend on the outcome (see the closed nodes); ghosted, apply_failed and gave_up are USER only; a lead cannot be closed</td><td>USER: every code path records USER (workspace buttons, <code>record_outcome</code>, <code>record_status</code>, a failed hiring round)</td><td><code>closed</code></td></tr>
+          <tr><td><code>Reopen(to, reason)</code></td><td>closed:apply_failed / closed:gave_up</td><td>The state saved in <code>reopen_to</code> in job.md</td><td>USER only; undoes only these two; can return to lead:new / lead:shortlisted, prep:*, or a post-submission phase</td><td>USER: <code>POST /api/jobs/{id}/reopen</code></td><td><code>reopened</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Actor has three values: <code>USER</code>, <code>AGENT</code>, <code>SYSTEM</code> (<span class="path">backend/src/main/java/jobapply/domain/Actor.java</span>). The state machine checks the Actor in only three places: ChangePrepState (USER can go straight to paused), Close (ghosted / apply_failed / gave_up) and Reopen. Everywhere else, whether a transition is allowed depends only on the state.</p>
+  </section>
+
+  <!-- Other state enums -->
+  <section class="tab-panel" id="tab-enums">
+    <h2>Job state (stored in job.md)</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Enum</th><th>Values</th><th>Defined in</th><th>Written by / used where</th></tr></thead>
+        <tbody>
+          <tr><td><code>LeadStatus</code></td><td>new, shortlisted, skipped, closed, converted</td><td><span class="path">backend/src/main/java/jobapply/domain/LeadStatus.java</span></td><td>Written to <code>lead_status</code> in <code>job.md</code> only through <code>JobLedger</code>; converted can only be reached through Convert</td></tr>
+          <tr><td><code>Phase</code></td><td>prep, applied, screening, assessment, interview, offer, closed; <code>AFTER_APPLIED</code> = applied to offer</td><td><span class="path">backend/src/main/java/jobapply/domain/Phase.java</span></td><td><code>phase</code> in <code>job.md</code> (present only after converted); <code>Phase.applySegment</code> decides whether the Job thread uses the <code>apply</code> or <code>followup</code> Mode</td></tr>
+          <tr><td><code>PrepState</code></td><td>preparing, needs_input, awaiting_review, paused, failed</td><td><span class="path">backend/src/main/java/jobapply/domain/PrepState.java</span></td><td><code>prep_state</code> in <code>job.md</code> (present only when phase=prep); old values are read through <code>fromStorage</code> (selected, needs_login, handoff_user, user_submitting, verification_pending, unconfirmed map to new values)</td></tr>
+          <tr><td><code>Outcome</code></td><td>accepted, declined, rejected, withdrawn, ghosted, not_submitted, posting_closed, apply_failed, gave_up</td><td><span class="path">backend/src/main/java/jobapply/domain/Outcome.java</span></td><td><code>outcome</code> in <code>job.md</code> (present only when phase=closed); <code>userMarked()</code> is true for apply_failed and gave_up</td></tr>
+          <tr><td><code>JobStatus</code> (record)</td><td>The four above plus <code>skip_reason</code> and <code>evidence</code>; <code>label()</code> such as <code>lead:new</code>, <code>prep:awaiting_review</code>, <code>closed:rejected</code></td><td><span class="path">backend/src/main/java/jobapply/domain/JobStatus.java</span></td><td>The constructor checks field combinations (for example, prep_state exists only when phase=prep), so an invalid combination cannot be built; <code>label()</code> is written to event from / to and to <code>reopen_to</code></td></tr>
+          <tr><td><code>JobBucket</code></td><td>lead, preparing, waiting, ready, applied, closed</td><td><span class="path">backend/src/main/java/jobapply/domain/JobBucket.java</span></td><td>Not stored; the server computes it from JobStatus and the application thread's state (<code>JobBucket.of</code>). UI grouping and <code>list_jobs</code> both read it</td></tr>
+          <tr><td><code>Actor</code></td><td>user, agent, system</td><td><span class="path">backend/src/main/java/jobapply/domain/Actor.java</span></td><td>Carried by every transition and every <code>events.jsonl</code> event; system is currently used only when a run error moves to failed</td></tr>
+          <tr><td><code>JobEvent.Type</code></td><td>lead_created, lead_status_changed, converted, prep_state_changed, phase_changed, closed, status_checked, resume_chosen, round_recorded, review_saved, reopened</td><td><span class="path">backend/src/main/java/jobapply/domain/JobEvent.java</span></td><td><code>LedgerCore.appendEvent</code> appends to <code>events.jsonl</code></td></tr>
+          <tr><td><code>Evidence.KINDS</code></td><td>success-page, history-record, user-reported</td><td><span class="path">backend/src/main/java/jobapply/domain/Evidence.java</span></td><td>Submission evidence in <code>job.md</code>; the gate for entering applied</td></tr>
+          <tr><td><code>HiringRound</code> result</td><td>pending, passed, failed, cancelled (plus a computed unknown: still pending 7 days past due)</td><td><span class="path">backend/src/main/java/jobapply/domain/HiringRound.java</span></td><td><code>RoundLedger</code> writes <code>rounds</code>; <code>phaseOf</code> derives the phase from hiring rounds (last round failed → closed:rejected)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Run state (run records and memory)</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Enum</th><th>Values</th><th>Defined in</th><th>Written by / used where</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td><code>AgentRun.status</code> (stored)</td><td>running, waiting_user, ready, failed</td><td><span class="path">backend/src/main/java/jobapply/domain/AgentRun.java</span></td><td>Application-segment run record <code>runs/&lt;job&gt;.json</code> (<code>JobThreadStore</code>); at the end of a run <code>JobThreadService.settle</code> uses it to advance prep_state</td></tr>
+          <tr class="highlight-row"><td><code>AgentRun.status</code> (external only)</td><td>queued, interrupted, done</td><td><span class="path">backend/src/main/java/jobapply/domain/AgentRun.java</span></td><td>Not written to a file: computed by <code>JobThreadService.status</code>. queued = waiting in the run table; interrupted = the file says running but the run table has no entry; done = the user has decided (submitted, closed) and nothing is running</td></tr>
+          <tr><td><code>AgentRun.ToolResult.status</code></td><td>done, failed, rejected</td><td><span class="path">backend/src/main/java/jobapply/domain/AgentRun.java</span></td><td>Set when the result is produced (<code>ToolOutcome</code>); rejected = refused by a guard or not executed (<code>AgentLoopEngine</code>)</td></tr>
+          <tr><td><code>ApplicationState</code> fields / plan</td><td>Fields: todo, filled, verified, needs_user, skipped; plan steps: todo, doing, done, blocked</td><td><span class="path">backend/src/main/java/jobapply/domain/ApplicationState.java</span></td><td>Stored in the run record's <code>state</code>; the model changes it with <code>update_state</code>, and the system records it automatically when a fill tool returns a result</td></tr>
+          <tr><td><code>SubRun.status</code></td><td>running, done, stopped, failed</td><td><span class="path">backend/src/main/java/jobapply/domain/SubRun.java</span></td><td><code>SubagentExecutor</code> writes <code>subruns/&lt;subId&gt;.json</code> (<code>SubRunStore</code>)</td></tr>
+          <tr><td><code>SessionRunner.Status</code></td><td>running, idle, interrupted</td><td><span class="path">backend/src/main/java/jobapply/workflow/SessionRunner.java</span></td><td>State of a chat Session, computed from the run table and the transcript</td></tr>
+          <tr><td><code>RunTable.State</code></td><td>QUEUED, RUNNING</td><td><span class="path">backend/src/main/java/jobapply/workflow/RunTable.java</span></td><td>Memory only. Three tables: <code>JobThreadService</code> (lane <code>apply</code> / <code>followup</code>), <code>SessionRunner</code> (lane <code>session</code>), <code>StatusCheckBatch</code> (lane <code>batch</code> / <code>single</code>); <code>dispatch</code> counts slots per lane and rate-limits per site</td></tr>
+          <tr><td><code>BrowserState.state</code></td><td>not_connected, connecting, connected, stalled, disconnected</td><td><span class="path">backend/src/main/java/jobapply/tools/BrowserState.java</span></td><td>One per application, memory only, changed by <code>BrowserSession.moveTo</code>; <code>generation</code> increments on every connect</td></tr>
+          <tr><td><code>LoopEvent</code></td><td>Started, PageShown, Heard, RoundDone, LimitReached, Finished</td><td><span class="path">backend/src/main/java/jobapply/harness/runtime/LoopEvent.java</span></td><td>Emitted by <code>AgentLoopEngine</code>, observed by the plugin chain <code>PluginChain</code>; not stored</td></tr>
+          <tr><td><code>LoopEnd</code></td><td>Answered, Stopped, Ended(Ending), Summarized</td><td><span class="path">backend/src/main/java/jobapply/harness/runtime/LoopEnd.java</span></td><td>How one loop ends; <code>Ending</code> is AskUser, Finish, Disconnected or Waiting (<span class="path">backend/src/main/java/jobapply/tools/Ending.java</span>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Materials and import</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Enum</th><th>Values</th><th>Defined in</th><th>Written by / used where</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td><code>FactClass</code></td><td>A, B, C</td><td><span class="path">backend/src/main/java/jobapply/domain/FactClass.java</span></td><td><code>FactsFile</code> writes it to a fact entry's <code>class</code>; a class C value can only be a <code>{KEY}</code> placeholder, and the real value lives in <code>settings/personal.env</code> (not read by the agent)</td></tr>
+          <tr><td><code>EvidenceTier</code></td><td>BASIC, EDUCATION, EXPERIENCE, PROJECTS, SKILLS, OUTCOMES, METRICS</td><td><span class="path">backend/src/main/java/jobapply/domain/EvidenceTier.java</span></td><td>Groups facts for display by key prefix; not a threshold</td></tr>
+          <tr><td><code>ImportRun.Status</code></td><td>estimated, running, reviewing, done, failed</td><td><span class="path">backend/src/main/java/jobapply/domain/ImportRun.java</span></td><td><code>ImportRunStore</code> writes <code>base/import-runs/&lt;id&gt;.json</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Storage layout -->
+  <section class="tab-panel" id="tab-storage">
+    <p class="muted">The user chooses the root directory: environment variable <code>JOBAPPLY_STORAGE_ROOT</code> → <code>app.yaml</code> outside storage (<code>storageRoot</code>) → <code>application.yml</code> default <code>../storage</code> (<span class="path">backend/src/main/java/jobapply/config/StorageLocation.java</span>). Changing the location only writes <code>app.yaml</code> and takes effect after a restart. The single source of all paths is <span class="path">backend/src/main/java/jobapply/persistence/StorageLayout.java</span>. The tree below describes the layout from the code only and contains no real content.</p>
+    <div class="legend">
+      <span class="tone-forest"><i></i>Jobs and applications</span>
+      <span class="tone-slate"><i></i>Chats and run records</span>
+      <span class="tone-ochre"><i></i>Profile materials, settings, process memory</span>
+      <span class="tone-muted"><i></i>Generated files, cache, backups</span>
+      <span><i class="line"></i>Contains</span>
+      <span><i class="line dashed"></i>Maps to / generates</span>
+    </div>
+    <div class="split">
+      <div class="diagram-box">
+        <div class="toolbar">
+          <span>Click a directory to see its files, formats and reader/writer classes</span>
+          <button class="btn" type="button" data-reset="fs">Reset</button>
+        </div>
+        <svg id="fs" aria-label="storage directory structure"></svg>
+      </div>
+      <aside class="detail" id="fs-detail" aria-live="polite"></aside>
+    </div>
+
+    <h2>Write rules</h2>
+    <div class="card-grid">
+      <div class="section-card">
+        <h3>One process-wide write lock</h3>
+        <p><code>StorageLock.WRITES</code> is a lock shared by the whole process: concurrent writes to <code>job.md</code>, <code>events.jsonl</code>, <code>session.md</code>, <code>transcript.jsonl</code> and <code>.trash/</code> all happen inside it. <code>LedgerCore.write</code> wraps one ledger operation and notifies upper layers only after releasing the lock.</p>
+        <span class="path">backend/src/main/java/jobapply/persistence/StorageLock.java</span>
+      </div>
+      <div class="section-card">
+        <h3>Atomic replace</h3>
+        <p><code>AtomicFiles.write</code> writes a temporary file in the same directory and then replaces the target, so a crash mid-write never leaves a half-written file. jsonl files are append-only.</p>
+        <span class="path">backend/src/main/java/jobapply/persistence/AtomicFiles.java</span>
+      </div>
+      <div class="section-card">
+        <h3>Debounced derived files</h3>
+        <p>The tags / jobs in <code>session.md</code>, <code>tracker/*</code>, <code>jobs-index.md</code>, <code>exports/applications.csv</code> and the retrospective summaries are generated by <code>DerivedFiles</code> on a background thread with a 300 ms debounce; reading and rendering happen outside the lock, which is taken only to write files. <code>JobLedger.awaitDerivedFiles()</code> waits for them to finish.</p>
+        <span class="path">backend/src/main/java/jobapply/persistence/DerivedFiles.java</span>
+      </div>
+      <div class="section-card">
+        <h3>One-time migration</h3>
+        <p><code>StorageMigration</code> runs at startup, after the data location is chosen: old <code>plan</code> → <code>state.steps</code>, adds <code>kind</code> to notes, adds <code>status</code> to tool results, adds <code>lastPage.showsSubmitted</code>, and generates json for fill reports that only have md. It is idempotent; files are backed up to <code>.migrations/p003-&lt;time&gt;/</code> before changes, and anything in the trash is left alone.</p>
+        <span class="path">backend/src/main/java/jobapply/persistence/StorageMigration.java</span>
+      </div>
+      <div class="section-card">
+        <h3>Write order for a state change</h3>
+        <p><code>JobLedger.transition</code>: take the lock → read <code>job.md</code> → <code>ApplicationStateMachine.next</code> → write <code>job.md</code> → append to <code>events.jsonl</code> → register derived files → release the lock and notify (SSE). If the state machine rejects the change, nothing is written.</p>
+        <span class="path">backend/src/main/java/jobapply/persistence/JobLedger.java</span>
+      </div>
+      <div class="section-card">
+        <h3>Secret files</h3>
+        <p><code>settings/.env</code>, <code>settings/personal.env</code> and <code>chatgpt-auth.json</code> have permission 600, and their values never appear in exceptions or logs; the development agent does not read or change them (see <code>dev-limit.md</code>).</p>
+        <span class="path">backend/src/main/java/jobapply/persistence/EnvFile.java</span>
+      </div>
+    </div>
+
+    <h2>File list</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Path (relative to the storage root)</th><th>Format</th><th>Written by</th><th>Read by</th></tr></thead>
+        <tbody>
+          <tr class="highlight-row"><td><code>projects/&lt;p&gt;/jobs/&lt;id&gt;/job.md</code></td><td>md + YAML frontmatter</td><td><code>JobLedger</code> → <code>JobRepository</code>; <code>JobAnswers</code> and <code>JobMaterials</code> change the body / materials</td><td><code>JobRepository</code> (tools, workflows, API)</td></tr>
+          <tr class="highlight-row"><td><code>…/jobs/&lt;id&gt;/events.jsonl</code></td><td>jsonl, append-only</td><td><code>LedgerCore.appendEvent</code> (<code>EventLog</code>)</td><td><code>JobLedger.events</code>, <code>TrackerWriter</code>, <code>SessionRepository</code></td></tr>
+          <tr><td><code>…/jobs/&lt;id&gt;/run-log.jsonl</code></td><td>jsonl</td><td><code>RunLog</code> (<code>Workbench</code>, <code>JobThreadService</code>)</td><td><code>ReflectTools</code> (reflect sub-agent)</td></tr>
+          <tr><td><code>…/jobs/&lt;id&gt;/fill-report.json</code> / <code>.md</code></td><td>json (structured) + md (rendered)</td><td><code>FillReportWriter</code></td><td><code>FillReportWriter</code> (reads json to resume filling)</td></tr>
+          <tr><td><code>…/jobs/&lt;id&gt;/compactions.jsonl</code></td><td>jsonl, append-only</td><td><code>SessionCompactions</code> (<code>CompactionPlugin</code>)</td><td><code>SessionCompactions</code></td></tr>
+          <tr><td><code>…/jobs/&lt;id&gt;/rounds/&lt;seq&gt;-&lt;type&gt;.md</code></td><td>md</td><td><code>RoundLedger</code></td><td><code>ReviewWriter</code>, <code>JobController</code></td></tr>
+          <tr><td><code>…/jobs/&lt;id&gt;/followup/</code> (<code>transcript.jsonl</code>, <code>followup.md</code>, <code>attachments/</code>)</td><td>jsonl + md</td><td><code>JobThreadStore</code></td><td><code>JobThreadStore</code>, <code>FollowupController</code></td></tr>
+          <tr><td><code>runs/&lt;job-id&gt;.json</code></td><td>json (<code>AgentRun</code>)</td><td><code>JobThreadStore.saveRun</code></td><td><code>JobThreadStore.findRun</code></td></tr>
+          <tr><td><code>projects/&lt;p&gt;/sessions/&lt;id&gt;/session.md</code></td><td>md + frontmatter</td><td><code>SessionRepository</code>; tags / jobs by <code>DerivedFiles</code></td><td><code>SessionRepository</code></td></tr>
+          <tr><td><code>…/sessions/&lt;id&gt;/transcript.jsonl</code></td><td>jsonl, append-only</td><td><code>SessionRepository</code></td><td><code>SessionRepository</code></td></tr>
+          <tr><td><code>…/sessions/&lt;id&gt;/compactions.jsonl</code></td><td>jsonl, append-only</td><td><code>SessionCompactions</code></td><td><code>SessionCompactions</code></td></tr>
+          <tr><td><code>…/sessions/&lt;id&gt;/pages/</code>, <code>attachments/</code></td><td>text / original files</td><td><code>SessionPages</code>, <code>AttachmentStore</code></td><td>Same as writer</td></tr>
+          <tr><td><code>projects/&lt;p&gt;/subruns/&lt;subId&gt;.json</code></td><td>json (<code>SubRun</code>)</td><td><code>SubRunStore</code> (<code>SubagentExecutor</code>)</td><td><code>SubRunStore</code> (<code>SubRunController</code>)</td></tr>
+          <tr><td><code>projects/&lt;p&gt;/tracker/</code> (md + csv each for leads / applications / rounds)</td><td>md + csv, generated</td><td><code>TrackerWriter</code> (via <code>DerivedFiles</code>)</td><td>User (Obsidian, etc.)</td></tr>
+          <tr><td><code>projects/&lt;p&gt;/project.md</code>, <code>overrides.md</code>, <code>preferences.md</code></td><td>md + frontmatter</td><td><code>ProjectRepository</code>; overrides also by <code>MemoryWriter</code></td><td><code>ProjectRepository</code>, <code>ProfileResolver</code>, <code>CheckCycles</code></td></tr>
+          <tr><td><code>usage/YYYY-MM.jsonl</code></td><td>jsonl, one line per model call</td><td><code>UsageLog</code> (<code>UsagePlugin</code>)</td><td><code>UsageStats</code> (<code>UsageController</code>)</td></tr>
+          <tr><td><code>jobs-index.md</code>, <code>exports/applications.csv</code></td><td>md, csv, generated</td><td><code>TrackerWriter</code> (via <code>DerivedFiles</code>)</td><td>User</td></tr>
+          <tr><td><code>base/facts.md</code>, etc.</td><td>md</td><td><code>FactsFile</code> (<code>FactWriter</code>), <code>AssetRegistry</code>, <code>LedgerFile</code>, etc.</td><td><code>ProfileResolver</code>, etc.</td></tr>
+          <tr><td><code>base/import-runs/&lt;id&gt;.json</code></td><td>json</td><td><code>ImportRunStore</code></td><td><code>ImportRunStore</code></td></tr>
+          <tr><td><code>settings/*.yaml</code></td><td>yaml</td><td><code>ModelSettingsFile</code>, <code>WorkerSettingsFile</code>, <code>CheckSettingsFile</code>, <code>ToolCallsFile</code></td><td>Same as writer</td></tr>
+          <tr class="fail-row"><td><code>settings/.env</code>, <code>settings/personal.env</code>, <code>settings/chatgpt-*.json</code></td><td>env / json, permission 600</td><td><code>EnvFile</code>, <code>PersonalEnv</code>, <code>ChatGptTokenStore</code></td><td>Same as writer (not read by the development agent)</td></tr>
+          <tr><td><code>playbook/skills/**/SKILL.md</code></td><td>md + frontmatter</td><td><code>PlaybookSeeder</code> (seeded), <code>MemoryWriter</code></td><td><code>SkillCatalog</code>, <code>SkillLibrary</code></td></tr>
+          <tr><td><code>playbook/sites/&lt;host&gt;.md</code>, <code>companies/&lt;company&gt;.md</code>, <code>review/lessons.md</code></td><td>md</td><td><code>SiteNotes</code>, <code>MemoryNotes</code></td><td><code>MemoryNotes</code>, context plugins</td></tr>
+          <tr><td><code>review/questions.md</code>, <code>review/companies/</code></td><td>md, generated</td><td><code>ReviewWriter</code></td><td><code>ExperienceSources</code>, <code>FollowupContextPlugin</code></td></tr>
+          <tr><td><code>modes/&lt;name&gt;.md</code></td><td>md</td><td>Written by hand by the user</td><td><code>Modes</code> (same name overrides the built-in <code>classpath:modes/</code>)</td></tr>
+          <tr><td><code>browser/sites.md</code></td><td>md</td><td><code>SiteRegistry</code></td><td><code>SiteRegistry</code></td></tr>
+          <tr><td><code>uploads/&lt;job-id&gt;/</code></td><td>Copies of original files</td><td><code>UploadArea</code> (rechecks SHA-256)</td><td>Browser MCP (uploads)</td></tr>
+          <tr><td><code>cache/</code> (<code>web/</code>, <code>playwright-mcp/</code>, <code>rag/</code>, <code>lead-groups.json</code>)</td><td>Safe to delete at any time</td><td><code>WebFetch</code>, MCP process, lesson retrieval</td><td>Same as writer</td></tr>
+          <tr><td><code>.migrations/p003-&lt;time&gt;/</code></td><td>Original files before migration</td><td><code>StorageMigration</code></td><td>Manual restore</td></tr>
+          <tr><td><code>.trash/&lt;time&gt;-&lt;type&gt;-&lt;id&gt;/</code></td><td>Directory as-is + <code>RESTORE.md</code></td><td><code>Trash</code></td><td><code>StorageLayout.trashedSession</code>, etc.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Job.extra -->
+  <section class="tab-panel" id="tab-extra">
+    <p class="muted">Every key in the <code>job.md</code> frontmatter other than the state keys lives in the <code>Job.extra()</code> Map. A core set of these keys is read and written through strongly typed value objects (<span class="path">backend/src/main/java/jobapply/domain/JobExtra.java</span>): <code>Job.schedule()</code> and similar methods read a value object, and <code>Job.with(JobExtra)</code> writes it back. On-disk key names and structure are unchanged; when a value is null, an existing key is written as empty and a missing key is not added. Unmodeled keys (for example <code>materials</code>, or keys the user added by hand) are kept as they are.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>job.md key</th><th>Value object / accessor</th><th>Fields</th><th>Written by</th></tr></thead>
+        <tbody>
+          <tr><td><code>applied_at</code>, <code>last_checked_at</code>, <code>next_check_at</code>, <code>next_check_pinned</code></td><td><code>CheckSchedule</code> / <code>job.schedule()</code><br><span class="path">backend/src/main/java/jobapply/domain/CheckSchedule.java</span></td><td>appliedAt, lastCheckedAt, nextCheckAt, pinned</td><td><code>JobLedger.markSubmitted</code>, <code>recordStatus</code>, <code>CheckCycles</code> (reschedules when the interval changes)</td></tr>
+          <tr><td><code>outcome_reason</code>, <code>closed_at</code>, <code>reopen_to</code></td><td><code>Closure</code> / <code>job.closure()</code><br><span class="path">backend/src/main/java/jobapply/domain/Closure.java</span></td><td>outcomeReason, closedAt, reopenTo; <code>Closure.NONE</code> clears them</td><td><code>closed(...)</code> on Close; <code>recordOutcome</code> also records <code>reopen_to</code>; <code>reopen</code> clears them</td></tr>
+          <tr><td><code>portal_check</code>, <code>status_proposal</code>, <code>portal_stage</code></td><td><code>PortalState</code> / <code>job.portal()</code><br><span class="path">backend/src/main/java/jobapply/domain/PortalState.java</span></td><td>Check (result, stage, quote, url, checkedAt); Proposal (stage, quote, url, at, phase, outcome, round); stage</td><td><code>PortalLedger</code> (the status check sub-agent records results; the user approves / rejects proposals)</td></tr>
+          <tr><td><code>verified</code>, <code>official_url</code>, <code>lead_note</code></td><td><code>LeadNotes</code> / <code>job.leadNotes()</code><br><span class="path">backend/src/main/java/jobapply/domain/LeadNotes.java</span></td><td>verified, officialUrl, note; <code>merge</code> overwrites only non-null values</td><td><code>JobLedger.annotate</code> (research tool <code>update_lead</code>)</td></tr>
+          <tr><td><code>resume_choice</code></td><td><code>ResumeChoice</code> / <code>job.resumeChoice()</code><br><span class="path">backend/src/main/java/jobapply/domain/ResumeChoice.java</span></td><td>asset, attachment, file, source, ranking (Rank: key, file, rank, reason, gap), suggestions, skipped, at, session</td><td><code>ResumeLedger</code> (via <code>JobLedger.chooseResume</code>)</td></tr>
+          <tr><td><code>rounds</code>, <code>next_event</code></td><td><code>Rounds</code> / <code>job.rounds()</code><br><span class="path">backend/src/main/java/jobapply/domain/Rounds.java</span></td><td>list (<code>HiringRound</code>), next (NextEvent: what, at)</td><td><code>RoundLedger</code> (via <code>JobLedger.recordRound</code>); may also trigger ChangePhase / Close</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h2>State keys (not in extra)</h2>
+    <p><code>lead_status</code>, <code>skip_reason</code>, <code>phase</code>, <code>prep_state</code>, <code>outcome</code> and <code>evidence</code> make up <code>JobStatus</code>. They are read and written through <code>Job.status()</code> / <code>Job.withStatus</code> and can only be changed through the state machine (<span class="path">backend/src/main/java/jobapply/domain/Job.java</span>).</p>
+  </section>
+<nav class="pf-pager" aria-label="Page pagination"><a class="pf-pager-card prev" href="/job-apply-agent-details/flows/"><span class="pf-pager-kicker">← Previous (4/5)</span><span class="pf-pager-title">End-to-End Flows</span></a><a class="pf-pager-card next" href="/projects/job-apply-agent/"><span class="pf-pager-kicker">← Back to Case Study</span><span class="pf-pager-title">JobApply Agent</span></a></nav>
+</main>
+
+<script>
+/* ==== SUITE SHARED BEGIN ==== */
+/* Shared behavior of the JobApply architecture suite: copied verbatim into every page. Pages only declare data in
+ * the PAGE DATA block below; this block handles navigation, tabs, drawing and interaction, with no framework or external resource. */
+(function () {
+  "use strict";
+
+  /* ---------- 1. Page list: the suite navigation is generated from here ---------- */
+  var PAGES = [
+    { file: "overview",          name: "Overview",       desc: "Processes, external dependencies and how they communicate" },
+    { file: "backend_layers", name: "Backend Layers",   desc: "Main classes and file paths in each layer, from api to domain" },
+    { file: "agent_runtime",  name: "Agent Runtime", desc: "AgentLoopEngine loop, plugins, Modes, tools, Skills and the submit guard" },
+    { file: "flows",          name: "End-to-End Flows", desc: "From finding jobs to status checks: which classes each step passes through" },
+    { file: "state_and_data", name: "State & Data", desc: "Application state machine, storage layout, Job.extra" }
+  ];
+
+  var BASE = "/job-apply-agent-details/";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var diagrams = [];
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Estimate text width without measuring the DOM: CJK characters count as 1 em, others as 0.6 em
+  function textWidth(s, size) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 0x2E80 ? size : size * 0.6;
+    return w;
+  }
+
+  /* ---------- 2. Theme: system / light / dark, remembered in this browser ---------- */
+  var THEMES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
+  function readTheme() { try { return localStorage.getItem("jobapply-suite-theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("jobapply-suite-theme", t); } catch (e) { /* if storage is unavailable, apply for this visit only */ }
+    var b = document.getElementById("theme-toggle");
+    if (b) b.textContent = THEME_LABEL[t];
+  }
+  applyTheme(readTheme());
+
+  /* ---------- 3. Suite navigation: nav.suite-nav[data-page] ---------- */
+  function renderNav() {
+    var nav = document.querySelector("nav.suite-nav");
+    if (!nav) return;
+    var current = nav.getAttribute("data-page");
+    var inner = document.createElement("div");
+    inner.className = "inner";
+    var brand = document.createElement("span");
+    brand.className = "brand";
+    brand.textContent = "JobApply Architecture";
+    inner.appendChild(brand);
+    PAGES.forEach(function (p) {
+      var link = document.createElement("a");
+      link.href = BASE + p.file + "/";
+      link.title = p.desc;
+      link.textContent = p.name;
+      if (p.file === current) link.setAttribute("aria-current", "page");
+      inner.appendChild(link);
+    });
+    var spacer = document.createElement("span");
+    spacer.className = "spacer";
+    inner.appendChild(spacer);
+    var toggle = document.createElement("button");
+    toggle.className = "btn";
+    toggle.id = "theme-toggle";
+    toggle.type = "button";
+    inner.appendChild(toggle);
+    nav.textContent = "";
+    nav.appendChild(inner);
+    var btn = document.getElementById("theme-toggle");
+    btn.addEventListener("click", function () {
+      var t = THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
+      applyTheme(t);
+    });
+    applyTheme(readTheme());
+  }
+
+  /* ---------- 4. In-page tabs: a[data-tab=x] in nav.tabs maps to section#tab-x; deep links #x or #x/nodeId ---------- */
+  function tabLinks() { return Array.prototype.slice.call(document.querySelectorAll("nav.tabs a[data-tab]")); }
+  function setTab(name) {
+    var links = tabLinks();
+    if (!links.length) return;
+    if (!document.getElementById("tab-" + name)) name = links[0].getAttribute("data-tab");
+    links.forEach(function (a) {
+      var on = a.getAttribute("data-tab") === name;
+      a.setAttribute("aria-selected", on ? "true" : "false");
+      var panel = document.getElementById("tab-" + a.getAttribute("data-tab"));
+      if (panel) panel.classList.toggle("active", on);
+    });
+  }
+  function currentTab() {
+    var a = document.querySelector('nav.tabs a[aria-selected="true"]');
+    return a ? a.getAttribute("data-tab") : "";
+  }
+  function initTabs() {
+    var links = tabLinks();
+    links.forEach(function (a) {
+      a.setAttribute("role", "tab");
+      a.setAttribute("href", "#" + a.getAttribute("data-tab"));
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        setTab(a.getAttribute("data-tab"));
+        history.replaceState(null, "", "#" + a.getAttribute("data-tab"));
+      });
+    });
+    setTab(location.hash.slice(1).split("/")[0]);
+  }
+  function hashNode() { return decodeURIComponent(location.hash.slice(1).split("/")[1] || ""); }
+
+  /* ---------- 5. Interactive diagram ---------- */
+  var SIDES = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+
+  function anchor(n, side, shift) {
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    shift = shift || 0;
+    if (side === "left") return [n.x, cy + shift];
+    if (side === "right") return [n.x + n.w, cy + shift];
+    if (side === "top") return [cx + shift, n.y];
+    return [cx + shift, n.y + n.h];
+  }
+
+  // Path and label position of one edge. Without fromSide/toSide, sides are picked from the nodes' relative position
+  function edgeGeometry(e, a, b) {
+    if (e.d) return { d: e.d, lx: e.lx, ly: e.ly };
+    var dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+    var horiz = Math.abs(dx) >= Math.abs(dy);
+    var fs = e.fromSide || (horiz ? (dx > 0 ? "right" : "left") : (dy > 0 ? "bottom" : "top"));
+    var ts = e.toSide || (horiz ? (dx > 0 ? "left" : "right") : (dy > 0 ? "top" : "bottom"));
+    var off = e.offset || 0;
+    var p1 = anchor(a, fs, e.fromShift !== undefined ? e.fromShift : off);
+    var p2 = anchor(b, ts, e.toShift !== undefined ? e.toShift : off);
+    var k = Math.max(20, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 0.4);
+    var c1 = [p1[0] + SIDES[fs][0] * k, p1[1] + SIDES[fs][1] * k];
+    var c2 = [p2[0] + SIDES[ts][0] * k, p2[1] + SIDES[ts][1] * k];
+    var r = function (v) { return Math.round(v * 10) / 10; };
+    return {
+      d: "M" + r(p1[0]) + "," + r(p1[1]) + " C" + r(c1[0]) + "," + r(c1[1]) + " " + r(c2[0]) + "," + r(c2[1]) + " " + r(p2[0]) + "," + r(p2[1]),
+      lx: e.lx !== undefined ? e.lx : 0.125 * p1[0] + 0.375 * c1[0] + 0.375 * c2[0] + 0.125 * p2[0],
+      ly: e.ly !== undefined ? e.ly : 0.125 * p1[1] + 0.375 * c1[1] + 0.375 * c2[1] + 0.125 * p2[1]
+    };
+  }
+
+  function drawNode(svg, n) {
+    var g = el("g", {
+      "class": "dg-node tone-" + (n.tone || "muted"), "data-id": n.id, transform: "translate(" + n.x + "," + n.y + ")",
+      tabindex: 0, role: "button", "aria-label": n.title
+    }, svg);
+    el("rect", { "class": "card", width: n.w, height: n.h, rx: 8 }, g);
+    el("path", { "class": "stripe", d: "M0 6 Q0 0 6 0 H" + (n.w - 6) + " Q" + n.w + " 0 " + n.w + " 6 Z" }, g);
+    el("text", { "class": "title", x: 14, y: 32 }, g).textContent = n.title;
+    var y = 32;
+    if (n.sub) { y = 52; el("text", { "class": "subtitle", x: 14, y: y }, g).textContent = n.sub; }
+    var cx = 14, cy = y + 10;
+    (n.chips || []).forEach(function (c) {
+      var w = textWidth(c, 11.5) + 12;
+      if (cx + w > n.w - 10 && cx > 14) { cx = 14; cy += 22; }
+      var chip = el("g", { "class": "chip", transform: "translate(" + cx + "," + cy + ")" }, g);
+      el("rect", { width: w, height: 18, rx: 4 }, chip);
+      el("text", { x: 6, y: 13 }, chip).textContent = c;
+      cx += w + 6;
+    });
+    return g;
+  }
+
+  function drawEdge(svg, e, a, b, ids) {
+    var geo = edgeGeometry(e, a, b);
+    var g = el("g", { "class": "dg-edge" + (e.dashed ? " dashed" : "") }, svg);
+    var p = el("path", { d: geo.d, "marker-end": "url(#" + ids.ar + ")" }, g);
+    if (e.both) p.setAttribute("marker-start", "url(#" + ids.ar + ")");
+    if (e.label) {
+      var w = textWidth(e.label, 12) + 14;
+      var lab = el("g", { "class": "elabel", transform: "translate(" + (geo.lx - w / 2) + "," + (geo.ly - 10) + ")" }, g);
+      el("rect", { width: w, height: 20, rx: 10 }, lab);
+      el("text", { x: 7, y: 14 }, lab).textContent = e.label;
+    }
+    return { g: g, path: p };
+  }
+
+  function Diagram(cfg) {
+    var self = this;
+    this.cfg = cfg;
+    this.svg = document.getElementById(cfg.svg);
+    this.panel = document.getElementById(cfg.panel);
+    this.info = cfg.info || {};
+    this.nodes = {};
+    this.tour = cfg.tour || cfg.nodes.map(function (n) { return n.id; });
+    this.selected = null;
+    var svg = this.svg;
+    svg.setAttribute("viewBox", "0 0 " + cfg.width + " " + cfg.height);
+    svg.setAttribute("role", "img");
+    svg.innerHTML = "";
+    var ids = { ar: cfg.svg + "-ar", arh: cfg.svg + "-arh" };
+    this.ids = ids;
+    var defs = el("defs", {}, svg);
+    [[ids.ar, "arrow-head"], [ids.arh, "arrow-head hl"]].forEach(function (m) {
+      var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", "class": m[1] }, mk);
+    });
+    (cfg.groups || []).forEach(function (gr) {
+      var g = el("g", { "class": "dg-group" }, svg);
+      el("rect", { x: gr.x, y: gr.y, width: gr.w, height: gr.h, rx: 10 }, g);
+      el("text", { x: gr.x + 12, y: gr.y + 18 }, g).textContent = gr.label;
+    });
+    cfg.nodes.forEach(function (n) {
+      n.w = n.w || 190; n.h = n.h || 100;
+      self.nodes[n.id] = n;
+    });
+    this.edges = (cfg.edges || []).map(function (e) {
+      var a = self.nodes[e.from], b = self.nodes[e.to];
+      if (!a || !b) throw new Error("Edge references a missing node: " + e.from + " -> " + e.to);
+      var r = drawEdge(svg, e, a, b, ids);
+      return { from: e.from, to: e.to, g: r.g, path: r.path };
+    });
+    cfg.nodes.forEach(function (n) { n.g = drawNode(svg, n); });
+
+    svg.addEventListener("mouseover", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    svg.addEventListener("mouseleave", function () { self.highlight(self.selected); });
+    svg.addEventListener("click", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.select(t.getAttribute("data-id"), true);
+    });
+    svg.addEventListener("keydown", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); self.select(t.getAttribute("data-id"), true); }
+    });
+    svg.addEventListener("focusin", function (ev) {
+      var t = ev.target.closest(".dg-node");
+      if (t) self.highlight(t.getAttribute("data-id"));
+    });
+    document.querySelectorAll('[data-reset="' + cfg.svg + '"]').forEach(function (b) {
+      b.addEventListener("click", function () { self.select(cfg.start || self.tour[0], true); });
+    });
+  }
+
+  // Upstream: follow edges backwards; downstream: follow them forwards. The chain is highlighted, the rest dimmed
+  Diagram.prototype.chain = function (id) {
+    var nodes = {}, edges = [];
+    nodes[id] = true;
+    [["from", "to"], ["to", "from"]].forEach(function (dir) {
+      var seen = {}, queue = [id];
+      seen[id] = true;
+      while (queue.length) {
+        var cur = queue.shift();
+        this.edges.forEach(function (e) {
+          if (e[dir[0]] !== cur) return;
+          if (edges.indexOf(e) < 0) edges.push(e);
+          var nxt = e[dir[1]];
+          nodes[nxt] = true;
+          if (!seen[nxt]) { seen[nxt] = true; queue.push(nxt); }
+        });
+      }
+    }, this);
+    return { nodes: nodes, edges: edges };
+  };
+
+  Diagram.prototype.highlight = function (id) {
+    var self = this;
+    var c = id && this.nodes[id] ? this.chain(id) : null;
+    Object.keys(this.nodes).forEach(function (k) {
+      self.nodes[k].g.classList.toggle("dim", !!c && !c.nodes[k]);
+    });
+    this.edges.forEach(function (e) {
+      var on = !!c && c.edges.indexOf(e) >= 0;
+      e.g.classList.toggle("hl", on);
+      e.g.classList.toggle("dim", !!c && !on);
+      e.path.setAttribute("marker-end", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+      if (e.path.hasAttribute("marker-start")) e.path.setAttribute("marker-start", "url(#" + (on ? self.ids.arh : self.ids.ar) + ")");
+    });
+  };
+
+  Diagram.prototype.select = function (id, updateHash) {
+    var self = this;
+    if (!this.nodes[id] && !this.info[id]) return;
+    this.selected = id;
+    Object.keys(this.nodes).forEach(function (k) { self.nodes[k].g.classList.toggle("sel", k === id); });
+    this.highlight(id);
+    this.renderPanel(id);
+    if (updateHash && currentTab()) history.replaceState(null, "", "#" + currentTab() + "/" + encodeURIComponent(id));
+  };
+
+  Diagram.prototype.step = function (delta) {
+    var i = this.tour.indexOf(this.selected);
+    var n = this.tour.length;
+    this.select(this.tour[i < 0 ? 0 : (i + delta + n) % n], true);
+  };
+
+  function titleOf(d, id) {
+    var i = d.info[id], n = d.nodes[id];
+    return (i && i.title) || (n && n.title) || id;
+  }
+
+  // Detail panel. Every INFO field is optional; values are HTML fragments written by the page author
+  Diagram.prototype.renderPanel = function (id) {
+    if (!this.panel) return;
+    var self = this;
+    var d = this.info[id] || {}, n = this.nodes[id] || {};
+    var tone = d.tone || n.tone || "muted";
+    var paths = d.paths || [];
+    var h = '<div class="kick"><i></i>' + (d.kicker || "") + "</div><h2>" + titleOf(this, id) + "</h2>";
+    if (paths.length) h += '<ul class="paths">' + paths.map(function (p) { return '<li><span class="path">' + p + "</span></li>"; }).join("") + "</ul>";
+    if (d.one) h += '<p class="one">' + d.one + "</p>";
+    if (d.io && d.io.length) h += '<h3>Input / Output</h3><div class="io">' + d.io.map(function (r) { return "<b>" + r[0] + "</b><div>" + r[1] + "</div>"; }).join("") + "</div>";
+    if (d.points && d.points.length) h += "<h3>Key points</h3><ul>" + d.points.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    if (d.verify && d.verify.length) h += "<h3>Verify / Locate</h3><ul>" + d.verify.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    var i = this.tour.indexOf(id), len = this.tour.length;
+    if (len > 1) {
+      var prev = this.tour[i < 0 ? len - 1 : (i - 1 + len) % len], next = this.tour[i < 0 ? 0 : (i + 1) % len];
+      h += '<div class="step-nav"><button class="btn" type="button" data-step="-1" title="' + titleOf(this, prev) + '">← Previous</button>' +
+        "<span>" + (i < 0 ? "-" : i + 1) + " / " + len + "  ←/→ keys to switch</span>" +
+        '<button class="btn" type="button" data-step="1" title="' + titleOf(this, next) + '">Next →</button></div>';
+    }
+    this.panel.className = "detail tone-" + tone;
+    this.panel.innerHTML = h;
+    this.panel.querySelectorAll("[data-step]").forEach(function (b) {
+      b.addEventListener("click", function () { self.step(+b.getAttribute("data-step")); });
+    });
+  };
+
+  function visible(node) { return !!(node && node.getClientRects().length); }
+
+  document.addEventListener("keydown", function (ev) {
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || ev.altKey || ev.metaKey || ev.ctrlKey) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    for (var i = 0; i < diagrams.length; i++) {
+      if (visible(diagrams[i].svg)) {
+        ev.preventDefault();
+        diagrams[i].step(ev.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
+    }
+  });
+
+  /* ---------- 6. Public interface ---------- */
+  function diagram(cfg) {
+    var d = new Diagram(cfg);
+    diagrams.push(d);
+    var target = hashNode();
+    d.select(target && (d.nodes[target] || d.info[target]) ? target : (cfg.start || d.tour[0]), false);
+    return d;
+  }
+
+  // When the hash changes on the same page (address bar, or an in-page link to #tab/nodeId), switch tab and select the node.
+  // Clicks on nodes and tabs use replaceState and do not trigger this. Nodes are looked up in the visible diagram first
+  window.addEventListener("hashchange", function () {
+    setTab(location.hash.slice(1).split("/")[0]);
+    var target = hashNode();
+    if (!target) return;
+    var has = function (d) { return !!(d.nodes[target] || d.info[target]); };
+    var hit = diagrams.filter(function (d) { return has(d) && visible(d.svg); });
+    if (!hit.length) hit = diagrams.filter(has).slice(0, 1);
+    hit.forEach(function (d) { d.select(target, false); });
+  });
+
+  renderNav();
+  initTabs();
+
+  window.Suite = { PAGES: PAGES, BASE: BASE, diagram: diagram, setTab: setTab };
+})();
+/* ==== SUITE SHARED END ==== */
+
+/* ==== PAGE DATA BEGIN ==== */
+/* Page data: application state machine diagram, storage directory diagram. Format: see README.md */
+var SM = "backend/src/main/java/jobapply/domain/ApplicationStateMachine.java";
+var LEDGER = "backend/src/main/java/jobapply/persistence/JobLedger.java";
+var WRITE_JOB = "Writes the state keys in <code>job.md</code> and appends one <code>events.jsonl</code> event (through <code>JobLedger</code>, inside <code>StorageLock.WRITES</code>).";
+
+var SM_NODES = [
+  { id: "new",        x: 130,  y: 70,  w: 180, h: 84, title: "new",            sub: "lead:new · just found", tone: "slate", chips: ["LeadStatus"] },
+  { id: "shortlisted",x: 130,  y: 290, w: 180, h: 84, title: "shortlisted",    sub: "lead:shortlisted · want", tone: "slate", chips: ["LeadStatus"] },
+  { id: "skipped",    x: 40,   y: 560, w: 170, h: 84, title: "skipped",        sub: "Not applying (end)", tone: "slate", chips: ["skip_reason"] },
+  { id: "leadclosed", x: 230,  y: 560, w: 170, h: 84, title: "closed (lead)", sub: "Posting closed", tone: "slate", chips: ["LeadStatus"] },
+
+  { id: "needs",      x: 470,  y: 70,  w: 180, h: 84, title: "needs_input",    sub: "User must act", tone: "forest", chips: ["PrepState"] },
+  { id: "review",     x: 700,  y: 70,  w: 180, h: 84, title: "awaiting_review", sub: "Stopped before submit", tone: "forest", chips: ["PrepState"] },
+  { id: "preparing",  x: 470,  y: 270, w: 180, h: 84, title: "preparing",      sub: "Start after convert", tone: "forest", chips: ["PrepState"] },
+  { id: "paused",     x: 700,  y: 270, w: 180, h: 84, title: "paused",         sub: "On hold", tone: "forest", chips: ["PrepState"] },
+  { id: "failed",     x: 470,  y: 470, w: 180, h: 84, title: "failed",         sub: "Agent error, retryable", tone: "forest", chips: ["PrepState"] },
+  { id: "prepany",    x: 700,  y: 470, w: 180, h: 84, title: "Any prep state", sub: "Stands for the 5 above", tone: "muted", chips: ["phase=prep"] },
+
+  { id: "afterany",   x: 960,  y: 330, w: 180, h: 84, title: "Any post-submit", sub: "applied to offer", tone: "muted", chips: ["AFTER_APPLIED"] },
+  { id: "applied",    x: 1220, y: 60,  w: 180, h: 84, title: "applied",        sub: "Has submit evidence", tone: "ochre", chips: ["Phase"] },
+  { id: "screening",  x: 1220, y: 200, w: 180, h: 84, title: "screening",      sub: "Resume screening", tone: "ochre", chips: ["Phase"] },
+  { id: "assessment", x: 1220, y: 340, w: 180, h: 84, title: "assessment",     sub: "Test / OA / assessment", tone: "ochre", chips: ["Phase"] },
+  { id: "interview",  x: 1220, y: 480, w: 180, h: 84, title: "interview",      sub: "Interviewing", tone: "ochre", chips: ["Phase"] },
+  { id: "offer",      x: 1220, y: 620, w: 180, h: 84, title: "offer",          sub: "Offer stage", tone: "ochre", chips: ["Phase"] },
+
+  { id: "cnotsub",    x: 440,  y: 810, w: 180, h: 84, title: "not_submitted",  sub: "prep only (legacy)", tone: "ink", chips: ["Outcome"] },
+  { id: "cuser",      x: 640,  y: 810, w: 180, h: 84, title: "apply_failed / gave_up", sub: "User-set, undoable", tone: "risk", chips: ["userMarked"] },
+  { id: "cposting",   x: 840,  y: 810, w: 180, h: 84, title: "posting_closed", sub: "Posting closed", tone: "ink", chips: ["Outcome"] },
+  { id: "cafter",     x: 1040, y: 810, w: 180, h: 84, title: "rejected, etc.",    sub: "rejected / withdrawn / ghosted", tone: "ink", chips: ["Outcome"] },
+  { id: "coffer",     x: 1240, y: 810, w: 180, h: 84, title: "accepted / declined", sub: "offer only", tone: "ink", chips: ["Outcome"] }
+];
+
+var SM_EDGES = [
+  { from: "new", to: "shortlisted", label: "MarkLead · USER/AGENT", both: true },
+  { from: "new", to: "skipped", label: "MarkLead · reason req.", d: "M130,100 C60,100 40,330 70,560", lx: 62, ly: 240 },
+  { from: "shortlisted", to: "skipped", label: "MarkLead", fromShift: -40 },
+  { from: "new", to: "leadclosed", label: "MarkLead (both ways)", both: true, d: "M310,130 C400,180 390,420 340,560", lx: 372, ly: 470 },
+  { from: "shortlisted", to: "leadclosed", fromShift: 40 },
+  { from: "new", to: "preparing", label: "Convert · USER", fromSide: "right", toSide: "left", toShift: -18 },
+  { from: "shortlisted", to: "preparing", label: "Convert · USER", fromSide: "right", toSide: "left", toShift: 18 },
+
+  { from: "preparing", to: "needs", label: "AGENT", offset: -30 },
+  { from: "needs", to: "preparing", label: "USER", offset: 30 },
+  { from: "preparing", to: "review", label: "AGENT", fromSide: "top", toSide: "left", fromShift: 60, toShift: 10 },
+  { from: "review", to: "preparing", label: "USER", fromSide: "bottom", toSide: "right", fromShift: -40, toShift: -20 },
+  { from: "preparing", to: "paused", label: "USER", both: true, toShift: 10, fromShift: 10 },
+  { from: "preparing", to: "failed", label: "SYSTEM", offset: -30 },
+  { from: "failed", to: "preparing", label: "USER", offset: 30 },
+  { from: "prepany", to: "paused", label: "USER, direct to paused" },
+
+  { from: "prepany", to: "applied", label: "MarkApplied · USER", d: "M880,500 C1080,500 940,102 1220,102", lx: 1000, ly: 240 },
+  { from: "afterany", to: "screening", fromSide: "right", toSide: "left", fromShift: -24 },
+  { from: "afterany", to: "assessment", label: "ChangePhase · USER", fromSide: "right", toSide: "left", fromShift: -8, lx: 1180, ly: 300 },
+  { from: "afterany", to: "interview", fromSide: "right", toSide: "left", fromShift: 8 },
+  { from: "afterany", to: "offer", fromSide: "right", toSide: "left", fromShift: 24 },
+
+  { from: "prepany", to: "cnotsub", label: "Close" },
+  { from: "prepany", to: "cuser", label: "Close · USER only", fromShift: -30, toShift: -20 },
+  { from: "prepany", to: "cposting", label: "Close", fromShift: 60 },
+  { from: "afterany", to: "cposting", label: "Close", fromShift: -40, toShift: 30 },
+  { from: "afterany", to: "cuser", label: "Close · USER only", fromShift: -70, toShift: 60 },
+  { from: "afterany", to: "cafter", label: "Close", fromShift: 30 },
+  { from: "offer", to: "coffer", label: "Close" },
+
+  { from: "cuser", to: "prepany", label: "Reopen · USER only", dashed: true, fromShift: 10, toShift: 20 },
+  { from: "cuser", to: "afterany", label: "Reopen", dashed: true, fromShift: 50, toShift: -60, lx: 900, ly: 640 },
+  { from: "cuser", to: "new", label: "Reopen to lead:new / shortlisted", dashed: true,
+    d: "M680,894 C680,912 640,912 600,912 L40,912 C20,912 18,892 18,870 L18,130 C18,100 60,100 130,100", lx: 260, ly: 912 }
+];
+
+var SM_INFO = {
+  "new": {
+    kicker: "Lead · lead_status", paths: ["backend/src/main/java/jobapply/domain/LeadStatus.java", SM],
+    one: "A newly found job in the lead pool. When <code>JobLedger.addLead</code> adds it to the pool it is <code>JobStatus.newLead()</code>, with no phase yet.",
+    io: [["Enters", "Added to the pool (event <code>lead_created</code>, deduplicated by <code>dedupeKey</code>); changed back from shortlisted / closed; Reopen to <code>lead:new</code>"], ["Leaves", "MarkLead to shortlisted, skipped, closed; Convert to prep:preparing"], ["Stored in", WRITE_JOB]],
+    points: ["MarkLead is started by the user (<code>PATCH /api/jobs/{id}/lead</code>) or by the research agent (tool <code>update_lead</code>); the state machine does not distinguish the Actor.", "MarkLead cannot mark converted; that must go through Convert.", "A lead cannot be closed directly: when \"apply failed / gave up\" or \"submitted\" is recorded, <code>JobLedger</code> first runs Convert, then Close / MarkApplied, producing two events."],
+    verify: ["<code>LEAD_EDGES</code> is in the static block of <span class=\"path\">" + SM + "</span>."]
+  },
+  shortlisted: {
+    kicker: "Lead · lead_status", paths: ["backend/src/main/java/jobapply/domain/LeadStatus.java"],
+    one: "Marked as worth applying by the user or the research agent.",
+    io: [["Enters", "From new through MarkLead"], ["Leaves", "MarkLead to new, skipped, closed; Convert to prep:preparing"], ["Stored in", WRITE_JOB]],
+    points: ["Starting an application (<code>JobThreadService.start</code>) first runs Convert for both new and shortlisted (Actor USER)."]
+  },
+  skipped: {
+    kicker: "Lead · end state", paths: ["backend/src/main/java/jobapply/domain/LeadStatus.java", "backend/src/main/java/jobapply/domain/JobStatus.java"],
+    one: "Not applying. skipped has no outgoing edges in <code>LEAD_EDGES</code>, so it is an end state in the state machine.",
+    io: [["Enters", "MarkLead(skipped, reason); reason cannot be empty"], ["Stored in", "<code>lead_status: skipped</code> + <code>skip_reason</code>; " + WRITE_JOB]],
+    points: ["The <code>JobStatus</code> constructor checks that skip_reason exists only when skipped and is not empty.", "The Dashboard's Failures pool shows skipped leads; JobBucket puts them in closed."]
+  },
+  leadclosed: {
+    kicker: "Lead · lead_status", title: "closed (lead)", paths: ["backend/src/main/java/jobapply/domain/LeadStatus.java", "backend/src/main/java/jobapply/api/JobController.java"],
+    one: "The posting closed before the lead was converted to an application. This is different from phase=closed.",
+    io: [["Enters", "From new / shortlisted through MarkLead(closed); the UI action \"Posting closed\" takes this path for a lead (<code>POST /posting-closed</code>)"], ["Leaves", "When the posting reopens, MarkLead back to new (new only)"], ["Stored in", WRITE_JOB]],
+    points: ["When a converted job's posting closes, it goes through Close(posting_closed); see the closed nodes."]
+  },
+  preparing: {
+    kicker: "Preparing · prep_state", paths: ["backend/src/main/java/jobapply/domain/PrepState.java", "backend/src/main/java/jobapply/workflow/JobThreadService.java"],
+    one: "The starting point after Convert; the job also returns here when the application thread starts, or the user replies or interjects.",
+    io: [["Enters", "Convert; needs_input / failed / awaiting_review / paused return through ChangePrepState (USER: start, reply, interject, <code>moveTo(..., USER)</code>)"], ["Leaves", "AGENT to needs_input, awaiting_review; SYSTEM to failed; USER to paused; MarkApplied with evidence at any time"], ["Stored in", "<code>phase: prep</code> + <code>prep_state</code> in <code>job.md</code>; event <code>prep_state_changed</code>"]],
+    points: ["Agent advances go through <code>JobLedger.advancePrep</code>: if the user has already decided the state (not in prep, or paused with an Actor other than USER), nothing is written.", "The old value <code>selected</code> is read as preparing (<code>PrepState.fromStorage</code>)."]
+  },
+  needs: {
+    kicker: "Preparing · prep_state", title: "needs_input", paths: ["backend/src/main/java/jobapply/workflow/JobThreadService.java"],
+    one: "The application thread has stopped and is waiting for the user: missing information, login, CAPTCHA, or a takeover.",
+    io: [["Enters", "When a run ends with <code>waiting_user</code>, <code>settle</code> → <code>moveTo(NEEDS_INPUT, AGENT)</code>"], ["Leaves", "USER replies → preparing; USER → paused; MarkApplied"], ["Stored in", "<code>prep_state: needs_input</code>; JobBucket puts it in waiting"]],
+    points: ["Old values needs_login and handoff_user are read as needs_input."]
+  },
+  review: {
+    kicker: "Preparing · prep_state", title: "awaiting_review", paths: ["backend/src/main/java/jobapply/workflow/JobThreadService.java", "backend/src/main/java/jobapply/persistence/FillReportWriter.java"],
+    one: "Filled in and stopped before submit, waiting for the user to review and submit it personally.",
+    io: [["Enters", "When a run ends with <code>ready</code>, <code>settle</code>: finalizes the fill report, clears the upload area, <code>moveTo(AWAITING_REVIEW, AGENT)</code>"], ["Leaves", "User asks for changes → preparing; USER → paused; user confirms it was submitted → MarkApplied"], ["Stored in", "<code>prep_state: awaiting_review</code>; <code>fill-report.json</code> / <code>.md</code>; JobBucket puts it in ready"]],
+    points: ["Old values user_submitting, verification_pending and unconfirmed are read as awaiting_review."]
+  },
+  paused: {
+    kicker: "Preparing · prep_state", paths: ["backend/src/main/java/jobapply/api/JobController.java", LEDGER],
+    one: "On hold. What the user says takes priority: USER can go straight to paused from any sub-state.",
+    io: [["Enters", "<code>POST /api/jobs/{id}/not-submitted</code> (stops the application thread first, then ChangePrepState(PAUSED), Actor USER)"], ["Leaves", "Only USER can resume → preparing; MarkApplied; Close"], ["Stored in", "<code>prep_state: paused</code>"]],
+    points: ["<code>JobLedger.userDecided</code>: when paused and the Actor is not USER, the agent's <code>advancePrep</code> does not change it."]
+  },
+  failed: {
+    kicker: "Preparing · prep_state", paths: ["backend/src/main/java/jobapply/workflow/JobThreadService.java"],
+    one: "The application thread hit an error and can be retried.",
+    io: [["Enters", "A run ends with <code>failed</code>: <code>moveTo(FAILED, SYSTEM, \"Application thread error: …\")</code>"], ["Leaves", "USER restarts → preparing; USER → paused; MarkApplied"], ["Stored in", "<code>prep_state: failed</code>; the cause goes into the event reason; JobBucket puts it in waiting"]],
+    points: ["This is the only transition in the code that uses <code>Actor.SYSTEM</code>.", "Unrelated to the outcome apply_failed: failed means the agent run errored, apply_failed means the user decided the application cannot go through."]
+  },
+  prepany: {
+    kicker: "Group node", title: "Any prep sub-state", paths: [SM, LEDGER],
+    one: "Not a real state. It stands for transitions that apply to all 5 sub-states of phase=prep.",
+    points: ["MarkApplied: any sub-state with complete evidence enters applied (<code>requirePrep</code> + <code>Evidence.isComplete()</code>).", "ChangePrepState(PAUSED): allowed from any sub-state when the Actor is USER.", "Close: not_submitted is allowed only from prep; posting_closed, apply_failed and gave_up are allowed from prep and from post-submission phases.", "<code>recordStatus</code> accepts only a direct close (outcome) for jobs still in prep, not phase feedback."]
+  },
+  applied: {
+    kicker: "Post-submission · phase", paths: [LEDGER, "backend/src/main/java/jobapply/domain/Evidence.java"],
+    one: "Has submission evidence. The final submit is always clicked by the user in Chrome; this state only records it.",
+    io: [["Enters", "MarkApplied: <code>POST /api/jobs/{id}/submitted</code> or the workspace tool <code>mark_submitted</code> → <code>JobLedger.markSubmitted</code> (evidence kind <code>user-reported</code>, Actor USER)"], ["Leaves", "ChangePhase to screening / assessment / interview / offer; Close"], ["Stored in", "<code>phase: applied</code>, <code>evidence</code>, <code>applied_at</code>, <code>next_check_at</code>; event <code>phase_changed</code>"]],
+    points: ["Replayable: calling it again for a job already at applied or later returns it unchanged without writing files.", "From applied on, the Job thread switches to the <code>followup</code> Mode (<code>Phase.applySegment</code>)."]
+  },
+  screening: { kicker: "Post-submission · phase", paths: ["backend/src/main/java/jobapply/domain/Phase.java"], one: "Resume screening.", io: [["Enters", "ChangePhase, from any other post-submission phase"], ["Stored in", "<code>phase: screening</code>"]] },
+  assessment: { kicker: "Post-submission · phase", paths: ["backend/src/main/java/jobapply/domain/HiringRound.java"], one: "Written test / OA / assessment.", io: [["Enters", "ChangePhase; derived here when a recorded hiring round's last type is oa / written-test / assessment"], ["Stored in", "<code>phase: assessment</code>"]] },
+  interview: { kicker: "Post-submission · phase", paths: ["backend/src/main/java/jobapply/domain/HiringRound.java"], one: "Interviewing, whatever the round number.", io: [["Enters", "ChangePhase; derived here for other hiring round types"], ["Stored in", "<code>phase: interview</code>"]] },
+  offer: {
+    kicker: "Post-submission · phase", paths: ["backend/src/main/java/jobapply/persistence/RoundLedger.java"],
+    one: "Offer stage. Only this phase can close as accepted / declined.",
+    io: [["Enters", "ChangePhase; derived here when an offer-call hiring round is recorded"], ["Leaves", "Close(accepted / declined); rejected and others are also possible; ChangePhase back to another phase"]],
+    points: ["Once at offer, <code>RoundLedger</code> no longer changes the phase from hiring rounds (a failed round still triggers Close(rejected))."]
+  },
+  afterany: {
+    kicker: "Group node", title: "Any post-submission phase", paths: ["backend/src/main/java/jobapply/domain/Phase.java", SM],
+    one: "Stands for <code>Phase.AFTER_APPLIED</code>: applied, screening, assessment, interview, offer.",
+    points: ["ChangePhase: from any of these to another of screening / assessment / interview / offer; may skip ahead or move back; cannot go to applied (requires MarkApplied), cannot go to closed (requires Close), cannot stay in place.", "Close: rejected, withdrawn, ghosted, posting_closed, apply_failed, gave_up.", "All callers in the code record USER: the follow-up segment tool <code>record_status</code>, approving a portal check proposal (<code>PortalLedger.approveProposal</code>), recording hiring rounds (<code>RoundLedger</code>)."],
+    verify: ["<code>recordStatus</code> is replayable: it writes nothing when the outcome is already the same, or when the phase is the same and the previous event has the same text."]
+  },
+  cnotsub: {
+    kicker: "Closed · outcome", title: "closed:not_submitted", paths: ["backend/src/main/java/jobapply/domain/Outcome.java"],
+    one: "Prepared but not submitted. The state machine allows entry only from prep; new \"gave up\" records always use gave_up, and this value is kept for legacy records.",
+    io: [["Enters", "Close(not_submitted), phase must be prep; <code>record_status</code> still accepts it for prep"], ["Stored in", "<code>phase: closed</code>, <code>outcome</code>, <code>outcome_reason</code>, <code>closed_at</code>"]]
+  },
+  cuser: {
+    kicker: "Closed · user-set", title: "closed:apply_failed / gave_up", paths: [LEDGER, "backend/src/main/java/jobapply/tools/WorkbenchTools.java", "backend/src/main/java/jobapply/api/JobController.java"],
+    one: "Apply failed / gave up. Set only by the user, from any phase that has not closed; a reason is required, and it can be undone.",
+    io: [["Enters", "<code>POST /api/jobs/{id}/outcome</code> or the workspace tool <code>record_outcome</code> → <code>JobLedger.recordOutcome</code>; a lead is converted first"], ["Leaves", "Reopen (USER only) back to <code>reopen_to</code>: lead:new / lead:shortlisted, prep:*, or a post-submission phase"], ["Stored in", "<code>outcome</code>, <code>outcome_reason</code>, <code>closed_at</code>, <code>reopen_to</code> (the previous <code>JobStatus.label()</code>), clears <code>next_check_at</code>; on undo, <code>Closure.NONE</code> and event <code>reopened</code>"]],
+    points: ["State machine check: rejected when <code>outcome.userMarked() &amp;&amp; actor != USER</code>.", "When the agent itself sees that the application cannot go through, it cannot record this; it must use ask_user to hand off to the user."]
+  },
+  cposting: {
+    kicker: "Closed · outcome", title: "closed:posting_closed", paths: ["backend/src/main/java/jobapply/api/JobController.java"],
+    one: "The posting closed after conversion to an application; allowed from prep and from post-submission phases.",
+    io: [["Enters", "<code>POST /api/jobs/{id}/posting-closed</code> (for a converted job, stops the application thread first, then Close); <code>record_status</code>"], ["Stored in", "<code>outcome: posting_closed</code>, <code>closed_at</code>"]]
+  },
+  cafter: {
+    kicker: "Closed · outcome", title: "closed:rejected / withdrawn / ghosted", paths: [SM, "backend/src/main/java/jobapply/persistence/RoundLedger.java"],
+    one: "Allowed only from post-submission phases.",
+    io: [["Enters", "<code>record_status</code>; when the last recorded hiring round failed → Close(rejected, \"Failed at round n …\")"], ["Stored in", "<code>outcome</code>, <code>outcome_reason</code>, <code>closed_at</code>"]],
+    points: ["ghosted is USER only (checked by the state machine).", "These outcomes cannot be reopened."]
+  },
+  coffer: {
+    kicker: "Closed · outcome", title: "closed:accepted / declined", paths: [SM],
+    one: "Offer accepted or declined; phase must be offer.",
+    io: [["Stored in", "<code>outcome</code>, <code>closed_at</code>"]],
+    points: ["phase=closed is final: every Transition except Reopen is rejected (\"The application has ended (closed) and cannot change\")."]
+  }
+};
+
+var SM_TOUR = ["new", "shortlisted", "skipped", "leadclosed", "preparing", "needs", "review", "paused", "failed", "prepany",
+  "applied", "afterany", "screening", "assessment", "interview", "offer", "cnotsub", "cuser", "cposting", "cafter", "coffer"];
+
+var SM_GROUPS = [
+  { x: 30,  y: 30,  w: 390,  h: 640, label: "Lead · phase empty" },
+  { x: 450, y: 30,  w: 450,  h: 546, label: "phase=prep · prep_state" },
+  { x: 930, y: 30,  w: 490,  h: 700, label: "Post-submission · Phase.AFTER_APPLIED" },
+  { x: 425, y: 778, w: 1010, h: 128, label: "phase=closed · outcome" }
+];
+
+Suite.diagram({ svg: "sm", panel: "sm-detail", width: 1440, height: 920, groups: SM_GROUPS, nodes: SM_NODES, edges: SM_EDGES, info: SM_INFO, tour: SM_TOUR, start: "preparing" });
+
+/* ---------- storage directory diagram ---------- */
+var PER = "backend/src/main/java/jobapply/persistence/";
+var FS_NODES = [
+  { id: "root",     x: 540,  y: 290, w: 220, h: 100, title: "storage root", sub: "Any folder the user picks", tone: "ink", chips: ["StorageLayout"] },
+  { id: "base",     x: 200,  y: 20,  w: 220, title: "base/",           sub: "Personal base info", tone: "ochre", chips: ["md", "json"] },
+  { id: "settings", x: 200,  y: 150, w: 220, title: "settings/",       sub: "Settings and secrets", tone: "ochre", chips: ["yaml", "env"] },
+  { id: "playbook", x: 200,  y: 280, w: 220, title: "playbook/ + modes/", sub: "Skills, site notes, Modes", tone: "ochre", chips: ["SKILL.md"] },
+  { id: "review",   x: 200,  y: 410, w: 220, title: "review/ + companies/", sub: "Retros, company notes", tone: "ochre", chips: ["md"] },
+  { id: "backup",   x: 200,  y: 540, w: 220, title: ".migrations/ + .trash/", sub: "Migration backup, trash", tone: "muted", chips: ["as-is copy"] },
+  { id: "projects", x: 880,  y: 20,  w: 220, title: "projects/<p>/",   sub: "One job-search focus", tone: "forest", chips: ["project.md"] },
+  { id: "runs",     x: 880,  y: 150, w: 220, title: "runs/<job>.json", sub: "Apply-segment run record", tone: "slate", chips: ["AgentRun"] },
+  { id: "usage",    x: 880,  y: 280, w: 220, title: "usage/",          sub: "Model usage ledger", tone: "slate", chips: ["YYYY-MM.jsonl"] },
+  { id: "index",    x: 880,  y: 410, w: 220, title: "jobs-index.md + exports/", sub: "Global ledger (generated)", tone: "muted", chips: ["md", "csv"] },
+  { id: "cache",    x: 880,  y: 540, w: 220, title: "uploads/ cache/ …", sub: "Staging, cache, model", tone: "muted", chips: ["deletable"] },
+  { id: "jobs",     x: 1150, y: 20,  w: 210, title: "jobs/<id>/",      sub: "One job", tone: "forest", chips: ["job.md", "events"] },
+  { id: "sessions", x: 1150, y: 150, w: 210, title: "sessions/<id>/",  sub: "One chat", tone: "slate", chips: ["transcript"] },
+  { id: "subruns",  x: 1150, y: 280, w: 210, title: "subruns/",        sub: "Sub-agent run records", tone: "slate", chips: ["SubRun"] },
+  { id: "tracker",  x: 1150, y: 410, w: 210, title: "tracker/",        sub: "Project ledger (gen.)", tone: "muted", chips: ["md", "csv"] }
+];
+
+var FS_EDGES = [
+  { from: "root", to: "base" }, { from: "root", to: "settings" }, { from: "root", to: "playbook" },
+  { from: "root", to: "review" }, { from: "root", to: "backup" },
+  { from: "root", to: "projects" }, { from: "root", to: "runs" }, { from: "root", to: "usage" },
+  { from: "root", to: "index" }, { from: "root", to: "cache" },
+  { from: "projects", to: "jobs" }, { from: "projects", to: "sessions", fromSide: "right", toSide: "left" },
+  { from: "projects", to: "subruns", fromSide: "right", toSide: "left" }, { from: "projects", to: "tracker", fromSide: "right", toSide: "left" },
+  { from: "runs", to: "jobs", label: "matched by job id", dashed: true, fromSide: "top", toSide: "left", fromShift: 60, toShift: 20 },
+  { from: "jobs", to: "tracker", label: "DerivedFiles gen.", dashed: true, d: "M1360,62 C1400,62 1400,452 1360,452", lx: 1330, ly: 360 },
+  { from: "jobs", to: "index", label: "generates", dashed: true, d: "M1150,90 C1120,300 1130,452 1100,452", lx: 1120, ly: 520 }
+];
+
+var FS_INFO = {
+  root: {
+    kicker: "Root directory", title: "storage root",
+    paths: [PER + "StorageLayout.java", "backend/src/main/java/jobapply/config/StorageLocation.java", PER + "StorageInitializer.java"],
+    one: "All data lives here: Markdown + YAML frontmatter, JSONL, JSON, YAML, CSV. No database and no version control; the main repository's .gitignore excludes it.",
+    io: [["Location", "<code>JOBAPPLY_STORAGE_ROOT</code> → <code>app.yaml</code> outside storage → <code>jobapply.storage.root</code> in <code>application.yml</code> (default <code>../storage</code>)"], ["Skeleton", "<code>StorageInitializer.initialize()</code> idempotently creates base, projects, exports, etc."]],
+    points: ["<code>StorageLayout</code> is the single source of all paths; ids joined into a path first pass <code>Ids.require*</code>, and host names, company names and hiring round types have their own validation.", "<code>StorageMigration</code> runs at startup inside <code>ApplicationConfiguration.storageLayout</code>."]
+  },
+  base: {
+    kicker: "Profile materials", title: "base/",
+    paths: [PER + "FactsFile.java", PER + "AssetRegistry.java", PER + "LedgerFile.java", PER + "ImportRunStore.java"],
+    one: "Personal base information inherited by every Project: facts, project cards, profile summary, glossary, claim ledger, evidence cards, sources, originals.",
+    io: [["Files", "<code>facts.md</code>, <code>projects/&lt;slug&gt;.md</code>, <code>profile.md</code>, <code>glossary.md</code>, <code>ledger.md</code>, <code>evidence/&lt;key&gt;.md</code>, <code>sources.md</code>, <code>assets.md</code>, <code>originals/</code>, <code>conflicts.md</code>, <code>writing.md</code>, <code>import-runs/&lt;id&gt;.json</code>"], ["Written by", "<code>FactsFile</code> (<code>FactWriter</code>), <code>ProjectCardFile</code>, <code>ProfileSummaryFile</code>, <code>GlossaryFile</code>, <code>LedgerFile</code>, <code>EvidenceCardFile</code>, <code>SourceRegistry</code>, <code>AssetRegistry</code>, <code>ConflictsFile</code>, <code>ImportRunStore</code>"], ["Read by", "<code>ProfileResolver</code>, the import flow, the materials page API"]],
+    points: ["Fact entries carry a <code>class</code> (A / B / C); class C stores only a <code>{KEY}</code> placeholder, and <code>FactsFile</code> rejects plain text."]
+  },
+  settings: {
+    kicker: "Settings", title: "settings/",
+    paths: [PER + "ModelSettingsFile.java", PER + "WorkerSettingsFile.java", PER + "CheckSettingsFile.java", PER + "ToolCallsFile.java", PER + "EnvFile.java", PER + "PersonalEnv.java", PER + "ChatGptTokenStore.java"],
+    one: "Application settings and secret files.",
+    io: [["yaml", "<code>models.yaml</code>, <code>workers.yaml</code> (concurrency), <code>checks.yaml</code> (status check interval), <code>tool-calls.yaml</code> (tool call limits)"], ["Secrets (600)", "<code>.env</code> (API keys), <code>personal.env</code> (real class C values), <code>chatgpt-auth.json</code>; <code>chatgpt-client.json</code> is not a secret"]],
+    points: ["The development agent does not read, change or create secret files; verification looks only at variable names, line counts or exit codes (<code>dev-limit.md</code>)."]
+  },
+  playbook: {
+    kicker: "Process memory", title: "playbook/ + modes/",
+    paths: [PER + "PlaybookSeeder.java", "backend/src/main/java/jobapply/harness/context/SkillCatalog.java", "backend/src/main/java/jobapply/agents/Modes.java", PER + "SiteNotes.java"],
+    one: "Process memory shared across Projects: skills are organized by form controls and flow patterns, not by company.",
+    io: [["Files", "<code>playbook/skills/**/SKILL.md</code>, <code>playbook/sites/&lt;host&gt;.md</code>, <code>modes/&lt;name&gt;.md</code>"], ["Written by", "<code>PlaybookSeeder.seed()</code> copies the seeded skills (only when missing or when the built-in version is higher); <code>MemoryWriter</code>; site notes by <code>SiteNotes</code> / <code>MemoryNotes</code>; modes written by hand by the user"], ["Read by", "<code>SkillCatalog</code>, <code>SkillLibrary</code>; <code>Modes</code> is read at the start of every run, and a file with the same name overrides the built-in <code>classpath:modes/</code>"]]
+  },
+  review: {
+    kicker: "Retrospective", title: "review/ + companies/",
+    paths: [PER + "ReviewWriter.java", PER + "MemoryNotes.java"],
+    one: "Cross-Project retrospective summaries and company notes.",
+    io: [["Generated", "<code>review/questions.md</code>, <code>review/companies/&lt;slug&gt;.md</code> (<code>ReviewWriter</code>)"], ["Written by the agent", "<code>review/lessons.md</code>, <code>companies/&lt;company&gt;.md</code> (<code>MemoryNotes</code>)"], ["Read by", "<code>ExperienceSources</code>, <code>FollowupContextPlugin</code>"]]
+  },
+  backup: {
+    kicker: "Backup", title: ".migrations/ + .trash/",
+    paths: [PER + "StorageMigration.java", PER + "Trash.java"],
+    one: "Original files from before a migration, and soft-deleted directories.",
+    io: [[".migrations", "<code>.migrations/p003-&lt;time&gt;/</code>, copies the pre-migration files as-is by relative path"], [".trash", "<code>.trash/&lt;time&gt;-session-&lt;id&gt;/projects/&lt;p&gt;/sessions/&lt;id&gt;/</code>, etc., with a <code>RESTORE.md</code>; moving it back restores it"]],
+    points: ["Migration is idempotent: a second run does nothing; items in the trash are not migrated.", "Session / job ids in the trash are never reassigned to new objects (<code>trashedSessionIds</code>, <code>trashedJobIds</code>)."]
+  },
+  projects: {
+    kicker: "Jobs and applications", title: "projects/&lt;p&gt;/",
+    paths: [PER + "ProjectRepository.java"],
+    one: "One job-search focus: inherits base and can override it.",
+    io: [["Files", "<code>project.md</code>, <code>overrides.md</code>, <code>preferences.md</code>, plus <code>jobs/</code>, <code>sessions/</code>, <code>subruns/</code>, <code>tracker/</code>"], ["Written by", "<code>ProjectRepository</code>; overrides also by <code>MemoryWriter</code>"], ["Read by", "<code>ProjectRepository</code>, <code>ProfileResolver</code>, <code>CheckCycles</code> (check interval)"]]
+  },
+  runs: {
+    kicker: "Run records", title: "runs/&lt;job&gt;.json",
+    paths: [PER + "JobThreadStore.java", "backend/src/main/java/jobapply/domain/AgentRun.java"],
+    one: "Application-segment run record (<code>AgentRun</code>): conversation, application state, messages to the user, usage, last page. Saved after every round so an interrupted run can resume.",
+    io: [["Written by", "<code>JobThreadStore.saveRun</code>"], ["Read by", "<code>JobThreadStore.findRun</code>"], ["Status", "The file holds only running / waiting_user / ready / failed; queued, interrupted and done are computed by <code>JobThreadService.status</code>"]],
+    points: ["Kept at the root and named by job id, not inside <code>jobs/&lt;id&gt;/</code>; the follow-up segment lives in <code>jobs/&lt;id&gt;/followup/</code>, and the two segments are not merged."]
+  },
+  usage: {
+    kicker: "Run records", title: "usage/",
+    paths: [PER + "UsageLog.java", PER + "UsageStats.java"],
+    one: "<code>usage/YYYY-MM.jsonl</code>: one line per model call, recording only tokens, cache hits, model, API format, Mode and Session / Job. No cost is computed.",
+    io: [["Written by", "<code>UsageLog.append</code> (<code>UsagePlugin</code>)"], ["Read by", "<code>UsageStats.report</code> (<code>GET /api/usage</code>)"]],
+    points: ["Kept at the root, not split by Project."]
+  },
+  index: {
+    kicker: "Generated files", title: "jobs-index.md + exports/",
+    paths: [PER + "TrackerWriter.java", PER + "DerivedFiles.java"],
+    one: "The master ledger of jobs and applications across all Projects (prevents applying twice across Projects), plus <code>exports/applications.csv</code>.",
+    io: [["Written by", "<code>TrackerWriter</code>, generated by <code>DerivedFiles</code> after a 300 ms debounce"], ["Read by", "User"]],
+    points: ["Generated file, do not edit by hand: it is overwritten on the next Job change."]
+  },
+  cache: {
+    kicker: "Staging and cache", title: "uploads/ cache/ model/ browser/",
+    paths: [PER + "UploadArea.java", PER + "SiteRegistry.java", "backend/src/main/java/jobapply/config/BrowserMcpProperties.java"],
+    one: "Upload staging, deletable caches, the local embedding model, and the site login registry.",
+    io: [["uploads/&lt;job&gt;/", "Byte-identical copies of originals (<code>UploadArea</code> rechecks SHA-256); browser MCP may only read from here; <code>attachments/</code> holds workspace attachments"], ["cache/", "<code>web/</code> (<code>WebFetch</code>), <code>playwright-mcp/</code> (cleared on every connect and close), <code>rag/</code>, <code>lead-groups.json</code>"], ["Other", "<code>model/RAG/</code> (downloaded on first use), <code>browser/sites.md</code> (<code>SiteRegistry</code>)"]]
+  },
+  jobs: {
+    kicker: "Jobs and applications", title: "jobs/&lt;id&gt;/",
+    paths: [PER + "JobRepository.java", LEDGER, PER + "EventLog.java", PER + "RunLog.java", PER + "FillReportWriter.java"],
+    one: "The full record of one job from lead to closed. The <code>job.md</code> frontmatter is the single source of truth for the current state.",
+    io: [["job.md", "Frontmatter: state keys + <code>Job.extra()</code>; body: JD snapshot, answers for this application, etc. Written through <code>JobLedger</code> → <code>JobRepository</code>"], ["events.jsonl", "Append-only; each entry carries session, actor, type, from, to, reason (<code>LedgerCore.appendEvent</code>)"], ["Other", "<code>run-log.jsonl</code> (<code>RunLog</code>), <code>fill-report.json</code> / <code>.md</code> (<code>FillReportWriter</code>), <code>compactions.jsonl</code> (<code>SessionCompactions</code>), <code>rounds/&lt;seq&gt;-&lt;type&gt;.md</code> (<code>RoundLedger</code>), <code>followup/</code> (<code>JobThreadStore</code>)"]],
+    points: ["run-log does not record filled-in values or full snapshots.", "Job ids look like <code>YYYY-MM-DD-NNN</code> (<code>IdSequence</code>)."]
+  },
+  sessions: {
+    kicker: "Chat", title: "sessions/&lt;id&gt;/",
+    paths: [PER + "SessionRepository.java", PER + "SessionCompactions.java", PER + "SessionPages.java"],
+    one: "One chat: any combination of research, application and retrospective.",
+    io: [["Files", "<code>session.md</code>, <code>transcript.jsonl</code> (full text, not compacted), <code>compactions.jsonl</code> (compaction checkpoints, append-only), <code>pages/</code>, <code>attachments/</code>"], ["Written by", "<code>SessionRepository</code>; tags / jobs in <code>session.md</code> by <code>DerivedFiles</code>; checkpoints by <code>CompactionPlugin</code>"]]
+  },
+  subruns: {
+    kicker: "Run records", title: "subruns/",
+    paths: [PER + "SubRunStore.java", "backend/src/main/java/jobapply/agents/SubagentExecutor.java"],
+    one: "<code>subruns/&lt;subId&gt;.json</code>: one file per sub-agent run, kept out of the parent run's conversation.",
+    io: [["Written by", "<code>SubagentExecutor</code> → <code>SubRunStore</code>"], ["Read by", "<code>SubRunController</code>"], ["Status", "running / done / stopped / failed"]]
+  },
+  tracker: {
+    kicker: "Generated files", title: "tracker/",
+    paths: [PER + "TrackerWriter.java", PER + "DerivedFiles.java"],
+    one: "One md and one csv each for <code>leads</code>, <code>applications</code> and <code>rounds</code>.",
+    io: [["Written by", "<code>TrackerWriter</code>, generated by <code>DerivedFiles</code> in the background with a debounce"], ["Read by", "User (storage can be opened directly as an Obsidian vault)"]]
+  }
+};
+
+var FS_TOUR = ["root", "projects", "jobs", "sessions", "subruns", "tracker", "runs", "usage", "index", "cache", "base", "settings", "playbook", "review", "backup"];
+
+Suite.diagram({ svg: "fs", panel: "fs-detail", width: 1400, height: 650, nodes: FS_NODES, edges: FS_EDGES, info: FS_INFO, tour: FS_TOUR, start: "jobs" });
+/* ==== PAGE DATA END ==== */
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+---
+// Entry point from the job-apply-agent case study into its five-page architecture suite
+// (/job-apply-agent-details/<page>/). Reuses the FX callout styles (.fx-specs-*).
+import type { Locale } from '../lib/i18n';
+import { localePath } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const zh = locale === 'zh';
+
+const pages = [
+  {
+    slug: 'overview',
+    label: zh ? '第 1 页：系统总览' : 'Page 1: System Overview',
+    desc: zh
+      ? '本机进程、外部依赖，以及前端、后端、Playwright MCP 与 Chrome 之间的通信方式。'
+      : 'Local processes, external dependencies, and how the frontend, backend, Playwright MCP and Chrome communicate.',
+  },
+  {
+    slug: 'backend_layers',
+    label: zh ? '第 2 页：后端分层' : 'Page 2: Backend Layers',
+    desc: zh
+      ? '从 api 到 domain 各层的主要类、文件路径和包间依赖。'
+      : 'Main classes, file paths and package dependencies in each layer, from api to domain.',
+  },
+  {
+    slug: 'agent_runtime',
+    label: zh ? '第 3 页：Agent 运行时' : 'Page 3: Agent Runtime',
+    desc: zh
+      ? 'AgentLoopEngine 循环、插件、Mode、工具、Skill 与提交守卫。'
+      : 'The AgentLoopEngine loop, plugins, Modes, tools, Skills and the submit guard.',
+  },
+  {
+    slug: 'flows',
+    label: zh ? '第 4 页：端到端流程' : 'Page 4: End-to-End Flows',
+    desc: zh
+      ? '从找岗位到查状态，每一步经过哪些类。'
+      : 'From finding jobs to status checks: which classes each step passes through.',
+  },
+  {
+    slug: 'state_and_data',
+    label: zh ? '第 5 页：状态与数据' : 'Page 5: State & Data',
+    desc: zh
+      ? '申请状态机、storage 目录结构与 Job.extra。'
+      : 'The application state machine, storage layout and Job.extra.',
+  },
+];
+---
+
+<aside class="fx-specs-callout" aria-labelledby="jobapply-specs-title">
+  <div class="fx-specs-head">
+    <h2 id="jobapply-specs-title">{zh ? '架构详细文档' : 'Detailed Architecture'}</h2>
+    <a class="button small fx-specs-cta" href={localePath(locale, '/job-apply-agent-details/overview/')}>
+      {zh ? '查看详情' : 'More details'}<span aria-hidden="true"> →</span>
+    </a>
+  </div>
+
+  <ol class="fx-specs-list" role="list">
+    {pages.map((p) => (
+      <li class="fx-specs-list-item">
+        <a class="fx-specs-row" href={localePath(locale, `/job-apply-agent-details/${p.slug}/`)}>
+          <span class="fx-specs-row-label">{p.label}</span>
+          <span class="fx-specs-row-desc">{p.desc}</span>
+          <span class="fx-specs-row-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</aside>
